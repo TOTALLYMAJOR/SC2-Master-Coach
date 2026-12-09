@@ -749,7 +749,7 @@
       "id": "BLK-001",
       "priority": "P1",
       "summary": "No current clean-Windows, real-replay end-to-end acceptance receipt is present.",
-      "evidence": "On 2026-12-08 the private installer from 38fa81b7e35556eb02830195b98742560aabfe21 passed manifest-bound pinned-parser smoke, clean Windows Sandbox installation, Master Intel loopback launch, and real replay persistence. On 2026-12-09 an actual manual report changed the HUD and produced a visible local session receipt. After confirmed normal relaunch, Practice displayed No active drill yet. Post-relaunch receipt continuity, capture fallback interaction, voice recognition, and independent comprehension remain unverified.",
+      "evidence": "The private installer from 38fa81b7 passed manifest-bound smoke and clean Windows Sandbox install and import. On 2026-12-09 a manual report changed the HUD and produced a receipt, but the active drill was missing on confirmed relaunch. The 46b71c6 portable remediation candidate subsequently launched in an isolated profile in the same offline guest, owned the loopback listener, imported the genuine replay with matching stored bytes, and reported capture and voice fallback readiness. Packaged WebView2 relaunch, clean installation of the remediation, fallback interaction, and human acceptance remain unverified.",
       "affectedGoals": ["GOAL-001", "GOAL-003"],
       "affectedJourneys": ["JRN-001"],
       "affectedCapabilities": ["CAP-001", "CAP-002", "CAP-011", "CAP-012", "CAP-013", "CAP-014", "CAP-016", "CAP-018", "CAP-019", "CAP-020"],

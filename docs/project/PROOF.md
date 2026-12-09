@@ -99,12 +99,17 @@ carry target-environment or real-replay visual proof.
   server and reloading Practice on the same origin. This exercised the real
   browser flow through the candidate source, with actual SC2 rendering
   unavailable in that run.
-- Packaged WebView2 relaunch remains `UNVERIFIED`. The diagnostic automation
-  could not attach to the portable app's WebView2 debugging target, and
-  Windows Sandbox refused a second guest while the existing walkthrough guest
-  was open. The existing guest was preserved. Installation of this artifact,
-  normal packaged relaunch, actual frame capture, and remaining human acceptance
-  evidence have no new pass.
+- The exact candidate's portable app launched from a guest-local copy in the
+  existing offline Windows Sandbox with a separate profile. The candidate
+  owned the loopback listener, reported parser readiness, and imported the
+  consented genuine replay with identical stored bytes. Capture and voice
+  reported explicit fallbacks. The original installation and walkthrough
+  profile were preserved.
+- Packaged WebView2 relaunch remains `UNVERIFIED`. The accessibility driver
+  could not reach the replay-player picker, and the app exposed no WebView2
+  debugging target. The installer, actual frame capture, fallback interaction
+  and independent human acceptance remain open. Windows permits only one
+  Sandbox guest at a time in this environment.
 
 ## Current Local Proof Record
 

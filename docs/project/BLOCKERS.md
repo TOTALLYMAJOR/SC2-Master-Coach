@@ -5,7 +5,7 @@ Authority: [`.project/state.json`](../../.project/state.json). Priority means im
 ## BLK-001 — Clean-Windows real-replay acceptance missing
 
 - Priority: P1
-- Evidence: On 2026-12-08 a fresh private local build from `38fa81b7e35556eb02830195b98742560aabfe21` passed the manifest-bound pinned-parser probe and the clean Windows Sandbox install, launch, and genuine replay persistence checks. WebView2 was already present. Capture and voice diagnostics reported their fallbacks. On 2026-12-09 the manual report produced a visible HUD response and local session receipt. Active-drill continuity failed on normal relaunch. Post-relaunch receipt continuity, capture fallback interaction, voice recognition, and independent comprehension remain unverified.
+- Evidence: The private installer from `38fa81b7` passed manifest-bound smoke and clean Windows Sandbox install and import. On 2026-12-09 a manual report changed the HUD and produced a receipt, but the active drill was missing on confirmed relaunch. Candidate `46b71c6` then launched from a guest-local portable copy in a separate profile, imported the genuine replay offline with matching stored bytes, and reported capture and voice fallback readiness. The packaged accessibility driver did not reach the player picker. Remediation installation, packaged WebView2 relaunch, fallback interaction, and human acceptance remain unverified.
 - Affected goals: GOAL-001, GOAL-003
 - Affected journey: JRN-001
 - Dependencies: none
