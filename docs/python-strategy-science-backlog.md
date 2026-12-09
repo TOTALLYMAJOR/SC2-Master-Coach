@@ -6,6 +6,9 @@
 **Patch baseline:** 5.0.16b  
 **Planning horizon:** Foundation through research-grade beta
 
+The [Replay Autopsy delivery program](#replay-autopsy-delivery-program) is the
+current product priority after baseline Windows acceptance.
+
 ## 1. Program objective
 
 Build a local Python Strategy Science Runtime that can simulate, validate, discover, explain, test, and teach StarCraft strategy while preserving the Strategic OS live cognitive-load contract:
@@ -75,6 +78,178 @@ Patch migration, source conflicts, and strategy-pack validation are operational.
 ### M6 — Research-grade local platform
 
 Narrative generation, cognitive optimization, reproducible experiments, packaging, and diagnostics are complete.
+
+## Replay Autopsy delivery program
+
+**Priority:** First Master Intel product milestone after the existing baseline
+acceptance. [DEC-015](project/DECISIONS.md#dec-015--prioritize-a-real-replay-autopsy-to-practice-milestone)
+sets the product objective. SC2API below remains the capture workstream, with
+its existing task IDs, prerequisites, and execution gate. Review the existing
+Replay and Practice worktree changes when selecting the delivery baseline.
+
+### Windows continuity and simpler coaching delivery
+
+The owner confirmed a normal relaunch returned to an empty active drill after
+the manual report and session receipt were visible. Resolve this baseline
+failure before current-candidate Windows acceptance. Keep the supplied dark
+visual treatment and use the existing shell, replay route, Practice route, and
+Guided Execution. Preserve replay provenance and Strategic OS decision authority.
+
+| Work order | Owned area and scope | Acceptance and validation |
+| --- | --- | --- |
+| MC-01 Desktop continuity | Desktop launcher and desktop tests. Keep one local browser origin across launches. A bind conflict must surface a clear startup error without silently choosing a second origin or opening another process's page. Leave prior browser data on disk. | Two launches of the same profile use the same URL. A conflicting bind fails safely. In packaged Windows, activate the replay-derived drill, save a session, close the app normally, and find the same target and receipt after reopening. Exercise legacy-profile handling separately. |
+| MC-02 Live Coach and review | Guided Execution HUD, its style sheet, and focused tests. The immediate action and short reason lead. Manual reporting and end-session stay visible without scrolling at the supported desktop minimum. Review leads with the saved session and next action. | Use the observed No natural report. One click updates the recommendation, reports remain separate from checkpoint outcomes, and an empty checkpoint denominator reads as no reports. Keyboard traversal reaches primary controls and review returns to Practice. |
+| MC-03 Replay and Practice | Existing Replay and Practice UI streams. Put one replay moment and one recommended drill first. Practice opens on the active target or one clear selection prompt. Keep detailed provenance, measurements and alternate targets accessible on demand. | Keyboard and rendered checks at desktop minimum and narrow browser layouts. Selecting the target updates Practice, the same target survives relaunch, and unsupported or unavailable evidence remains explicit. |
+
+MC-01 is the first delivery slice. MC-02 presentation work and MC-03 contract
+fixtures can advance independently of packaged Windows reacceptance. Any
+actual new capture work follows the SC2API execution gate and stream order
+below. Verify combined changes in an isolated candidate before promoting any
+proof. Use short commits confined to a slice and preserve the current private
+artifact for rollback. Historical browser state should be recovered only from
+an identified local origin with a validated migration.
+
+The simpler screens reuse the current theme and components. The design intent
+is one next action, a reason where it changes the decision, and details
+available on demand. No new frontend dependency is needed. Validate what a
+player can find and understand in a rendered walkthrough before claiming the
+information-density goal is met.
+
+### First milestone and acceptance
+
+Open one consented supported real 1v1 in Master Intel, identify the replay
+player, and review one short event window. Compare the player and observer
+perspectives on one replay clock, open the evidence for one coaching judgment,
+then explicitly save a provisional drill and find it again after relaunch.
+Use the existing reconstruction as an immediate labeled fallback. Full-match
+rendering, inferred intent, and claims that a response changed the match or
+improved the player are outside this milestone.
+
+| ID | Pass condition | Required evidence |
+| --- | --- | --- |
+| RA-AC-01 | A supported genuine replay imports into one trusted case generation. Patch, matchup, and the explicitly selected player agree with replay metadata. Demo, wrong-player, corrupt, and unbound legacy inputs cannot save a personal replay-derived drill. | Sanitized production import record plus targeted negative tests. |
+| RA-AC-02 | At the selected anchor, each actual frame identifies the same replay digest, compatible BaseBuild, and exact game loop. The player view corresponds to the recorded camera and fog setting. The observer view has explicit observer provenance. A mismatch or missing half withholds the rendered pair. | Both frame checksums, manifest, and an independent comparison against SC2 replay playback for camera, fog visibility, and observer state. |
+| RA-AC-03 | The timeline distinguishes observer movement, visibility through fog, camera coverage, first relevant recorded action, and outcome. It displays only supported markers. Unavailable or sampled boundaries show unknown or an interval. Derived delay names its two endpoints. The verdict makes no claim that the player noticed a cue, intended an action, or caused the result. | One independently annotated genuine window plus fixtures for hidden, visible off-screen, visible on-screen, ambiguous action, and missing evidence. |
+| RA-AC-04 | The report is usable while capture is pending. Timeout, cancellation, incompatible game build, missing frames, and stale results retain a labeled reconstruction or explicit unavailability. Retry stays bounded. Late frames from another case/player cannot attach. The timeline and comparison work with keyboard, visible focus, non-color labels, 390px width, 200% zoom, and reduced motion. | Focused contract tests plus rendered success and fallback checks on desktop and narrow layouts. Record actual time to usable report and to paired capture on the target. |
+| RA-AC-05 | One explicit save persists the player-scoped practice target, criterion, and source anchor. Replaying a save does not duplicate it. A failed write preserves the previous target. After packaged-app close and relaunch, the target and one completed practice receipt are still present. | Focused persistence checks and a recorded same-install Windows walkthrough. |
+| RA-AC-06 | Analysis, artifacts, and Practice operate locally. The existing loopback and Strategic OS authority boundaries hold. Sanitized receipts exclude raw replay data, personal paths, and private player identifiers. | Existing loopback/integrity regression checks, target offline run after prerequisites are installed, and one sanitized receipt review. |
+| RA-AC-07 | Using the exact integrated Windows artifact, a named human can explain what the two views prove, identify one unknown, and save the next practice target without coaching from the tester. Record actual capture and separately exercise fallback. | Commit and artifact checksum, build manifest, Windows/SC2 versions, per-criterion verdict, and human acceptance. A passing fallback alone leaves rendered capture UNVERIFIED. |
+
+### Parallel streams and ownership
+
+While `PROOF-NEXT-001` is open, Proof may prepare the annotation rubric,
+consented replay selection, and acceptance script on paper. Evidence and UI
+may prepare labeled synthetic scenarios and review existing work without
+starting the gated implementation. Integration prepares the baseline review.
+After baseline proof and bounded packet approval, the integrator lands
+`RA-00` (including SC2API-002). The contract covers case generation, player,
+patch/BaseBuild, game loop, evidence provenance, missingness, and capture
+result/recovery. It supplies explicitly synthetic examples for consumers.
+
+All implementation packets below are queued. Name an owner before changing a
+packet to active. Files listed are ownership boundaries and include both
+existing and planned paths.
+
+Preparatory scenarios for the shared contract use synthetic events and a
+fictional case identity. Keep them distinct from the consented Windows replay.
+
+| Scenario | Observable result |
+| --- | --- |
+| Observer movement precedes player visibility | Show the observer movement separately. Withhold a player exposure time until visibility evidence exists. |
+| Threat is visible on the minimap but outside the recorded camera | Preserve the visibility and camera distinction. Withhold a claim about what the player noticed. |
+| Threat enters the recorded camera viewport and a relevant command follows | Show both supported endpoints and their derived interval. Label relevance as a coaching interpretation when it is uncertain. |
+| Visibility is sampled or the relevant command is ambiguous | Use the observed bounds or mark the evidence unknown. Withhold any unsupported exact delay. |
+| Capture returns a wrong loop, stale case generation, or missing perspective | Withhold the actual frame pair. Keep the labeled fallback and preserve the active target. |
+
+Baseline review on 2026-12-09 identified the existing Replay route, capture
+client, shell navigation/style and reconstruction assets, Practice handoff,
+and their focused tests as one candidate for review from the recovery
+worktree. Keep the manual backup changes with their own proof records. If the
+baseline omits those changes, reconcile the corresponding backup source and
+test references in the ledger for that snapshot. Keep the earlier installer
+and private replay evidence outside every branch.
+
+On recovery base `f698d42` plus local changes, the existing Python 3.12 build
+environment ran `python -m pytest -q tests --disable-warnings` with 255
+passing tests and one skip. Node syntax checks passed for the four changed
+Master Intel modules, and all three referenced reconstruction images exist.
+These results qualify the inspected worktree for baseline review. Repeat the
+checks against the exact clean candidate after selecting its contents.
+
+| Packet | Owner and branch | Write boundary | Start dependency and review evidence |
+| --- | --- | --- | --- |
+| RA-00 Shared contract | Integrator, `feat/autopsy-contract` | Autopsy and SC2API-002 contract docs and shared example fixtures | Baseline proof and packet approval. Review versioned contract, fixtures, and file ownership before fan-out. |
+| RA-01 Replay evidence | Replay semantics, `feat/autopsy-evidence` | `replay_intelligence.py`, `tests/test_replay_intelligence.py`, evidence fixtures | RA-00. Demonstrate deterministic anchor and evidence classification, fail-closed unknowns, and RA-AC-01/03 negative cases. |
+| RA-02 Local capture | Capture owner, `feat/autopsy-capture` | SC2API-003/004/005/006/009 server, adapter, storage, and corresponding tests | RA-00 and the task-level SC2API dependencies. Demonstrate same-loop paired provenance, bounded jobs, and RA-AC-02/04/06 failure cases. |
+| RA-03 Replay experience | Replay UI owner, `feat/autopsy-replay-ui` | `static/master-intel/routes/replay.js`, replay-specific styles, `static/master-intel/lib/api.js`, capture UI/recovery/accessibility tests | RA-00; develop against contract fixtures with RA-01/02 in flight. Integrate actual providers after their interfaces pass. Demonstrate RA-AC-03/04. Own the UI portions of SC2API-007/008/010. |
+| RA-04 Practice handoff | Practice owner, `feat/autopsy-practice` | `static/master-intel/app.js` Practice persistence, Practice route, dedicated Practice tests | RA-00; use a fixture for the handoff while Replay UI is in flight. Demonstrate RA-AC-05. Any changes within the Replay route go through RA-03. |
+| RA-05 Proof and packaging | Windows acceptance owner, `test/autopsy-acceptance` | Independent replay rubric, proof harness, diagnostics/Settings portion of SC2API-008, SC2API-011 packaging and SC2API-013 acceptance paths | Prepare now. Bind final evidence after RA-01 through RA-04 are integrated. Own RA-AC-06/07 evidence and exact-artifact reruns. |
+
+The integrator owns shared shell changes outside the Practice persistence
+scope, existing shared regression files, SC2API-012 reconciliation, and final
+wiring between streams. Add this execution record beneath the table when a
+packet is assigned: packet ID, named owner, worktree path, branch, base SHA,
+head SHA, disposition (active, blocked, in review, integrated), checks and
+outcomes, and review link or local review reference. A blocked owner records
+the failed transition, evidence, and prerequisite there. Independent packets
+continue.
+
+### Branch workflow
+
+1. **Select the base.** Review the current recovery checkout and its diff.
+   Preserve pre-existing work and the frozen private candidate. Obtain a
+   reviewed clean baseline commit that includes the Autopsy/Practice changes
+   selected for delivery. Verify its SHA and use it for a short-lived
+   `integration/replay-autopsy` branch. A dirty checkout is evidence for review
+   and cannot by itself be the branch base.
+2. **Isolate the work.** Land RA-00 on integration and record its commit.
+   Start one short-lived branch and sibling worktree per packet from that
+   contract commit. Example PowerShell commands for authorized execution:
+
+   ```powershell
+   git status --short --branch
+   git worktree list
+   git show --no-patch --oneline $AutopsyBaselineSha
+   git worktree add -b integration/replay-autopsy ../sc2-autopsy-integration $AutopsyBaselineSha
+   # After RA-00 is reviewed and integrated, set $AutopsyContractSha to the accepted commit.
+   git worktree add -b feat/autopsy-evidence ../sc2-autopsy-evidence $AutopsyContractSha
+   ```
+
+3. **Review each packet.** Keep one writer per worktree and atomic commits.
+   Worker handoff includes base/head SHA, diff scope, criterion IDs, exact
+   commands and outcomes, fixture limits, and unresolved failures. The
+   integrator reviews shared-file changes and queues only reviewed heads.
+4. **Integrate serially.** Evidence and Capture can land in either order after
+   the contract. Replay UI and Practice can land in either order after their
+   provider interfaces pass. The integrator adds the end-to-end wiring, then
+   integrates Proof and packaging. Use a private candidate worktree based on
+   the exact current integration head to create and test the combined merge.
+   Advance integration with `git merge --ff-only <tested-sha>` from its
+   worktree after confirming its head still matches the candidate's recorded
+   base. Re-run if integration moves. For shared branches merge updates into the
+   feature branch with review and avoid force-push. Resolve conflicts with both
+   owners.
+5. **Gate and record.** At each merge candidate, run packet checks, relevant
+   regressions, `python scripts/check_project_state.py`, and verify the diff.
+   Before milestone acceptance run the full suite and the RA-AC target
+   walkthrough. Record the tested combined SHA. Use the existing
+   [project-state workflow](../.github/workflows/project-state.yml) when a
+   PR is authorized. Its existing triggers and the
+   [Master Intel workflow](../.github/workflows/master-intel-m0.yml) do not
+   automatically qualify local integration branches. Run local checks there
+   and require an exact-SHA private artifact for Windows acceptance.
+6. **Close or recover.** A failed candidate stops advancement of the integration
+   ref. Fix it from the last reviewed integration SHA and rerun affected gates.
+   For an already merged regression use a reviewed revert on integration and
+   keep the earlier evidence attached to its original SHA. Archive reviewed
+   results before retiring clean topic worktrees. Push, PR creation, protected
+   merges, and publication follow their existing authorization boundaries.
+
+The integration milestone is `PROOF-AUTOPSY-001`. Keep it planned while
+`PROOF-NEXT-001` is open. Once the baseline is reconciled, update the ledger
+and proof register together when promoting the next event. Green unit checks,
+synthetic browser runs, and a private build qualify only their own evidence
+classes.
 
 # Adopted program SC2API — Local replay-rendering integration
 
