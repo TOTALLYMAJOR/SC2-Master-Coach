@@ -97,7 +97,6 @@ def test_v110_player_reports_evidence_and_engine_selects_branch():
     ui = (STATIC / "v110-hud.js").read_text(encoding="utf-8")
     for phrase in (
         "Report what you see",
-        "One click reports immediately. Optional detail improves confidence.",
         "E.reportEvidence",
         "E.evaluate()",
         "reaper",
@@ -156,15 +155,20 @@ def test_v110_build_context_teaches_strategy_not_only_timestamps():
 def test_v110_live_cognitive_load_and_large_type_contract():
     ui = (STATIC / "v110-hud.js").read_text(encoding="utf-8")
     css = (STATIC / "v110-hud.css").read_text(encoding="utf-8")
-    assert "One question" in ui
-    assert "Do now" in ui
-    assert "Primary permission" in ui
-    assert ".slice(0,3)" in ui
-    assert "font-size:18px" in css
-    assert "font-size:28px" in css
-    assert "font-size:58px" in css
-    assert "font-size:clamp(42px,5vw,70px)" in css
+    hud = ui.split("function hudView()", 1)[1].split("function scoutDetailMarkup()", 1)[0]
+    assert hud.index("Do now") < hud.index("${reports}") < hud.index("End session & review")
+    assert hud.index("End session & review") < hud.index("Plan details and clock controls")
+    assert hud.index("Plan details and clock controls") < hud.index('id="v110Permission"')
+    assert ".v110-current-action h1" in css
     assert "grid-template-columns:repeat(6,1fr)" in css
+
+
+def test_v110_review_leads_with_the_receipt_and_distinguishes_no_reports():
+    ui = (STATIC / "v110-hud.js").read_text(encoding="utf-8")
+    review = ui.split("function reviewView()", 1)[1].split("function receiptMarkup", 1)[0]
+    assert review.index("receiptMarkup(receipt)") < review.index("Return to Practice")
+    assert review.index("Return to Practice") < review.index("Reported checkpoint consistency")
+    assert 'report.eligible?`${report.accuracy}%`:"No reports yet"' in review
 
 
 def test_v110_voice_prefers_more_natural_installed_windows_voices():

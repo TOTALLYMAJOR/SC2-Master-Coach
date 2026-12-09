@@ -82,3 +82,54 @@ body:not(.v110-hud-default)>#v110HudShell{display:none!important}
 @media(max-width:540px){.v110-return,.v110-rail-link{min-height:44px}}
 @media(max-width:720px){#v110Start{position:fixed;left:12px;right:12px;bottom:12px;z-index:1000;width:calc(100% - 24px);box-shadow:0 18px 55px #000}}
 @media(prefers-reduced-motion:reduce){.v110-shell *,.v110-shell *::before,.v110-shell *::after{animation:none!important;transition:none!important;transform:none!important;scroll-behavior:auto!important}}
+
+.v110-hud-panel.v110-current-action {
+  min-height: 0;
+  margin-top: 12px;
+  padding: clamp(14px, 2vw, 24px);
+  border-left: 3px solid var(--v-cyan);
+}
+.v110-current-action h1 {
+  max-width: 34ch;
+  margin: 6px 0;
+  font-size: clamp(24px, 3.3vw, 43px);
+  line-height: 1.15;
+}
+.v110-current-action > p { margin: 0; }
+.v110-session-actions { margin: 12px 0; }
+.v110-session-actions > a { text-decoration: none; }
+.v110-disclosure {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--v-line);
+  background: #041018;
+}
+.v110-disclosure > summary {
+  cursor: pointer;
+  color: var(--v-cyan);
+  font-weight: 750;
+}
+.v110-disclosure .v110-hud-controls { margin-top: 12px; }
+.v110-disclosure .v110-statusbar { position: static; margin-top: 10px; }
+.v110-review .v110-disclosure > p { color: var(--v-muted); }
+
+@media (min-width: 721px) and (max-width: 1320px) {
+  .v110-command-shell[data-view="hud"] .v110-rail {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 6px 12px;
+  }
+  .v110-command-shell[data-view="hud"] .v110-rail-brand,
+  .v110-command-shell[data-view="hud"] .v110-rail-operator > span { display: none; }
+  .v110-command-shell[data-view="hud"] .v110-rail-operator { display: block; }
+  .v110-command-shell[data-view="hud"] .v110-nav-list {
+    grid-column: 1;
+    grid-row: 1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .v110-command-shell[data-view="hud"] .v110-main { padding-top: 12px; }
+  .v110-command-shell[data-view="hud"] .v110-scenarios {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .v110-command-shell[data-view="hud"] .v110-scenario { min-height: 44px; }
+}
