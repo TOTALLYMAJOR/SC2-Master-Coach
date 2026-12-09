@@ -319,6 +319,31 @@ def test_master_intel_shell_is_lazy_responsive_and_accessible():
     assert ".panel-head { min-width: 0; flex-direction: column; }" in css
 
 
+def test_replay_autopsy_is_progressive_interactive_and_evidence_bounded():
+    index = (STATIC / "index.html").read_text(encoding="utf-8")
+    app_js = (MASTER_INTEL / "app.js").read_text(encoding="utf-8")
+    api_js = (MASTER_INTEL / "lib" / "api.js").read_text(encoding="utf-8")
+    replay_js = (MASTER_INTEL / "routes" / "replay.js").read_text(encoding="utf-8")
+    css = (MASTER_INTEL / "base.css").read_text(encoding="utf-8")
+
+    assert 'id="replayNav" hidden>Replay Autopsy' in index
+    assert 'replayNav.hidden = route.name !== "replay"' in app_js
+    assert 'captureStatus() { return request("/api/replay/capture/status")' in api_js
+    assert 'captureReplayMoment(payload)' in api_js
+    assert "Reconstruction ready now" in replay_js
+    assert "Illustrative reconstruction until the local SC2 renderer returns actual replay frames" in replay_js
+    assert "Causal claim withheld" in replay_js
+    assert "Intent withheld" in replay_js
+    assert 'type="range"' in replay_js
+    assert 'id="autopsyReview"' in replay_js
+    assert 'id="autopsyDrill"' in replay_js
+    assert "void hydrateAutopsyFrames" in replay_js
+    assert ".autopsy-layout" in css
+    assert ".autopsy-chain-grid" in css
+    for asset in ("replay-autopsy-pov.png", "replay-autopsy-truth.png", "replay-autopsy-outcome.png"):
+        assert (MASTER_INTEL / "assets" / asset).is_file()
+
+
 def test_two_explicitly_owned_cases_unlock_personal_recurrence(local_client, tmp_path: Path):
     first_replay = tmp_path / "first.SC2Replay"
     second_replay = tmp_path / "second.SC2Replay"
@@ -559,6 +584,60 @@ def test_master_intel_uses_one_persistent_active_drill_as_the_continuation_objec
     assert "Continue improvement" in home
     assert 'uiPreferenceKeys = ["sc2-master-coach:v110-hud:v1"' in settings
     assert "progression, history, interrupted sessions" in settings
+
+
+def test_practice_decisions_survive_reload_and_count_only_distinct_finished_sessions():
+    app_module = (MASTER_INTEL / "app.js").resolve().as_uri()
+    script = f"""
+      import assert from 'node:assert/strict';
+      const values = new Map();
+      let writable = true;
+      globalThis.localStorage = {{
+        getItem: (key) => values.get(key) ?? null,
+        setItem(key, value) {{ if (!writable) throw Error('quota'); values.set(key, value); }},
+      }};
+      globalThis.document = {{ getElementById: () => ({{ addEventListener() {{}} }}), addEventListener() {{}} }};
+      globalThis.window = {{ addEventListener() {{}} }};
+      globalThis.fetch = () => new Promise(() => {{}});
+      const url = {json.dumps(app_module)};
+      await import(url);
+      let app = window.MasterIntel;
+      const candidate = {{ id: 'opening', title: 'Opening', target: 'One checkpoint', why: 'Baseline',
+        source: 'Player choice', measure: 'One report', scenario: 'Practice', evidenceStatus: 'withheld', type: 'baseline_collection' }};
+      const first = app.setActiveDrill(candidate);
+      assert.equal(app.getPracticeDecision(), null);
+      app.keepActiveDrill(first);
+      await import(url + '?reload');
+      app = window.MasterIntel;
+      assert.equal(app.getPracticeDecision().action, 'kept');
+      assert.deepEqual(app.getActiveDrill(), first);
+      const receipt = {{ schemaVersion: 1, id: 'session-1', drill: first, reason: 'player_ended',
+        startedAt: '2026-12-07T01:00:00Z', endedAt: '2026-12-07T01:10:00Z' }};
+      localStorage.setItem(app.sessionReceiptsKey, JSON.stringify([receipt, receipt, {{ ...receipt, id: 'interrupted', reason: 'paused' }},
+        {{ ...receipt, id: 'malformed', endedAt: 'invalid' }}]));
+      assert.equal(app.getPracticeHistory(first).receipts.length, 1);
+      writable = false;
+      assert.throws(() => app.setActiveDrill({{ ...candidate, id: 'other' }}), /could not be saved/);
+      assert.equal(app.getPracticeDecision().action, 'kept');
+      assert.deepEqual(app.getActiveDrill(), first);
+      writable = true;
+      const next = app.setActiveDrill({{ ...candidate, id: 'other', title: 'Other' }});
+      assert.equal(app.getPracticeDecision().action, 'replaced');
+      assert.equal(app.getPracticeDecision().previousTitle, 'Opening');
+      assert.throws(() => app.keepActiveDrill(first), /target changed/);
+      assert.equal(app.getPracticeHistory(next).receipts.length, 0);
+      localStorage.setItem(app.sessionReceiptsKey, '{{}}');
+      assert.equal(app.getPracticeHistory(next).receiptsAvailable, false);
+      const followup = {{ id: 'follow-1', sourceCaseId: 'source', targetCaseId: 'later', sourcePlayerPid: '1',
+        targetPlayerPid: '2', focusCode: 'WORKER_CONTINUITY_STALL', drillCreatedAt: first.createdAt,
+        sourcePlayedAt: '2026-12-04T01:00:00Z', targetPlayedAt: '2026-12-06T01:00:00Z', status: 'met' }};
+      assert.equal(app.recordReplayFollowup({{ ...followup, targetCaseId: 'source' }}), null);
+      assert.ok(app.recordReplayFollowup(followup));
+      assert.ok(app.recordReplayFollowup({{ ...followup, id: 'follow-2', targetPlayerPid: '1' }}));
+      assert.ok(app.recordReplayFollowup({{ ...followup, id: 'earlier-review', targetCaseId: 'earlier', targetPlayedAt: '2026-12-05T01:00:00Z' }}));
+      assert.deepEqual(app.getPracticeHistory().replayFollowups.map(row => row.targetCaseId), ['earlier', 'later']);
+    """
+    subprocess.run(["node", "--input-type=module", "--eval", script], cwd=ROOT, check=True)
 
 
 def test_compare_is_contextual_while_the_compatibility_route_remains_reachable():

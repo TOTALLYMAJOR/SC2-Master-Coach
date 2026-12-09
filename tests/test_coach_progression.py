@@ -32,7 +32,8 @@ def test_hud_exposes_progress_and_storage_failure_boundary():
     for phrase in (
         "SC2CoachProgression",
         "sc2-master-coach:progression:v2",
-        "Player-report learning loop",
+        "Reported checkpoint consistency",
+        "player report only",
         "Next deliberate-practice drill",
         "Recorded for this session; local history is unavailable.",
         "P.toEvent({session:checkpointSession",

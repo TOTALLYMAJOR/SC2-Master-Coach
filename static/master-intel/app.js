@@ -93,8 +93,13 @@ function navigate(name, ...params) {
 }
 
 function updateNavigation(route) {
+  const replayNav = document.getElementById("replayNav");
+  if (replayNav) {
+    replayNav.hidden = route.name !== "replay";
+    if (route.name === "replay") replayNav.href = location.hash || routePath("home");
+  }
   document.querySelectorAll("[data-route]").forEach((link) => {
-    const active = link.dataset.route === route.name || (route.name === "player" && link.dataset.route === "players") || (route.name === "replay" && link.dataset.route === "home");
+    const active = link.dataset.route === route.name || (route.name === "player" && link.dataset.route === "players");
     if (active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
@@ -395,7 +400,7 @@ function normalizeDrill(drill) {
     sourceMap: typeof drill.sourceMap === "string" && drill.sourceMap.trim() ? drill.sourceMap.trim() : null,
     sourceDigest: typeof drill.sourceDigest === "string" && drill.sourceDigest.trim() ? drill.sourceDigest.trim() : null,
     sourcePlayedAt: typeof drill.sourcePlayedAt === "string" && drill.sourcePlayedAt.trim() ? drill.sourcePlayedAt.trim() : null,
-    evidenceAnchorSecond: Number.isFinite(Number(drill.evidenceAnchorSecond)) ? Number(drill.evidenceAnchorSecond) : null,
+    evidenceAnchorSecond: drill.evidenceAnchorSecond != null && drill.evidenceAnchorSecond !== "" && Number.isFinite(Number(drill.evidenceAnchorSecond)) ? Number(drill.evidenceAnchorSecond) : null,
     type: ["execution_drill", "review_task", "baseline_collection"].includes(drill.type) ? drill.type : "execution_drill",
     focusCode: typeof drill.focusCode === "string" && drill.focusCode.trim() ? drill.focusCode.trim() : null,
     successCriterion: typeof drill.successCriterion === "string" && drill.successCriterion.trim() ? drill.successCriterion.trim() : drill.measure.trim(),
@@ -413,14 +418,40 @@ function normalizeDrill(drill) {
   return normalized;
 }
 
-function getActiveDrill() {
+function readActiveDrill() {
   try {
     const envelope = JSON.parse(storageRead(localStorage, ACTIVE_DRILL_KEY) || "null");
     if (envelope?.schemaVersion !== ACTIVE_DRILL_SCHEMA_VERSION) return null;
-    return normalizeDrill(envelope.drill);
+    const drill = normalizeDrill(envelope.drill);
+    return drill ? { ...envelope, drill } : null;
   } catch (_) {
     return null;
   }
+}
+
+function getActiveDrill() {
+  return readActiveDrill()?.drill ?? null;
+}
+
+function getPracticeDecision() {
+  const decision = readActiveDrill()?.decision;
+  if (!decision || !Number.isFinite(Date.parse(decision.recordedAt))) return null;
+  if (decision.action === "kept") return decision;
+  return decision.action === "replaced" && typeof decision.previousTitle === "string" && decision.previousTitle.trim() ? decision : null;
+}
+
+function samePracticeTarget(left, right) {
+  return Boolean(left && right && ["id", "focusCode", "sourceCaseId", "playerPid", "referencePlayerId", "successCriterion"]
+    .every((key) => left[key] === right[key]));
+}
+
+function keepActiveDrill(expected) {
+  const active = readActiveDrill();
+  if (!samePracticeTarget(active?.drill, expected) || active.drill.createdAt !== expected.createdAt) {
+    throw new Error("The active target changed. Reopen Practice before recording your choice.");
+  }
+  const recordedAt = new Date().toISOString();
+  saveActiveDrill(active.drill, recordedAt, { action: "kept", recordedAt });
 }
 
 function getActiveExecution() {
@@ -434,11 +465,19 @@ function getActiveExecution() {
 
 function readLocalCollection(key) {
   try {
-    const value = JSON.parse(localStorage.getItem(key) || "[]");
-    return { available: true, rows: Array.isArray(value) ? value : [] };
+    const value = JSON.parse(localStorage.getItem(key) ?? "[]");
+    return { available: Array.isArray(value), rows: Array.isArray(value) ? value : [] };
   } catch (_) {
     return { available: false, rows: [] };
   }
+}
+
+function validReplayFollowup(row) {
+  const required = ["id", "sourceCaseId", "targetCaseId", "sourcePlayerPid", "targetPlayerPid", "focusCode", "drillCreatedAt"];
+  return row && ["met", "missed", "needs-report", "not-observed"].includes(row.status)
+    && required.every((key) => typeof row[key] === "string" && row[key].trim())
+    && row.sourceCaseId !== row.targetCaseId
+    && Date.parse(row.targetPlayedAt) > Date.parse(row.sourcePlayedAt);
 }
 
 function getPracticeHistory(drill = null) {
@@ -456,67 +495,80 @@ function getPracticeHistory(drill = null) {
     receiptsAvailable: receipts.available,
     replayFollowupsAvailable: replayFollowups.available,
     report: progressionAvailable ? engine.analyze(normalized, { focusCode, drillKey }) : null,
-    receipts: receipts.rows.filter((row) => {
-      if (!(row && typeof row === "object" && row.schemaVersion === 1)) return false;
+    receipts: [...new Map(receipts.rows.filter((row) => {
+      if (!(row?.schemaVersion === 1 && typeof row.id === "string" && row.id.trim()
+        && ["completed", "player_ended"].includes(row.reason)
+        && typeof row.startedAt === "string" && typeof row.endedAt === "string"
+        && Date.parse(row.endedAt) >= Date.parse(row.startedAt))) return false;
       if (!drill || typeof drill === "string") return true;
       const snapshot = row.drill;
-      if (!snapshot || typeof snapshot !== "object") return false;
+      if (!snapshot || typeof snapshot !== "object" || snapshot.id !== drill.id) return false;
       if (focusCode && snapshot.focusCode !== focusCode) return false;
       if (drill.sourceCaseId && snapshot.sourceCaseId !== drill.sourceCaseId) return false;
       if (drill.playerPid && snapshot.playerPid !== drill.playerPid) return false;
       if (drill.createdAt && snapshot.createdAt !== drill.createdAt) return false;
       if (!focusCode && drill.title && snapshot.title !== drill.title) return false;
       return true;
-    }).slice(-40),
-    replayFollowups: replayFollowups.rows.filter((row) => {
-      if (!(row && typeof row === "object" && row.schemaVersion === 1)) return false;
+    }).map((row) => [row.id, row])).values()].slice(-40),
+    replayFollowups: [...new Map(replayFollowups.rows.filter((row) => {
+      if (row?.schemaVersion !== 1 || row.evaluatorSchema !== "replay-followup-v2" || !validReplayFollowup(row)) return false;
       if (!drill || typeof drill === "string") return true;
       if (focusCode && row.focusCode !== focusCode) return false;
       if (drill.sourceCaseId && row.sourceCaseId !== drill.sourceCaseId) return false;
       if (drill.playerPid && row.sourcePlayerPid !== drill.playerPid) return false;
       if (drill.createdAt && row.drillCreatedAt !== drill.createdAt) return false;
       return true;
-    }).slice(-40),
+    }).map((row) => [row.targetCaseId, row])).values()]
+      .sort((left, right) => Date.parse(left.targetPlayedAt) - Date.parse(right.targetPlayedAt)).slice(-40),
   };
 }
 
 function recordReplayFollowup(candidate) {
-  if (!candidate || !["met", "missed", "needs-report", "not-observed"].includes(candidate.status)) return null;
+  if (!validReplayFollowup(candidate)) return null;
   const stored = readLocalCollection(REPLAY_FOLLOWUP_RECEIPTS_KEY);
   if (!stored.available) return null;
-  const required = ["id", "sourceCaseId", "targetCaseId", "focusCode", "sourcePlayedAt", "targetPlayedAt", "drillCreatedAt"];
-  if (required.some((key) => typeof candidate[key] !== "string" || !candidate[key].trim())) return null;
-  const existing = stored.rows.find((row) => row?.schemaVersion === 1 && row.id === candidate.id);
+  const existing = stored.rows.find((row) => row?.schemaVersion === 1 && row.evaluatorSchema === "replay-followup-v2"
+    && row.id === candidate.id && validReplayFollowup(row));
   if (existing) return existing;
   const receipt = {
+    ...candidate,
     schemaVersion: 1,
     evaluatorSchema: "replay-followup-v2",
     recordedAt: new Date().toISOString(),
     evidenceClass: "derived_replay_followup_observation",
     outcomeAuthority: "single_observation_not_improvement_proof",
-    ...candidate,
   };
   const saved = storageWrite(localStorage, REPLAY_FOLLOWUP_RECEIPTS_KEY, JSON.stringify([...stored.rows, receipt].slice(-100)));
   return saved ? receipt : null;
 }
 
 function setActiveDrill(candidate) {
-  const previous = getActiveDrill();
+  const active = readActiveDrill();
+  const previous = active?.drill;
   const normalized = normalizeDrill(candidate);
   if (!normalized) throw new Error("The selected practice drill is incomplete and could not be saved.");
   const now = new Date().toISOString();
+  const sameTarget = samePracticeTarget(previous, normalized);
   const drill = {
     ...normalized,
-    createdAt: previous?.id === normalized.id && previous.createdAt ? previous.createdAt : now,
+    createdAt: sameTarget && previous.createdAt ? previous.createdAt : now,
     updatedAt: now,
   };
+  const decision = sameTarget ? active.decision : previous
+    ? { action: "replaced", recordedAt: now, previousTitle: previous.title }
+    : null;
+  saveActiveDrill(drill, now, decision);
+  return drill;
+}
+
+function saveActiveDrill(drill, storedAt, decision) {
   const saved = storageWrite(localStorage, ACTIVE_DRILL_KEY, JSON.stringify({
     schemaVersion: ACTIVE_DRILL_SCHEMA_VERSION,
-    storedAt: now,
+    storedAt,
     drill,
+    decision,
   }));
   if (!saved) throw new Error("The active drill could not be saved in browser storage.");
-  return drill;
 }
 
 function clearActiveDrill() {
@@ -567,6 +619,8 @@ const app = {
   getActiveDrill,
   getActiveExecution,
   getPracticeHistory,
+  getPracticeDecision,
+  keepActiveDrill,
   recordReplayFollowup,
   setActiveDrill,
   clearActiveDrill,

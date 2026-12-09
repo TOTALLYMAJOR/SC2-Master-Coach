@@ -26,6 +26,14 @@ export const api = {
     const query = playerPid ? `?player_pid=${encodeURIComponent(playerPid)}` : "";
     return request(`/api/intel/cases/${encodeURIComponent(caseId)}${query}`);
   },
+  captureStatus() { return request("/api/replay/capture/status"); },
+  captureReplayMoment(payload) {
+    return request("/api/replay/capture", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  },
   selectCasePlayer(caseId, playerPid) {
     return request(`/api/intel/cases/${encodeURIComponent(caseId)}/player-selection`, {
       method: "POST",
