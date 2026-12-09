@@ -115,6 +115,13 @@ available on demand. No new frontend dependency is needed. Validate what a
 player can find and understand in a rendered walkthrough before claiming the
 information-density goal is met.
 
+**Remediation implementation.** MC-01 landed in `712cc15`, the HUD and review
+slice in `81f3aa1`, and the Replay and Practice slice in `46b71c6`. The
+[proof register](project/PROOF.md#remediation-candidate) records the clean
+build, genuine replay, and Chromium relaunch proof. Packaged Windows
+reacceptance remains open. The later same-loop actual SC2 capture work stays
+queued under RA-02 and its SC2API prerequisites.
+
 ### First milestone and acceptance
 
 Open one consented supported real 1v1 in Master Intel, identify the replay

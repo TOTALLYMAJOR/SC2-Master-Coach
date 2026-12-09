@@ -87,6 +87,25 @@ recorded one intel report. At 390 CSS pixels, the Practice target and start
 action were visible after choosing a generic fixture drill. This does not
 carry target-environment or real-replay visual proof.
 
+### Remediation candidate
+
+- Exact clean source `46b71c6a52765e31dd93d9161637d9ff3a56c77d` passed 254
+  tests with one opt-in skip. The private installer and portable ZIP were
+  built with a manifest and matching recorded digests.
+- The manifest-bound genuine replay smoke passed all checks against the
+  installer. In an isolated Chromium profile, the same replay opened with
+  an explicit reconstruction and the timeline disclosure took focus. The
+  selected drill and one completed receipt survived restarting the local
+  server and reloading Practice on the same origin. This exercised the real
+  browser flow through the candidate source, with actual SC2 rendering
+  unavailable in that run.
+- Packaged WebView2 relaunch remains `UNVERIFIED`. The diagnostic automation
+  could not attach to the portable app's WebView2 debugging target, and
+  Windows Sandbox refused a second guest while the existing walkthrough guest
+  was open. The existing guest was preserved. Installation of this artifact,
+  normal packaged relaunch, actual frame capture, and remaining human acceptance
+  evidence have no new pass.
+
 ## Current Local Proof Record
 
 - Date: 2026-08-28
