@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -11,6 +12,53 @@ def test_windows_desktop_opens_master_intel_as_primary_surface():
     assert 'APP_TITLE = "SC2 Master Coach"' in desktop
     assert 'DEFAULT_ROUTE = "/"' in desktop
     assert 'return f"http://127.0.0.1:{self.port}{DEFAULT_ROUTE}"' in desktop
+
+
+def test_desktop_relaunch_retains_the_webview_origin(monkeypatch):
+    import desktop_app
+    from unittest.mock import Mock
+
+    bound = []
+
+    def create_server(app, *, sockets, threads):
+        with sockets[0] as listener:
+            bound.append(listener.getsockname())
+        return Mock()
+
+    monkeypatch.setattr(desktop_app, "DESKTOP_PORT", 0)
+    # Use an available port in the test without depending on the developer's app.
+    with desktop_app.socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    monkeypatch.setattr(desktop_app, "DESKTOP_PORT", port)
+    monkeypatch.setattr(desktop_app, "create_server", create_server)
+
+    first = desktop_app.LocalServer()
+    second = desktop_app.LocalServer()
+
+    assert first.url == second.url == f"http://127.0.0.1:{desktop_app.DESKTOP_PORT}/"
+    assert bound == [("127.0.0.1", port)] * 2
+
+
+def test_desktop_bind_failure_never_opens_a_webview(monkeypatch):
+    import desktop_app
+    from unittest.mock import Mock
+
+    factory = Mock()
+    create_window = Mock()
+    monkeypatch.setattr(desktop_app, "create_server", factory)
+    monkeypatch.setattr(desktop_app.webview, "create_window", create_window)
+    monkeypatch.setattr(desktop_app.ctypes, "windll", Mock(), raising=False)
+
+    with desktop_app.socket.socket() as occupied:
+        occupied.bind(("127.0.0.1", 0))
+        occupied.listen()
+        monkeypatch.setattr(desktop_app, "DESKTOP_PORT", occupied.getsockname()[1])
+        with pytest.raises(SystemExit, match="could not open its local port"):
+            desktop_app.main()
+
+    factory.assert_not_called()
+    create_window.assert_not_called()
 
 
 def test_local_windows_builders_package_complete_runtime():

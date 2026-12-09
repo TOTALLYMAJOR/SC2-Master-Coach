@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 import atexit
+import ctypes
 import socket
 import threading
-import time
 import os
 import sys
 from pathlib import Path
-from contextlib import closing
 
 import webview
 from waitress import create_server
@@ -19,6 +18,8 @@ APP_TITLE = "SC2 Master Coach"
 DEFAULT_ROUTE = "/"
 DEFAULT_WIDTH = 1560
 DEFAULT_HEIGHT = 980
+# WebView storage is scoped to the full origin, including the port.
+DESKTOP_PORT = 47632
 
 
 def storage_directory() -> Path:
@@ -33,16 +34,20 @@ def storage_directory() -> Path:
     return path
 
 
-def find_free_port() -> int:
-    with closing(socket.socket(socket.AF_INET, socket.SOCK_STREAM)) as sock:
-        sock.bind(("127.0.0.1", 0))
-        return int(sock.getsockname()[1])
-
-
 class LocalServer:
     def __init__(self) -> None:
-        self.port = find_free_port()
-        self.server = create_server(app, host="127.0.0.1", port=self.port, threads=6)
+        self.port = DESKTOP_PORT
+        listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            if os.name == "nt":
+                listener.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            else:
+                listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            listener.bind(("127.0.0.1", self.port))
+            self.server = create_server(app, sockets=[listener], threads=6)
+        except BaseException:
+            listener.close()
+            raise
         self.thread = threading.Thread(
             target=self.server.run,
             name="sc2-master-coach-local-server",
@@ -63,17 +68,6 @@ class LocalServer:
             pass
 
 
-def wait_until_ready(host: str, port: int, timeout: float = 8.0) -> bool:
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        try:
-            with socket.create_connection((host, port), timeout=0.25):
-                return True
-        except OSError:
-            time.sleep(0.05)
-    return False
-
-
 def configure_launch_context() -> None:
     # The NSIS installer associates .SC2Replay with this executable. When a
     # replay path is passed on launch, Master Intel consumes the local launch
@@ -87,12 +81,18 @@ def configure_launch_context() -> None:
 
 def main() -> None:
     configure_launch_context()
-    local = LocalServer()
+    try:
+        local = LocalServer()
+    except OSError as error:
+        message = (
+            f"SC2 Master Coach could not open its local port ({DESKTOP_PORT}). "
+            "Close any other SC2 Master Coach window or application using that port, then reopen it."
+        )
+        if os.name == "nt":
+            ctypes.windll.user32.MessageBoxW(None, message, APP_TITLE, 0x10)
+        raise SystemExit(message) from error
     atexit.register(local.stop)
     local.start()
-
-    if not wait_until_ready("127.0.0.1", local.port):
-        raise RuntimeError("SC2 Master Coach local service failed to start.")
 
     webview.create_window(
         APP_TITLE,
