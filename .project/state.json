@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "reconciledOn": "2026-09-14",
+  "reconciledOn": "2026-12-09",
   "verificationPolicy": {
     "maxVerificationAgeDays": 30,
     "semanticPromotionAuthority": "Project owner or explicitly authorized maintainer",
@@ -10,14 +10,14 @@
     "id": "sc2-master-coach",
     "name": "SC2 Master Coach",
     "repository": "TOTALLYMAJOR/SC2-Master-Coach",
-    "primaryPurpose": "Provide one local, evidence-bounded StarCraft II improvement loop from replay review through an explicit active drill to player-report-driven Guided Execution.",
+    "primaryPurpose": "Provide one local StarCraft II improvement loop from evidence-bounded Replay Autopsy through an explicit active drill to player-report-driven Guided Execution.",
     "primaryUser": "A StarCraft II player seeking structured practice, replay review, and low-cognitive-load coaching.",
     "economicBuyer": "Not applicable to the current personal-application scope.",
     "stage": "Private local-first Windows candidate; clean-machine operation and owner acceptance are UNVERIFIED.",
     "deploymentTarget": "Unsigned per-user Windows desktop application with a loopback-only Flask service and embedded web UI.",
     "currentDeployment": "UNVERIFIED",
-    "reconciledFromCommit": "f78c0a65a76b327202ae1a9e7b48fa60fd7564fd",
-    "activeBranchAtReconciliation": "personal/v1.14.0-candidate",
+    "reconciledFromCommit": "f698d42c345bf1d8f2c8b77ac0db9cbf203953a7",
+    "activeBranchAtReconciliation": "recovery/wsl/sc2-master-coach",
     "portfolioMembership": "UNVERIFIED"
   },
   "goals": [
@@ -45,17 +45,18 @@
     {
       "id": "CAP-001",
       "name": "Master Intel local application shell",
-      "description": "Serves Master Intel as the primary improvement shell in browser and Windows desktop launch, consumes associated-replay launch context before onboarding, and preserves Guided Execution at /hud.",
+      "description": "Serves Master Intel as the primary improvement shell in browser and Windows desktop launch, consumes associated-replay launch context before onboarding, presents selected replay evidence through the progressive Replay Autopsy surface, and preserves Guided Execution at /hud.",
       "lifecycle_state": "TESTED",
       "confidence": "HIGH",
       "evidence": [
         {"kind": "source", "path": "app.py", "symbol": "index"},
         {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_master_intel_is_default_and_legacy_hud_remains_explicit", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_windows_desktop.py", "symbol": "test_windows_desktop_opens_master_intel_as_primary_surface", "outcome": "passed", "verified_at": "2026-08-28"}
+        {"kind": "test", "path": "tests/test_windows_desktop.py", "symbol": "test_windows_desktop_opens_master_intel_as_primary_surface", "outcome": "passed", "verified_at": "2026-08-28"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_replay_autopsy_is_progressive_interactive_and_evidence_bounded", "outcome": "passed", "verified_at": "2026-09-16"}
       ],
       "dependencies": [],
       "blockers": ["BLK-001", "BLK-004"],
-      "last_verified": "2026-08-28",
+      "last_verified": "2026-09-16",
       "owner_or_authority": "Flask routes and Master Intel router",
       "unresolved_placeholders": [],
       "current": true
@@ -251,7 +252,7 @@
     {
       "id": "CAP-012",
       "name": "SC2 replay frame-capture boundary",
-      "description": "Validates capture requests, resolves exact SC2 protocol builds, loads the legacy generated SC2 descriptors through the patched protobuf pure-Python compatibility path, and returns explicit unavailable fallbacks.",
+      "description": "Validates capture requests, resolves exact SC2 protocol builds, loads the legacy generated SC2 descriptors through the patched protobuf pure-Python compatibility path, progressively swaps cached local frames into Replay Autopsy without blocking its immediate labeled reconstruction, and returns explicit unavailable fallbacks.",
       "lifecycle_state": "TESTED",
       "confidence": "MEDIUM",
       "evidence": [
@@ -259,10 +260,11 @@
         {"kind": "test", "path": "tests/test_sc2_frame_capture.py", "symbol": "test_capture_filename_is_safe", "outcome": "passed", "verified_at": "2026-08-25"}
         ,{"kind": "test", "path": "tests/test_protocol_compat.py", "symbol": "test_sc2_protocol_runtime_imports_with_supported_protobuf", "outcome": "passed", "verified_at": "2026-08-28"}
         ,{"kind": "test", "path": "tests/test_protocol_compat.py", "symbol": "test_frame_capture_sets_patched_protobuf_legacy_descriptor_compatibility", "outcome": "passed", "verified_at": "2026-08-28"}
+        ,{"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_replay_autopsy_is_progressive_interactive_and_evidence_bounded", "outcome": "passed", "verified_at": "2026-09-16"}
       ],
       "dependencies": ["CAP-002"],
       "blockers": ["BLK-001", "BLK-004"],
-      "last_verified": "2026-08-28",
+      "last_verified": "2026-09-16",
       "owner_or_authority": "Installed SC2 binary and exact replay base-build mapping",
       "unresolved_placeholders": ["Successful capture from a real replay on a clean Windows target is UNVERIFIED."],
       "current": true
@@ -381,10 +383,11 @@
     {
       "id": "CAP-018",
       "name": "Persistent replay-to-execution improvement loop",
-      "description": "Persists exactly one versioned local active drill, keeps the selected target primary over its assigned Guided Execution scenario, scopes continuity to the active drill instance, persists bounded chronology- and observability-gated replay follow-ups, uses replay or manifest patch fallbacks consistently, treats absent supply timing as not observed rather than a provider conclusion, and turns repeated player reports or distinct later replay receipts only into review-or-replace readiness without promoting them into improvement claims.",
+      "description": "Persists exactly one versioned local active drill and the player's latest explicit keep or replace choice for the active drill. Counts distinct saved completions for that drill instance. Preserves bounded chronology- and observability-gated replay follow-ups, uses replay or manifest patch fallbacks consistently, and treats absent supply timing as unobserved. Player reports and later replay observations support a review decision while improvement remains unverified.",
       "lifecycle_state": "TESTED",
       "confidence": "HIGH",
       "evidence": [
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_practice_decisions_survive_reload_and_count_only_distinct_finished_sessions", "outcome": "passed", "verified_at": "2026-12-07"},
         {"kind": "source", "path": "static/master-intel/app.js", "symbol": "function setActiveDrill("},
         {"kind": "source", "path": "static/master-intel/routes/practice.js", "symbol": "Practice command center"},
         {"kind": "source", "path": "replay_intelligence.py", "symbol": "def _correction_evidence_anchor("},
@@ -651,6 +654,15 @@
         {"kind": "source", "path": "docs/python-strategy-science-backlog.md", "symbol": "Adopted program SC2API"},
         {"kind": "source", "path": "sc2_frame_capture.py", "symbol": "capture_replay_views"}
       ]
+    },
+    {
+      "id": "DEC-015",
+      "name": "Prioritize a real-replay Autopsy-to-Practice milestone",
+      "status": "ACTIVE",
+      "authority": "Project-owner direction on 2026-12-09 to make Replay Autopsy the canonical delivery focus and define acceptance and parallel branch ownership.",
+      "evidence": [
+        {"kind": "source", "path": "docs/python-strategy-science-backlog.md", "symbol": "Replay Autopsy delivery program"}
+      ]
     }
   ],
   "evidenceGraph": {
@@ -737,7 +749,7 @@
       "id": "BLK-001",
       "priority": "P1",
       "summary": "No current clean-Windows, real-replay end-to-end acceptance receipt is present.",
-      "evidence": "Local tests, pinned direct desktop dependencies, a fixed-path guarded installer definition, an exact-SHA private-artifact workflow, a build- or clean-source-bound genuine-replay smoke contract, and an operator proof kit exist. Hosted workflow run 33228464055 built and uploaded checksum-matching personal artifacts for commit 38fa81b7e35556eb02830195b98742560aabfe21; no consented genuine replay run, clean-Windows installation, or external Windows runtime receipt was inspected.",
+      "evidence": "On 2026-12-08 the private installer from 38fa81b7e35556eb02830195b98742560aabfe21 passed manifest-bound pinned-parser smoke, clean Windows Sandbox installation, Master Intel loopback launch, and real replay persistence. On 2026-12-09 an actual manual report changed the HUD and produced a visible local session receipt. After confirmed normal relaunch, Practice displayed No active drill yet. Post-relaunch receipt continuity, capture fallback interaction, voice recognition, and independent comprehension remain unverified.",
       "affectedGoals": ["GOAL-001", "GOAL-003"],
       "affectedJourneys": ["JRN-001"],
       "affectedCapabilities": ["CAP-001", "CAP-002", "CAP-011", "CAP-012", "CAP-013", "CAP-014", "CAP-016", "CAP-018", "CAP-019", "CAP-020"],
@@ -816,9 +828,22 @@
         "Show patch, matchup, observed evidence, uncertainty, and one provisional practice focus.",
         "Exercise actual frame capture or record the explicit unavailable fallback.",
         "Exercise actual microphone recognition or record the explicit manual fallback.",
+        "Close and relaunch the packaged application and verify the active target and saved session persist.",
         "Human tester confirms the next action and evidence boundary are understandable."
       ],
       "requiredEvidence": ["Exact commit and workflow run", "Build manifest, dependency inventory, and artifact checksums", "Install and launch record", "Sanitized case manifest", "Capture and voice result", "Human acceptance record"],
+      "currentBlockers": ["BLK-001"]
+    },
+    {
+      "id": "PROOF-AUTOPSY-001",
+      "name": "Real-replay Autopsy-to-Practice vertical slice",
+      "status": "PLANNED",
+      "prerequisites": ["PROOF-NEXT-001 reconciled", "Reviewed integration commit and exact-SHA private Windows artifact", "Consented compatible 1v1 replay with independently checked anchor and compatible installed SC2"],
+      "acceptanceCriteria": [
+        "Exercise RA-AC-01 through RA-AC-07 in the canonical backlog against one integrated artifact.",
+        "Prove same-game-loop actual player and observer capture against the SC2 client, stable labeled fallback, explicit drill continuity after relaunch, and human comprehension."
+      ],
+      "requiredEvidence": ["Acceptance table with pass, fail, or unverified per criterion", "Exact commit, manifest, and artifact checksum", "Sanitized replay and frame provenance", "Actual target walkthrough, separate fallback observation, and named human acceptance"],
       "currentBlockers": ["BLK-001"]
     }
   ],
@@ -831,8 +856,10 @@
   ],
   "nextActions": [
     {"id": "ACT-002", "order": 1, "action": "Retain the private 1.14.0 exact-SHA Windows artifact, manifest, checksums, dependency inventory, and provider receipt; no tag or public release is required for personal use.", "proofEventId": "PROOF-NEXT-001"},
-    {"id": "ACT-003", "order": 2, "action": "Run the clean-Windows real-replay improvement loop with active-drill handoff plus capture and voice fallback evidence.", "proofEventId": "PROOF-NEXT-001"},
+    {"id": "ACT-003", "order": 2, "action": "Retest the confirmed active-drill relaunch failure using an exact-SHA private Windows candidate with a stable desktop origin. Verify the active drill and receipt, then complete capture and voice fallback checks.", "proofEventId": "PROOF-NEXT-001"},
     {"id": "ACT-004", "order": 3, "action": "Record human comprehension and acceptance against the bounded coaching outcome.", "proofEventId": "PROOF-NEXT-001"},
-    {"id": "ACT-005", "order": 4, "action": "After PROOF-NEXT-001 is reconciled, begin the adopted SC2API portfolio at SC2API-002; preserve local postgame-only rendering, Strategic OS authority, and the no-Battle.net/no-live-process boundary.", "proofEventId": "PROOF-NEXT-001"}
+    {"id": "ACT-006", "order": 4, "action": "Prepare the replay acceptance rubric, labeled synthetic fixtures, and reviewed Git baseline in parallel with the existing walkthrough. Track stream status and evidence in the canonical backlog.", "proofEventId": "PROOF-AUTOPSY-001"},
+    {"id": "ACT-005", "order": 5, "action": "After PROOF-NEXT-001 is reconciled and the bounded implementation packet is approved, establish the shared SC2API-002 and Autopsy evidence contract before parallel implementation.", "proofEventId": "PROOF-AUTOPSY-001"},
+    {"id": "ACT-007", "order": 6, "action": "Integrate the accepted streams in dependency order, then qualify one exact-SHA private Windows artifact against RA-AC-01 through RA-AC-07.", "proofEventId": "PROOF-AUTOPSY-001"}
   ]
 }

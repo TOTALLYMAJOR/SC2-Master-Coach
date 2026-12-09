@@ -211,3 +211,11 @@ This register adopts existing decisions; it does not rewrite history. `DEC-003` 
 - Supersedes: the ambiguous API scope in the source proposal; it does not supersede DEC-001, DEC-002, DEC-003, DEC-010, DEC-012, or DEC-013.
 - Status: ACTIVE
 - Revisit Trigger: the owner explicitly requests Battle.net data, live client observation, a remote service, or a different evidence authority.
+
+## DEC-015 — Prioritize a real-replay Autopsy-to-Practice milestone
+
+- **Status** ACTIVE.
+- **Authority** Project-owner request on 2026-12-09 to make Replay Autopsy the canonical delivery focus and define acceptance and parallel branch ownership.
+- **Decision** Qualify one synchronized, evidence-labeled moment from a supported real replay and carry one provisional drill into Practice. Use one shared contract, isolated topic worktrees, and a single integration queue.
+- **Consequence** `PROOF-NEXT-001` stays the sole next proof. `PROOF-AUTOPSY-001` is planned for the integrated artifact. The existing Master Intel, Strategic OS, loopback, and local capture authority decisions still apply.
+- **Evidence** The [delivery program](../python-strategy-science-backlog.md#replay-autopsy-delivery-program) defines acceptance and branch workflow. The [proof sequence](PROOF.md#replay-autopsy-proof-sequence) records the planned acceptance event.

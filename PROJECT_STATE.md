@@ -13,8 +13,8 @@ Economic Buyer: Not applicable to the current personal-application scope
 Problem Solved: Turn local replay evidence or explicit player reports into one understandable next decision without fabricated certainty
 Current Product Stage: Private local-first Windows candidate; clean-machine operation and owner acceptance are UNVERIFIED
 Primary Deployment Target: Unsigned per-user Windows desktop app with a loopback-only Flask service
-Last Evidence Reconciliation: 2026-08-28 from private build source `38fa81b7e35556eb02830195b98742560aabfe21`
-Last Governance Reconciliation: 2026-09-14 from backlog-bound source `f78c0a65a76b327202ae1a9e7b48fa60fd7564fd`
+Last Evidence Reconciliation: 2026-09-16 from the current Replay Autopsy worktree slice; the last private Windows build remains source `38fa81b7e35556eb02830195b98742560aabfe21`
+Last Governance Reconciliation: 2026-12-09 for the Replay Autopsy delivery plan on recovery base `f698d42c345bf1d8f2c8b77ac0db9cbf203953a7` plus local edits
 ```
 
 Portfolio membership is `UNVERIFIED`; no `.project/portfolio.json` is created without a stable interoperability contract.
@@ -27,6 +27,25 @@ SC2 Master Coach succeeds when a player can install the local Windows app, suppl
 - User success: the player understands what to do next and why.
 - Operational success: a clean Windows installation completes the journey with current artifact and acceptance evidence.
 - Personal success: the owner voluntarily returns to the workflow and finds that its evidence and practice guidance improve decision quality. Commercial success is outside the current scope.
+
+## Current Product Priority
+
+Replay Autopsy is the next Master Intel delivery priority under `DEC-015`.
+The current Windows walkthrough found an active drill missing after relaunch.
+The delivery plan starts with restoring Practice continuity, alongside a
+simpler Live Coach and Session Review that keep the supplied visual direction.
+The first milestone is one short window from a supported real 1v1 replay. The
+player can compare the recorded camera and player visibility with an observer
+view at the same game time, inspect the evidence behind one coaching judgment,
+and explicitly save one provisional drill. A labeled reconstruction remains
+usable when local capture is unavailable. Full-match rendered playback and
+claims about player attention, causation, or improvement require separate work
+and evidence.
+
+The [Replay Autopsy backlog](docs/python-strategy-science-backlog.md#replay-autopsy-delivery-program)
+owns acceptance criteria, parallel streams, and the branch workflow. The existing
+real-replay Windows walkthrough remains the sole `NEXT` proof. The integrated
+Autopsy milestone is queued as `PROOF-AUTOPSY-001`.
 
 ## Evidence Semantics
 
@@ -65,12 +84,15 @@ Deploy experimental practice operation
 
 ## Current Reality
 
+- Practice records the player's latest explicit keep or replace decision with the active target in local browser storage. Its completed-session count uses distinct saved completion receipts for that target. Later replay observations and the player's decision are displayed separately. The local decision contract passed; target-machine use and player outcomes remain `UNVERIFIED`.
+
 - `app.py` serves Master Intel at `/`; the Windows desktop shell also launches `/`, and Guided Execution remains compatible at `/hud`.
 - Master Intel consumes associated-replay launch context before onboarding and withholds personal replay coaching until the user explicitly selects their replay player.
 - Replay-player identity is now durable case-local player-report authority. Cross-replay recurrence admits only explicitly owned, strictly compatible player-scoped indexes; selecting the opponent replaces ownership instead of contaminating the personal cohort.
 - Master Intel persists exactly one versioned active drill locally. Replay-derived persistence now requires observed-replay authority, a calculated correction-specific anchor, explicit player identity, and provisional status; legacy unsafe drills and interrupted sessions fail closed. Synthetic cases remain tutorial-only across Home, Replay, and Practice.
 - Replay reports are decision-first: the next practice target precedes collapsed normalized evidence, replay-observed facts remain separate from player-only reports, and a chronologically later replay reports one criterion as met, recurred, player-report-required, or withheld only when identity, race, matchup, patch, map, field-specific observability, and five-minute coverage align. A bounded local follow-up receipt preserves that observation for Practice, but one observation never becomes an automatic improvement claim.
 - Replay review uses one patch fallback contract across summaries, reference readiness, drill activation, and follow-up comparison. Missing supply-timing evidence is labeled not observed; it is not translated into a parser or provider conclusion.
+- Replay Autopsy now makes the selected replay immediately inspectable through a labeled tactical reconstruction, a draggable player-visibility versus observer-truth comparison, a bounded verdict, and a decision chain that keeps observed facts, derived timing, player-only intent, and outcome separate. When local SC2 rendering is available, one background capture replaces the reconstruction with cached replay frames without blocking the report; clean-Windows capture speed and fidelity remain `UNVERIFIED`.
 - Guided Execution previews future checkpoints without accepting reports, preserves a recently missed checkpoint as late, keeps mobile setup and scout actions reachable, constrains replay-derived targets to 1v1, guards clock synchronization, and preserves keyboard focus across rerenders.
 - Guided Execution asks the replay focus once near its five-minute observation window and distinguishes `condition did not occur` from met, missed, or uncertain. Unknown, missing, or malformed legacy report status fails closed and cannot inflate progression. Two latest met reports from distinct sessions create only `reported_ready_for_replay_review`; a later uncertain or missed report blocks that state. Progression reports player-reported consistency rather than mastery, and evidence confidence requires both report volume and distinct sessions while coaching validity remains `UNVERIFIED`. The UI exposes that basis plus the bounded 240-event retention and 20-observation analysis horizons. Plan-status reports remain separate, reports for other targets remain history, and Practice scopes receipts to the active focus, case, and player. Voice reports use the same semantic persistence path as manual reports, and current-HUD diagnostics are reachable, open at their titles, expose an immediate close action, trap focus, close with Escape, and restore the trigger.
 - Guided Execution persists one versioned interrupted session, resumes it paused with an explicitly approximate clock, and saves bounded receipts only after local persistence succeeds. Those receipts summarize UI and player-reported evidence; they do not claim gameplay execution or improvement.
@@ -81,7 +103,8 @@ Deploy experimental practice operation
 - The loopback service rejects non-loopback remote and Host values, cross-site browser requests, and cross-origin mutations while allowing the dynamic local port used by the desktop shell. Packaged-runtime network observation remains `UNVERIFIED`.
 - Replay parsing, local case persistence, player packs, the compatibility gate, the Combat HUD, adaptive checkpoints, Strategic OS, Strategy Compiler, 2v2 Team Composer, the bounded Python Digital Twin, offline voice contracts, frame-capture boundaries, Windows release definitions, and loopback security have local test coverage.
 - Replay case persistence now compares stored bytes with the authorized source digest and commits manifest, analysis, and learning data as one hash-bound generation. Production reads reject replay or cross-file identity drift. Corrupt and pre-1.1 cases cannot supply facts or coaching, but remain visible as privacy-safe re-import placeholders when their stored replay exists. Re-importing the original authorized replay creates a trusted generation; there is no automatic trust migration.
-- The opt-in disposable-workspace genuine-replay smoke probe uses production enrichment, requires supported non-observer 1v1 participants and dense first-five-minute evidence, validates the persisted case generation, and can emit its bounded proof class only when bound to the exact build artifact or the same clean Git source. Mocked calls remain test-contract-only. No genuine replay was supplied, so real parsing remains `UNVERIFIED`.
+- The opt-in smoke probe passed on 2026-12-07 for a consented supported 1v1 using the pinned parser and clean Git source `38fa81b7e35556eb02830195b98742560aabfe21`. Replay parsing, dense first-five-minute evidence, patch consistency, and content-addressed case persistence passed. The original build manifest could not be retrieved, so artifact-bound smoke and clean Windows acceptance remain `UNVERIFIED`.
+- On 2026-12-08 a fresh private local build from `38fa81b7e35556eb02830195b98742560aabfe21` passed the manifest-bound real-replay smoke and installed in a clean Windows Sandbox. Master Intel served over loopback and persisted the consented replay with a matching digest. Capture and voice diagnostics reported fallbacks. Human comprehension, exercise of those fallback controls, and practice continuity after relaunch remain `UNVERIFIED`.
 - The `1.14.0` personal candidate source is frozen on a dedicated branch. Direct desktop dependencies and parser sources are pinned; patched protobuf `5.29.6` loads the legacy generated SC2 descriptors through its explicit pure-Python compatibility path; primary Master Intel modules receive recursive syntax checks. The installer is fixed to the dedicated per-user directory, refuses an unexpected uninstall path, stops if WebView2 bootstrap fails, and adds a non-default replay Open With command without replacing the player's association. Private GitHub Actions run `33228464055` built and uploaded exact-SHA artifacts for commit `38fa81b7e35556eb02830195b98742560aabfe21`; the downloaded installer, portable archive, and dependency inventory match the recorded checksums. No tag or public release is required for this personal app. Clean-Windows installation and genuine-replay operation remain `UNVERIFIED`.
 - The Python runtime implements the bounded PvT three-base Digital Twin. Most registered Strategy Science capabilities remain design-only.
 - `DEC-014` adopts the local PySC2/`s2clientprotocol` replay-rendering hardening portfolio into the existing Python Strategy Science backlog. “StarCraft API” is limited to postgame rendering through the installed game binary; Battle.net web integration, browser-direct credentials, live-process telemetry, input automation, and unreported battlefield truth remain out of scope. `SC2API-001` is accepted as the governing decision; `SC2API-002` through `SC2API-013` are not started. No capability lifecycle state was promoted by adoption.
@@ -97,6 +120,13 @@ Deploy experimental practice operation
 - Owner-machine acceptance, repeated personal use, and outcome evidence are `UNVERIFIED`; commercial evidence is outside the current scope.
 
 ## Repository State at Reconciliation
+
+The 2026-12-09 governance update is based on the Windows recovery worktree,
+branch `recovery/wsl/sc2-master-coach` at
+`f698d42c345bf1d8f2c8b77ac0db9cbf203953a7`, with pre-existing local changes.
+Review those changes before creating the clean integration base.
+
+The following records describe the earlier WSL backlog adoption:
 
 - Active checkout: `/home/administrator/projects_new/SC2-Master-Coach`
 - Active branch: `personal/v1.14.0-candidate`
@@ -142,7 +172,7 @@ test, clean-Windows, genuine-replay, usage, or outcome evidence. The current
 
 **Prerequisites:** An exact-SHA private Windows artifact, a clean supported Windows environment, a supported real replay, and a named human acceptance owner.
 
-**Acceptance Criteria:** Install and launch without developer tools; persist one real replay case; show patch, matchup, observed evidence, uncertainty, and one provisional practice focus; exercise frame capture or its explicit fallback; exercise voice or its manual fallback; record that the tester understood the next action and evidence boundary.
+**Acceptance Criteria:** Install and launch without developer tools; persist one real replay case; show patch, matchup, observed evidence, uncertainty, and one provisional practice focus; exercise frame capture or its explicit fallback; exercise voice or its manual fallback; close and relaunch to check the active target and saved session; record that the tester understood the next action and evidence boundary.
 
 **Required Evidence:** Exact commit and workflow run; build manifest, dependency inventory, and artifact checksums; install/launch record; sanitized case manifest; capture and voice result; and human acceptance record.
 
@@ -151,9 +181,10 @@ test, clean-Windows, genuine-replay, usage, or outcome evidence. The current
 ## Next Actions
 
 1. Retain the private `1.14.0` exact-SHA artifact, manifest, checksums, dependency inventory, and provider receipt; do not require a tag or public release for personal use.
-2. Run the bound smoke probe with the consented genuine replay, then run the clean-Windows real-replay journey, including active-drill handoff plus capture and voice fallbacks.
+2. Re-run the active-drill and session-receipt relaunch check against an exact-SHA private Windows candidate with the stable desktop origin. Then complete the capture and voice fallback checks.
 3. Record human comprehension and acceptance.
-4. After `PROOF-NEXT-001` is reconciled, begin the adopted SC2API portfolio at `SC2API-002`; preserve the local postgame-only scope and re-run clean-Windows acceptance against the changed exact-SHA artifact.
+4. In parallel with the walkthrough, prepare the replay acceptance rubric, labeled synthetic fixtures, and reviewed Git baseline for the Autopsy streams.
+5. After `PROOF-NEXT-001` is reconciled and the bounded implementation packet is approved, land the shared contract and run the [parallel Autopsy streams](docs/python-strategy-science-backlog.md#parallel-streams-and-ownership). Integrate and qualify one exact-SHA candidate against `PROOF-AUTOPSY-001`.
 
 ## Control Plane Operation
 

@@ -8,6 +8,11 @@ SC2 Master Coach is a local-first Windows improvement application for StarCraft 
 
 A player installs the app, supplies a real replay or explicit battlefield report, understands the evidence and uncertainty behind one useful next decision, and improves without surrendering private game data or relying on a developer.
 
+The current product priority is one real-replay Autopsy window that leads to
+one saved practice target. [DEC-015](DECISIONS.md#dec-015--prioritize-a-real-replay-autopsy-to-practice-milestone)
+and the [canonical backlog](../python-strategy-science-backlog.md#replay-autopsy-delivery-program)
+set the acceptance criteria, owners, and integration order.
+
 ## Current Reality
 
 Twenty material repository capabilities are `TESTED` locally. Master Intel owns the primary replay-to-practice loop; Guided Execution is the supporting live mode at `/hud`. Replay-observed facts, player-only reports, and bounded later-replay follow-up are explicit. Replay-derived drill persistence requires observed-replay authority, explicit player identity, provisional status, and a calculated correction-specific anchor; follow-up requires a chronologically later opening-compatible replay plus signal-specific observability, uses consistent patch fallbacks, treats missing supply timing as not observed, then persists only a bounded local receipt. Total match duration is descriptive rather than an opening-cohort gate, and recurrence ranking uses a disclosed conservative sample-size-aware lower bound. Guided Execution keeps the selected target primary over its assigned scenario, reports consistency rather than mastery, fails closed on malformed status, requires distinct-session evidence for higher confidence, exposes progression horizons, and advances repeated met reports only to readiness for replay review. Replay metadata is committed as one cross-file integrity generation; corrupt or legacy cases cannot supply coaching and remain visible only as privacy-safe re-import placeholders. Synthetic cases remain tutorial-only. These statements do not promote target-environment or user-outcome proof.
@@ -62,12 +67,19 @@ The executable primary journey is local launch → replay import → persisted c
 1. Retain the private `1.14.0` exact-SHA artifact, checksums, dependency inventory, and provider receipt.
 2. Execute the clean-Windows real-replay journey through active-drill handoff.
 3. Record human acceptance and reconcile the evidence.
-4. Select the next bounded product slice from what the proof event reveals.
+4. Prepare the Autopsy acceptance rubric, synthetic fixture cases, and reviewed branch baseline alongside the current walkthrough.
+5. After the current proof and packet approval, land the shared contract, run the parallel streams, and qualify the integrated Autopsy candidate under `PROOF-AUTOPSY-001`.
 
 ## Personal Operational Evidence
 
-Release workflow definitions, dependency pins, the acceptance proof kit, and one exact-SHA hosted build receipt exist. No clean-install record, consented usage, retention, or outcome evidence was inspected. Commercial readiness is not the governing objective for this personal app.
+The [proof register](PROOF.md#replay-autopsy-proof-sequence) records a private
+exact-SHA build and a later clean Windows guest installation and genuine replay
+import on a separately built artifact. Fallback interaction, Practice
+persistence after relaunch, and named human acceptance remain open. Repeated
+use and improvement remain `UNVERIFIED`.
 
 ## Confidence
 
-**MEDIUM.** Repository architecture, source boundaries, and local tests are strong. Confidence stops below `VERIFIED` because the target Windows environment, real users, and external systems were not observed.
+**MEDIUM.** The clean guest evidence covers installation and replay import on
+the recorded artifact. Full coaching-loop acceptance and actual Autopsy
+rendering remain `UNVERIFIED`.

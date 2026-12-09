@@ -5,11 +5,13 @@ Verdicts apply only to the named claim and evidence boundary. Lifecycle state re
 | Claim | Required Evidence | Current Evidence | Verdict |
 | --- | --- | --- | --- |
 | Master Intel is served at `/`, launched by the Windows shell, and Guided Execution remains compatible at `/hud` | Browser and desktop route implementation plus passing tests | `app.py`; `desktop_app.py`; Master Intel and Windows desktop route tests | PROVEN LOCALLY |
+| Replay Autopsy is immediately useful while actual SC2 frames render in the background, keeps reconstruction distinct from replay-rendered frames, and withholds unsupported intent and causality | Progressive UI and capture-client source, generated local fallback assets, interaction contract, focused tests, and browser-rendered comparison | Replay route/API/CSS; Replay Autopsy assets; `test_replay_autopsy_is_progressive_interactive_and_evidence_bounded`; browser evidence pending final design QA | PARTIALLY_PROVEN |
 | Personal replay coaching requires explicit replay-player identity and shows the action before expert evidence detail | Player-scoped learning contract, API/UI guard, focused tests, and isolated browser observation | `replay_intelligence.py`; replay route; selected-player tests; screenshots 26–27 | PROVEN LOCALLY |
 | Observed-replay corrections require calculated anchors before activation; synthetic and unsafe persisted cases cannot enter Guided Execution as replay-derived coaching | Correction contract, provenance-gated versioned storage, Replay/Practice/HUD source, focused tests, and isolated browser denial checks | `replay_intelligence.py`; Replay/Practice/HUD routes; screenshots 42–44; injected legacy-state browser check | PROVEN LOCALLY |
 | Future checkpoint reports are blocked while recent missed checkpoints remain recoverable as late | Runtime timing guard, UI preview contract, harness coverage, and isolated browser observation | `static/live-checkpoints.js`; live-checkpoint harness; screenshot 28 and browser checkpoint snapshot | PROVEN LOCALLY |
 | Mobile deployment, required focus reporting, and diagnostic overlays keep orientation and primary actions reachable | Responsive/focus source, narrow-viewport screenshots, and isolated browser observation | Guided Execution source and accessibility tests; screenshots 37, 39–41 | PROVEN LOCALLY |
 | An interrupted Guided Execution session can recover the same plan and reports without inventing elapsed time or player results | Versioned snapshot, paused recovery, persistence-safe receipt finalization, focused tests, and isolated browser observation | `static/v110-hud.js`; session-continuity test; screenshots 16–18 | PROVEN LOCALLY |
+| Practice records an explicit keep or replace decision and counts distinct saved completions for the active target | Versioned local storage and regression coverage for reload, rejected writes, stale selections, and invalid or duplicate receipts | `static/master-intel/app.js`; Practice route; `test_practice_decisions_survive_reload_and_count_only_distinct_finished_sessions` (isolated Windows Node execution) | PROVEN LOCALLY |
 | A chronologically later replay evaluates the active criterion only under matching identity, context, complete five-minute coverage, and signal-specific observability; a bounded local receipt survives navigation | Strict fingerprint, chronology, observation-window, and receipt contracts plus focused tests and isolated synthetic UI review | `replay_intelligence.py`; replay/app/practice routes; replay-intelligence and Master Intel tests; screenshot 53 | PROVEN LOCALLY |
 | First-five-minute recurrence ignores outcome-dependent total match length, ranks one provisional correction by a disclosed conservative recurrence bound, and advances distinct-session reports only to review readiness with no mastery claim | Opening-compatibility, Wilson-ranking, distinct-session-confidence, graduation, horizon, and negative-state tests plus isolated synthetic UI review | `replay_intelligence.py`; `coach-progression.js`; Practice and Guided Execution; current isolated browser evidence | PROVEN LOCALLY |
 | Partial Master Intel resource failures remain distinct from empty libraries and offer bounded recovery | Independent resource states, stale-data preservation, retry behavior, static tests, and isolated injected-failure observation | Master Intel shell/routes; recovery tests; screenshot 21 | PROVEN LOCALLY |
@@ -17,7 +19,8 @@ Verdicts apply only to the named claim and evidence boundary. Lifecycle state re
 | Replay case storage atomically commits one replay-bound metadata generation, rejects replay or cross-file identity drift, preserves supplied patch and matchup for synthetic contract inputs, and repairs stored-byte tampering only from the authorized source | Persistence and validated-read implementation plus tamper, interruption, restart, and corrupt-copy tests | `case_workspace.py`; case workspace tests | PROVEN LOCALLY |
 | Corrupt or pre-1.1 replay metadata cannot supply facts or coaching but remains visible as a privacy-safe re-import placeholder when its stored replay exists | Fail-closed production reads, recovery-only listing, and focused tests | `case_workspace.py:load_case_records`; `master_intel.py:list_recent_cases`; legacy/corrupt-case tests | PROVEN LOCALLY |
 | The genuine-replay smoke contract uses production enrichment, requires supported dense 1v1 evidence, validates the persisted generation, withholds proof class for mocked calls, and binds a passing receipt to an exact artifact or the same clean source | Smoke implementation plus adversarial parser-shape, source-drift, artifact-tamper, receipt-privacy, and mocked-call tests | `scripts/real_replay_smoke.py`; `tests/test_real_replay_smoke.py` | PROVEN LOCALLY |
-| A genuine `.SC2Replay` preserves parser-derived patch, matchup, and content identity through the case workspace | A consented genuine replay parsed and persisted end to end | No genuine replay fixture or target-player receipt inspected | UNVERIFIED |
+| A genuine `.SC2Replay` preserves parser-derived patch, matchup, and content identity through the case workspace | A consented genuine replay parsed and persisted end to end with attested parser and source identity | 2026-12-07 Windows probe emitted `observed_replay_smoke` with `clean_git_source` and all checks passing. App commit `38fa81b7e35556eb02830195b98742560aabfe21`, parser commit `e10fc9344417d0aa9649e4ed8d6423e38f6af4c9`. The original build manifest remained unavailable. | PROVEN LOCALLY |
+| A fresh private Windows installer runs and imports a genuine replay in a clean guest | Exact build manifest, pinned-parser replay smoke, and isolated Windows install, launch, and persisted replay checks | 2026-12-08 local build from `38fa81b7e35556eb02830195b98742560aabfe21`. Installer SHA-256 `0e94ebdd3e48586cd8ca1fb7d99463ca57afb11c1256f42ea775e395a3fff21c`. The pinned replay probe passed with `exact_build_artifact`. Windows Sandbox build `10.0.26100.0` verified the installer digest, exit code zero, both shortcuts, Master Intel over loopback, parser availability, and a digest-identical persisted replay. Capture and voice diagnostics reported their fallbacks. | VERIFIED IN CLEAN GUEST |
 | Player-pack import is bounded and identity-aware | Validation/storage implementation plus integrity and path-escape tests | `master_intel.py`; Master Intel tests | PROVEN |
 | Missing normalized evidence does not become master comparison | Guard implementation plus passing withheld-calculation test | Compare/practice routes and test | PROVEN |
 | Live coaching uses reported evidence rather than hidden game state | Kernel/HUD implementation plus branch and boundary tests; real-session observation for operational proof | Source and local tests only | PARTIALLY_PROVEN |
@@ -34,6 +37,55 @@ Verdicts apply only to the named claim and evidence boundary. Lifecycle state re
 | Evidence graph and dependency register are canonical project-state controls | Human graph/register docs, machine ledger sections, checker validation, and passing graph test | `EVIDENCE_GRAPH.md`; `DEPENDENCIES.md`; `.project/state.json`; graph validation test | PROVEN |
 | Real players use, retain, or improve with the product | Consented usage cohorts and measured outcome evidence | None inspected | UNVERIFIED |
 | The product has commercial demand or revenue | Offer, price, prospect, payment, and retention evidence | The product owner defines this as a personal application | OUT OF SCOPE |
+
+## Replay Autopsy proof sequence
+
+1. **`PROOF-NEXT-001` — NEXT.** Complete the existing clean-Windows coaching
+   walkthrough. The ledger records install and genuine replay import on the
+   earlier private artifact. Fallback interaction, active-target and session
+   persistence after relaunch, and named human comprehension are still open.
+2. **`PROOF-AUTOPSY-001` — PLANNED.** Use the exact integrated private Windows
+   artifact and record a verdict for each
+   [Autopsy criterion](../python-strategy-science-backlog.md#first-milestone-and-acceptance).
+   Require the actual same-loop frame pair, independently check camera and
+   visibility against SC2, exercise the labeled fallback separately, and verify
+   the Practice handoff after relaunch. The earlier artifact's evidence does
+   not transfer to this candidate.
+
+Keep the replay and raw captures local. Record the source and artifact
+identifiers, Windows and game versions, sanitized case and frame provenance,
+and the named human acceptance outcome. Mark unavailable observations
+`UNVERIFIED` with the failed or missing prerequisite.
+
+### Baseline walkthrough preflight
+
+On 2026-12-09 the existing Windows Sandbox guest (build `10.0.26100.0`)
+reported the private app running, the consented replay mapped, and the mapped
+installer matching the recorded SHA-256 for source `38fa81b7`. The existing
+manifest-bound genuine-replay smoke receipt still reports a pass. The
+sanitized guest preflight is stored locally with the earlier install receipt.
+
+The human walkthrough showed a manual intel report changing the HUD
+recommendation and a local session receipt at 2:16 with one intel report.
+After the owner confirmed a normal app close and relaunch, Practice displayed
+`No active drill yet`. **Active-drill continuity failed** on this artifact.
+The post-relaunch receipt state, capture fallback interaction, voice
+recognition, and independent comprehension remain unverified.
+
+The packaged source selected a free port at startup and used origin-scoped
+browser storage for Practice. The walkthrough did not record both ports.
+Commit `712cc15` binds one exclusive loopback port and fails visibly on a
+conflict. The developer host served two successive launches at the same
+origin, rejected a second listener, and passed the focused desktop tests.
+Existing profiles remain on disk. Recovery from historical dynamic origins
+and packaged Windows persistence are still unverified.
+
+The simplified HUD was exercised in a 1050 × 700 isolated browser. All
+manual report buttons and End session & review were in view without scroll.
+Reporting No natural changed the recommendation and the session receipt
+recorded one intel report. At 390 CSS pixels, the Practice target and start
+action were visible after choosing a generic fixture drill. This does not
+carry target-environment or real-replay visual proof.
 
 ## Current Local Proof Record
 
