@@ -97,8 +97,11 @@ imagery. Reference timings depend on the game, build variant, and patch.
 - Local browser proof used a genuine PvP replay. The first supply block was
   0:40–0:50. Against the selected 4-Gate reference, the first Gateway started
   at 1:14 versus 0:41. The library opened the requested ZvZ build and showed
-  its Spire at 4:05. Clean packaged Windows review and player acceptance
-  remain `UNVERIFIED`.
+  its Spire at 4:05.
+- The portable Windows package built from `5861ff53db259d7377040c86b6c31beecf57d298`
+  served all 51 builds and imported a genuine PvP replay as observed evidence
+  with isolated application data on the development host. Clean Windows
+  installation, WebView relaunch, and player acceptance remain `UNVERIFIED`.
 
 **Priority:** First Master Intel product milestone after the existing baseline
 acceptance. [DEC-015](project/DECISIONS.md#dec-015--prioritize-a-real-replay-autopsy-to-practice-milestone)
