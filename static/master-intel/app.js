@@ -22,6 +22,7 @@ const ROUTES = {
   replay: { module: "./routes/replay.js", label: "Replay analysis" },
   compare: { module: "./routes/compare.js", label: "Compare" },
   practice: { module: "./routes/practice.js", label: "Practice" },
+  "build-orders": { module: "./routes/build-orders.js", label: "Build orders" },
   settings: { module: "./routes/settings.js", label: "Settings" },
 };
 

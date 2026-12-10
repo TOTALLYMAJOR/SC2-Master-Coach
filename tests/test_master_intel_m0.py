@@ -7,6 +7,7 @@ import subprocess
 
 import pytest
 
+
 from app import app
 from case_workspace import create_or_update_case
 import master_intel
@@ -25,6 +26,48 @@ def local_client(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     monkeypatch.setenv("SC2_MASTER_COACH_DATA", str(tmp_path / "app-data"))
     app.config.update(TESTING=True)
     return app.test_client()
+
+
+def test_bundled_build_orders_and_observed_start_comparison(local_client):
+    response = local_client.get("/master-intel/assets/starcraft2-ai-build-orders.json")
+    assert response.status_code == 200
+    catalog = response.get_json()
+    builds = catalog["builds"]
+    assert catalog["source"] == "https://www.starcraft2.ai/en/build-orders"
+    assert len({build["id"] for build in builds}) == 51
+    assert {race: sum(build["race"] == race for build in builds) for race in (
+        "Terran", "Protoss", "Zerg"
+    )} == {"Terran": 17, "Protoss": 19, "Zerg": 15}
+
+    script = """
+      import assert from 'node:assert/strict';
+      import { readFileSync } from 'node:fs';
+      import { compareBuildStarts } from './static/master-intel/routes/build-orders.js';
+      const catalog = JSON.parse(readFileSync('./static/master-intel/assets/starcraft2-ai-build-orders.json'));
+      const build = catalog.builds.find((row) => row.id === 'zerg-2base-muta-zvz');
+      const event = (unit_type, second, phase = 'started', evidence_class = 'observed_replay') =>
+        ({ unit_type, second, phase, evidence_class });
+      const evidence = {
+        race: 'Zerg', matchup: 'ZvZ', evidenceClass: 'observed_replay',
+        events: [
+          event('Hatchery', 0),
+          event('Extractor', 180), event('Extractor', 70),
+          event('Spire', 256, 'completed'), event('Spire', 260),
+          event('RoachWarren', 188, 'started', 'synthetic_demo')
+        ]
+      };
+      assert.deepEqual(compareBuildStarts(build, evidence), [
+        { label: 'Extractor', referenceSecond: 68, actualSecond: 70 },
+        { label: 'Spire', referenceSecond: 245, actualSecond: 260 }
+      ]);
+      for (const overrides of [{race: 'Terran'}, {matchup: 'ZvT'}, {evidenceClass: 'synthetic_demo'}]) {
+        assert.deepEqual(compareBuildStarts(build, {...evidence, ...overrides}), []);
+      }
+      for (const label of ['Spire + Extractor', 'Spire / Extractor', 'Spire x2', 'Spire (2nd)']) {
+        assert.deepEqual(compareBuildStarts({...build, steps: [{label, entity: 'Spire', second: 245}]}, evidence), []);
+      }
+    """
+    subprocess.run(["node", "--input-type=module", "--eval", script], cwd=ROOT, check=True)
 
 
 def _pack(pack_id: str = "local.reference-pack") -> dict:

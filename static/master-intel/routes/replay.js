@@ -1,3 +1,5 @@
+import { mountBuildOrders } from "./build-orders.js";
+
 function playerRows(players, selectedPid, app) {
   if (!Array.isArray(players) || !players.length) return '<p class="notice warn">Player metadata is unavailable for this replay.</p>';
   return `<div class="card-grid replay-player-options">${players.map((player) => {
@@ -14,6 +16,32 @@ function playerRows(players, selectedPid, app) {
 
 function selectedAnalysis(analysis, playerPid) {
   return (analysis.analysis_by_player || {})[String(playerPid)] || {};
+}
+
+function economyTimingMarkup(hard) {
+  const supply = hard?.supply_blocks;
+  const workers = hard?.worker_continuity;
+  const minerals = hard?.mineral_exposure?.thresholds?.find((row) => row.minerals === 1000);
+  const signals = [
+    ["Supply block", supply?.windows?.filter((row) => row.cause_classification !== "maximum_supply_cap"), supply?.availability],
+    ["Worker count plateau", workers?.stall_windows, workers?.availability],
+    ["Mineral bank at 1,000+", minerals?.windows, hard?.mineral_exposure?.availability],
+  ];
+  const rows = signals.map(([label, windows, availability]) => {
+    const early = (windows || []).filter((row) => row.start_second < 300);
+    const first = early[0];
+    const detail = first
+      ? `${gameTime(first.start_second)}–${gameTime(Math.min(first.end_second, 300))} · ${early.length} ${early.length === 1 ? "window" : "windows"}`
+      : availability === "calculated" ? "No corroborated window" : "Replay data unavailable";
+    return `<li><strong>${label}</strong><span>${detail}</span></li>`;
+  }).join("");
+  return `<details class="replay-disclosure" id="economyTimingReview"><summary>Economy and build timing</summary>
+    <div class="replay-disclosure-body"><section class="panel">
+      <h2>Economy through 5:00</h2><ul class="list-stack build-timings">${rows}</ul>
+      <p>Worker count and mineral bank reflect replay samples. Check the game context before changing the build.</p>
+      <h2>Compare build timing</h2><div id="replayBuildOrders"></div>
+    </section></div>
+  </details>`;
 }
 
 function evidenceMoments(analysis, playerPid, app) {
@@ -520,6 +548,7 @@ export async function render({ root, route, app }) {
   const playersKnown = app.state.loads.players.hasValue;
   const evidenceClass = analysis.source?.evidence_class || learning?.source_evidence_class || "unknown";
   const observed = evidenceClass === "observed_replay";
+  const economy = observed && selectedPid && !sessionFallback ? selectedAnalysis(analysis, selectedPid).hard_data : null;
   const synthetic = String(evidenceClass).startsWith("synthetic");
   const authorityLabel = observed ? "Replay analysis" : synthetic ? "Synthetic tutorial analysis" : "Evidence authority unresolved";
   const authorityIntro = observed
@@ -573,6 +602,7 @@ export async function render({ root, route, app }) {
     ${selectedPid ? `<details class="panel identity-disclosure"><summary><span><span class="eyebrow">Replay identity</span><strong>${app.safe(players.find((player) => String(player.pid) === String(selectedPid))?.name || `Player ${selectedPid}`)}</strong><small>${observed ? "Personal coaching is scoped to this player." : synthetic ? "Tutorial identity selected · personal coaching remains withheld." : "Identity selected · personal coaching remains withheld while authority is unresolved."}</small></span><span class="badge ${observed ? "good" : "warn"}">Change player</span></summary>${playerRows(players, selectedPid, app)}</details>` : `<section class="panel"><header class="panel-head"><div><span class="eyebrow">Required before personal coaching</span><h2>Which player are you?</h2><p>Select your replay identity for this local case. Results and names are metadata; the app does not infer ownership from player order.</p></div><span class="badge warn">Coaching withheld</span></header>${playerRows(players, selectedPid, app)}</section>`}
 
     ${selectedPid ? replayAutopsyMarkup(analysis, learning, autopsyDrill, app) : ""}
+    ${economy ? economyTimingMarkup(economy) : ""}
 
     ${autopsyDrill ? '<details class="replay-disclosure"><summary>Practice target evidence</summary><div class="replay-disclosure-body">' : ""}
     ${sessionFallback ? '<section class="panel coach-read is-withheld"><header class="panel-head"><div><span class="eyebrow">Coach read</span><h2>Saved learning is unavailable.</h2><p>This temporary session analysis can show parser facts, but it cannot stand in for the stored case learning record.</p></div><span class="badge warn">Withheld</span></header></section>' : coachRead(analysis, caseId, selectedPid, learning, app, { showActivation: !autopsyDrill })}
@@ -585,6 +615,20 @@ export async function render({ root, route, app }) {
     ${selectedPid ? `<details class="replay-disclosure"><summary><span><strong>Why this recommendation is bounded</strong><small>Reference compatibility, provenance, and withheld claims</small></span><span class="badge warn">Inspect limits</span></summary><div class="replay-disclosure-body">${playersKnown ? referenceReadiness(analysis, selectedPid, app.state.players, app, manifest) : '<section class="panel"><p class="notice danger"><strong>Reference library unavailable — not empty.</strong> Reference readiness is withheld until local player data can be read.</p></section>'}<section class="panel"><header class="panel-head"><div><h2>Evidence boundary</h2><p>${synthetic ? "Synthetic fixture data remains distinct from observed replay evidence, interpretation, and recommendation." : "Observed replay data is distinct from interpretation and recommendation."}</p></div></header><div class="status-grid"><div class="notice"><strong>${synthetic ? "Synthetic fixture facts" : "Observed replay facts"}</strong><br>Metadata, players, resources, structures, supply-provider events, and parser-exposed events.</div><div class="notice"><strong>Derived</strong><br>Continuity segments, threshold exposure, supply-block windows, and compatibility fields.</div><div class="notice warn"><strong>Withheld when unsupported</strong><br>Intent, causality, exact queued-unit delay, utilization without producer cycles, personal coaching from synthetic data, and master comparison.</div></div></section></div></details>` : ""}`;
 
   root.querySelector("#replayImportAnother")?.addEventListener("click", app.chooseReplay);
+  const economyReview = root.querySelector("#economyTimingReview");
+  economyReview?.addEventListener("toggle", function loadTiming() {
+    if (!economyReview.open) return;
+    economyReview.removeEventListener("toggle", loadTiming);
+    const envelope = economy.fact_envelope;
+    mountBuildOrders(economyReview.querySelector("#replayBuildOrders"), app, {
+      evidence: {
+        evidenceClass,
+        race: envelope?.player?.race,
+        matchup: envelope?.player?.matchup,
+        events: envelope?.events,
+      },
+    });
+  });
   root.querySelector("#syntheticImportReplay")?.addEventListener("click", app.chooseReplay);
   const activateDrill = () => {
     const drill = autopsyDrill || correctionDrill(analysis, caseId, selectedPid, learning, manifest);

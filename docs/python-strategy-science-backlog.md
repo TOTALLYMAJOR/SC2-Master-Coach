@@ -81,6 +81,25 @@ Narrative generation, cognitive optimization, reproducible experiments, packagin
 
 ## Replay Autopsy delivery program
 
+### Economy and build timing
+
+`TESTED` locally on 2026-12-09. The offline catalog contains all 51 builds
+listed by [StarCraft2.ai](https://www.starcraft2.ai/en/build-orders), including
+1,052 timed rows. The snapshot omits 26 untimed instructions and publisher
+imagery. Reference timings depend on the game, build variant, and patch.
+
+- The first replay screen shows one practice target. **Economy and build timing**
+  expands on request and shows supply blocks, worker count plateaus, and
+  mineral-bank windows through 5:00 where replay samples corroborate them.
+- The build picker offers references matching the selected player's race and
+  matchup. It uses observed first construction starts and comparable published
+  single-structure steps. It withholds missing starts and ambiguous steps.
+- Local browser proof used a genuine PvP replay. The first supply block was
+  0:40–0:50. Against the selected 4-Gate reference, the first Gateway started
+  at 1:14 versus 0:41. The library opened the requested ZvZ build and showed
+  its Spire at 4:05. Clean packaged Windows review and player acceptance
+  remain `UNVERIFIED`.
+
 **Priority:** First Master Intel product milestone after the existing baseline
 acceptance. [DEC-015](project/DECISIONS.md#dec-015--prioritize-a-real-replay-autopsy-to-practice-milestone)
 sets the product objective. SC2API below remains the capture workstream, with
