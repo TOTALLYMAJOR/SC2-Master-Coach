@@ -137,6 +137,17 @@ available on demand. No new frontend dependency is needed. Validate what a
 player can find and understand in a rendered walkthrough before claiming the
 information-density goal is met.
 
+**Replay Autopsy presentation.** The first redesign slice keeps the supplied
+dark navy and cyan treatment in the existing HTML and CSS. Once the player has
+selected their identity, the first view pairs one replay moment with one
+practice target. The split view has a visible handle and keyboard control.
+Replay metadata and player selection share one disclosure below the comparison.
+Frame provenance, the event timeline, and economy and build timing remain
+available on demand. In a genuine PvP replay at 1280 × 800 and 420 × 820,
+the practice action fits in the first view. Browser checks confirmed pointer
+drag, keyboard control, timeline disclosure, and activation into Practice.
+Clean Windows acceptance remains open.
+
 **Remediation implementation.** MC-01 landed in `712cc15`, the HUD and review
 slice in `81f3aa1`, and the Replay and Practice slice in `46b71c6`. The
 [proof register](project/PROOF.md#remediation-candidate) records the clean

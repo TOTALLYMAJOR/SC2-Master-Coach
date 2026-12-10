@@ -391,30 +391,33 @@ function replayAutopsyMarkup(analysis, learning, drill, app) {
   const startPercent = hasWindow ? model.startSecond / 3 : 0;
   const widthPercent = hasWindow ? (model.endSecond - model.startSecond) / 3 : 0;
   return `<section class="replay-autopsy" aria-labelledby="autopsyTitle" data-capture-second="${model.startSecond ?? ""}">
-    <header class="autopsy-head">
-      <div><span class="eyebrow">Replay Autopsy</span><h2 id="autopsyTitle">Review one replay moment</h2></div>
-      <div class="autopsy-readiness" id="autopsyReadiness" aria-live="polite"><strong>Reconstruction ready now</strong><span>${model.observed && hasWindow ? "Checking local SC2 frame renderer…" : "Actual frame capture requires an observed replay with a supported timestamp."}</span></div>
-    </header>
+    <h2 class="sr-only" id="autopsyTitle" tabindex="-1">Replay comparison and practice target</h2>
     <div class="autopsy-layout">
+      <figure class="autopsy-comparison">
       <div class="autopsy-theater" style="--split:50%">
         <div class="autopsy-frame autopsy-frame-truth"><img data-autopsy-truth src="${AUTOPSY_ASSETS.truth}" alt="Tactical reconstruction showing information outside the player's visible view"></div>
         <div class="autopsy-frame autopsy-frame-player"><img data-autopsy-player src="${AUTOPSY_ASSETS.player}" alt="Tactical reconstruction of the player's economy-focused view"></div>
-        <div class="autopsy-view-label autopsy-view-player"><strong>PLAYER VISIBILITY</strong><span data-player-label>Immediate tactical reconstruction</span></div>
-        <div class="autopsy-view-label autopsy-view-truth"><strong>OBSERVER TRUTH</strong><span data-truth-label>Immediate tactical reconstruction</span></div>
-        <div class="autopsy-divider" aria-hidden="true"></div>
-        <label class="autopsy-scrubber"><span class="sr-only">Compare player visibility with observer truth</span><input id="autopsyCompare" type="range" min="18" max="82" value="50"></label>
-        <div class="autopsy-time"><strong>${app.safe(model.windowLabel)}</strong><span>Review moment</span></div>
-        <div class="autopsy-reconstruction">Illustrative reconstruction until the local SC2 renderer returns actual replay frames</div>
+        <div class="autopsy-view-label autopsy-view-player"><strong>Your view</strong><span data-player-label>Tactical reconstruction</span></div>
+        <div class="autopsy-view-label autopsy-view-truth"><strong>Observer view</strong><span data-truth-label>Tactical reconstruction</span></div>
+        <div class="autopsy-divider" aria-hidden="true"><span>‹ ›</span></div>
+        <label class="autopsy-scrubber"><span class="sr-only">Compare your view with the observer view</span><input id="autopsyCompare" type="range" min="0" max="100" value="50" aria-valuetext="50% player view" aria-describedby="autopsyCompareHint"></label>
       </div>
+      <figcaption class="autopsy-caption">
+        <div class="autopsy-caption-top">
+          <strong class="autopsy-time">${app.safe(model.windowLabel)}</strong>
+          <span id="autopsyCompareHint">Drag to compare. Arrow keys also work.</span>
+          <div class="autopsy-readiness" id="autopsyReadiness" role="status"><strong>Reconstruction ready now</strong><span>${model.observed && hasWindow ? "Checking local SC2 frame renderer…" : "Actual frame capture requires an observed replay with a supported timestamp."}</span></div>
+        </div>
+        <details class="autopsy-frame-source"><summary>Frame source</summary><p class="autopsy-reconstruction">Illustrative reconstruction until the local SC2 renderer returns actual replay frames</p></details>
+      </figcaption>
+      </figure>
       <aside class="autopsy-verdict">
-        <span class="eyebrow">Bounded verdict</span>
+        <span class="eyebrow">${drill ? "Next practice target" : "Replay finding"}</span>
         <h2>${app.safe(model.title)}</h2>
         <p>${app.safe(model.action)}</p>
         ${hasWindow ? `<p class="evidence-note"><strong>${app.safe(model.windowLabel)}</strong> · ${app.safe(model.signal)}</p>` : ""}
-        <div class="autopsy-actions">
-          ${drill ? '<button class="button primary" id="autopsyDrill">Use this practice target</button>' : ""}
-          <button class="button secondary" id="autopsyReview">See event timeline</button>
-        </div>
+        ${drill ? '<button class="button primary" id="autopsyDrill">Use this practice target</button>' : ""}
+        <button class="button secondary" id="autopsyReview" aria-controls="autopsyChain">See event timeline</button>
         <details class="autopsy-legend"><summary>How to read the evidence</summary>
           <div class="observed"><strong>Observed fact</strong><small>Recorded replay metadata or parser fact</small></div>
           <div class="derived"><strong>Derived timing</strong><small>Calculated from replay-local facts</small></div>
@@ -467,8 +470,12 @@ async function hydrateAutopsyFrames(root, app, caseId, playerPid, second, observ
       image.src = url;
     })));
     if (!root.contains(readiness)) return;
-    root.querySelector("[data-autopsy-player]").src = playerUrl;
-    root.querySelector("[data-autopsy-truth]").src = truthUrl;
+    const playerFrame = root.querySelector("[data-autopsy-player]");
+    const observerFrame = root.querySelector("[data-autopsy-truth]");
+    playerFrame.src = playerUrl;
+    playerFrame.alt = "Replay frame with player visibility";
+    observerFrame.src = truthUrl;
+    observerFrame.alt = "Replay frame with observer visibility";
     root.querySelector("[data-player-label]").textContent = capture.camera?.source === "recorded replay camera" ? "Actual replay frame · recorded camera" : "Actual replay frame · renderer camera";
     root.querySelector("[data-truth-label]").textContent = "Actual replay frame · fog disabled";
     root.querySelector(".autopsy-reconstruction").textContent = capture.evidence_boundary || "Actual frames rendered locally from this replay.";
@@ -551,11 +558,7 @@ export async function render({ root, route, app }) {
   const economy = observed && selectedPid && !sessionFallback ? selectedAnalysis(analysis, selectedPid).hard_data : null;
   const synthetic = String(evidenceClass).startsWith("synthetic");
   const authorityLabel = observed ? "Replay analysis" : synthetic ? "Synthetic tutorial analysis" : "Evidence authority unresolved";
-  const authorityIntro = observed
-    ? "Every value below comes from the stored local replay analysis. Missing structures remain unavailable rather than estimated."
-    : synthetic
-      ? "This generated fixture demonstrates the local workflow. It is not observed replay evidence and cannot create personal replay coaching."
-      : "This case does not declare observed-replay authority. Facts remain inspectable, but personal coaching is withheld.";
+  const selectedPlayer = players.find((player) => String(player.pid) === String(selectedPid));
   const activeDrill = app.getActiveDrill();
   const autopsyDrill = selectedPid && !sessionFallback ? correctionDrill(analysis, caseId, selectedPid, learning, manifest) : null;
   const followup = replayFollowup(analysis, caseId, selectedPid, learning, activeDrill, manifest);
@@ -582,9 +585,9 @@ export async function render({ root, route, app }) {
   }
 
   root.innerHTML = `
-    <section class="route-head compact">
-      <div><span class="eyebrow">${authorityLabel} · local case ${app.safe(caseId)}</span><h1>${app.safe(manifest.display_name || manifest.source_filename || "Analyzed replay")}</h1><p>${authorityIntro}</p></div>
-      <div class="button-row"><button class="button secondary" id="replayImportAnother">Import another replay</button></div>
+    <section class="route-head compact replay-page-head">
+      <div><span class="eyebrow">${observed ? "Replay Autopsy" : authorityLabel}</span><h1>${app.safe(manifest.display_name || manifest.source_filename || "Analyzed replay")}</h1><p>${app.safe([selectedPlayer?.name || selectedPlayer?.display_name, app.formatDuration(duration)].filter(Boolean).join(" · "))}</p></div>
+      <div class="button-row"><button class="button secondary" id="replayImportAnother">Import replay</button></div>
     </section>
 
     ${app.resourceIssueMarkup(["players"])}
@@ -592,17 +595,15 @@ export async function render({ root, route, app }) {
     ${synthetic ? '<section class="notice warn" role="status"><strong>Synthetic demo · tutorial authority only.</strong> Generated values remain labeled synthetic. Import a real .SC2Replay before activating replay-derived personal coaching.</section>' : !observed ? '<section class="notice warn" role="status"><strong>Evidence authority unresolved.</strong> Personal coaching remains withheld until this case can be identified as observed replay evidence.</section>' : ""}
     ${sessionFallback ? '<section class="notice warn" role="status"><strong>Showing session-only analysis.</strong> The saved case could not be refreshed. Saved learning and personal coaching are withheld until the case loads again.</section>' : ""}
 
-    <details class="replay-disclosure"><summary>Replay details</summary><section class="summary-grid replay-summary">
+    ${selectedPid ? replayAutopsyMarkup(analysis, learning, autopsyDrill, app) : `<section class="panel"><header class="panel-head"><div><h2>Which player are you?</h2><p>Choose your player to review their replay evidence.</p></div></header>${playerRows(players, selectedPid, app)}</section>`}
+    ${economy ? economyTimingMarkup(economy) : ""}
+
+    <details class="replay-disclosure"><summary>${selectedPid ? "Replay details and change player" : "Replay details"}</summary><div class="replay-disclosure-body"><section class="summary-grid replay-summary">
       <article class="summary-card"><span>Map</span><strong style="font-size:19px">${app.safe(map)}</strong><small>${synthetic ? "synthetic fixture metadata" : "observed metadata"}</small></article>
       <article class="summary-card"><span>Duration</span><strong>${app.safe(app.formatDuration(duration))}</strong><small>game time</small></article>
       <article class="summary-card"><span>Patch / version</span><strong style="font-size:17px">${app.safe(patch)}</strong><small>comparison compatibility input</small></article>
-      <article class="summary-card"><span>Storage</span><strong style="color:var(--green);font-size:19px">Local case</strong><small>${app.safe(manifest.source_filename || "replay.SC2Replay")}</small></article>
-    </section></details>
-
-    ${selectedPid ? `<details class="panel identity-disclosure"><summary><span><span class="eyebrow">Replay identity</span><strong>${app.safe(players.find((player) => String(player.pid) === String(selectedPid))?.name || `Player ${selectedPid}`)}</strong><small>${observed ? "Personal coaching is scoped to this player." : synthetic ? "Tutorial identity selected · personal coaching remains withheld." : "Identity selected · personal coaching remains withheld while authority is unresolved."}</small></span><span class="badge ${observed ? "good" : "warn"}">Change player</span></summary>${playerRows(players, selectedPid, app)}</details>` : `<section class="panel"><header class="panel-head"><div><span class="eyebrow">Required before personal coaching</span><h2>Which player are you?</h2><p>Select your replay identity for this local case. Results and names are metadata; the app does not infer ownership from player order.</p></div><span class="badge warn">Coaching withheld</span></header>${playerRows(players, selectedPid, app)}</section>`}
-
-    ${selectedPid ? replayAutopsyMarkup(analysis, learning, autopsyDrill, app) : ""}
-    ${economy ? economyTimingMarkup(economy) : ""}
+      <article class="summary-card"><span>Storage</span><strong style="color:var(--green);font-size:19px">Local case</strong><small>${app.safe(manifest.source_filename || "replay.SC2Replay")}</small><small>${app.safe(caseId)}</small></article>
+    </section>${selectedPid ? playerRows(players, selectedPid, app) : ""}</div></details>
 
     ${autopsyDrill ? '<details class="replay-disclosure"><summary>Practice target evidence</summary><div class="replay-disclosure-body">' : ""}
     ${sessionFallback ? '<section class="panel coach-read is-withheld"><header class="panel-head"><div><span class="eyebrow">Coach read</span><h2>Saved learning is unavailable.</h2><p>This temporary session analysis can show parser facts, but it cannot stand in for the stored case learning record.</p></div><span class="badge warn">Withheld</span></header></section>' : coachRead(analysis, caseId, selectedPid, learning, app, { showActivation: !autopsyDrill })}
@@ -651,7 +652,9 @@ export async function render({ root, route, app }) {
     target.scrollIntoView({ block: "start" });
   });
   root.querySelector("#autopsyCompare")?.addEventListener("input", (event) => {
-    root.querySelector(".autopsy-theater")?.style.setProperty("--split", `${event.currentTarget.value}%`);
+    const input = event.currentTarget;
+    root.querySelector(".autopsy-theater")?.style.setProperty("--split", `${input.value}%`);
+    input.setAttribute("aria-valuetext", `${input.value}% player view`);
   });
   app.wireResourceRetry(root);
   root.querySelectorAll("[data-replay-player]").forEach((button) => button.addEventListener("click", async () => {
@@ -659,7 +662,8 @@ export async function render({ root, route, app }) {
       button.disabled = true;
       await app.setReplayPlayer(caseId, button.dataset.replayPlayer);
       app.toast("Replay player selected. Personal coaching recalculated from that player's facts.");
-      void render({ root, route, app });
+      await render({ root, route, app });
+      root.querySelector("#autopsyTitle")?.focus();
     } catch (error) {
       app.showMessage("Replay player could not be saved", `<p>${app.safe(error.message || error)}</p><p>Personal coaching remains withheld.</p>`, "Replay identity");
     }

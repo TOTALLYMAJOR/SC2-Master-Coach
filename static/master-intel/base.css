@@ -140,23 +140,31 @@ img,svg { max-width: 100%; }
 .identity-disclosure { margin-bottom: 20px; }
 .sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
 .replay-autopsy { margin: 20px 0; }
-.autopsy-head { display: flex; gap: 24px; align-items: end; justify-content: space-between; margin-bottom: 14px; }
-.autopsy-head h2 { margin: 5px 0 0; font-size: clamp(27px,3vw,40px); line-height: 1.05; letter-spacing: -.03em; }
-.autopsy-readiness { max-width: 420px; padding-left: 14px; border-left: 2px solid var(--green); text-align: right; }
-.autopsy-readiness strong,.autopsy-readiness span { display: block; }
-.autopsy-readiness strong { font-size: 14px; }
-.autopsy-readiness span { margin-top: 3px; color: var(--muted); font-size: 12px; line-height: 1.4; }
-.autopsy-layout { display: grid; grid-template-columns: minmax(0,3fr) minmax(310px,1fr); gap: 14px; align-items: stretch; }
-.autopsy-theater { position: relative; min-height: 510px; overflow: hidden; border: 1px solid var(--line-strong); border-radius: var(--radius); background: #06131d; box-shadow: var(--shadow); }
+.route-head.replay-page-head { gap: 12px; margin-bottom: 16px; }
+.route-head.replay-page-head h1 { max-width: none; margin: 4px 0; font-size: clamp(29px,4vw,43px); line-height: 1.12; }
+.route-head.replay-page-head p { font-size: 15px; line-height: 1.35; }
+.autopsy-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 30%); gap: 14px; align-items: start; }
+.autopsy-comparison { min-width: 0; margin: 0; border: 1px solid var(--line-strong); border-radius: var(--radius); background: #06131d; }
+.autopsy-theater { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius) var(--radius) 0 0; }
+.autopsy-caption { padding: 9px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.autopsy-caption-top { display: flex; gap: 4px 14px; flex-wrap: wrap; align-items: baseline; }
+.autopsy-readiness { margin-left: auto; }
+.autopsy-readiness strong { color: var(--soft); }
+.autopsy-readiness span { display: block; }
+.autopsy-frame-source summary { width: fit-content; min-height: 24px; cursor: pointer; color: var(--cyan); }
+.autopsy-reconstruction { margin: 0; }
 .autopsy-frame { position: absolute; inset: 0; }
 .autopsy-frame img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .autopsy-frame-player { z-index: 2; clip-path: inset(0 calc(100% - var(--split)) 0 0); }
 .autopsy-frame-player::after,.autopsy-frame-truth::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: rgba(2,7,11,.13); }
 .autopsy-frame-player::after { background: rgba(4,19,29,.08); }
 .autopsy-divider { position: absolute; top: 0; bottom: 0; left: var(--split); z-index: 4; width: 2px; background: var(--cyan); box-shadow: 0 0 18px rgba(104,231,255,.72); transform: translateX(-1px); }
+.autopsy-divider span { position: absolute; left: 1px; top: 50%; display: grid; place-items: center; width: 36px; height: 36px; transform: translate(-50%, -50%); border: 2px solid var(--cyan); border-radius: 50%; background: var(--bg-1); color: var(--cyan); font-size: 20px; }
 .autopsy-scrubber { position: absolute; inset: 0; z-index: 7; }
-.autopsy-scrubber input { width: 100%; height: 100%; margin: 0; opacity: 0; cursor: col-resize; }
-.autopsy-scrubber input:focus-visible { opacity: .01; }
+.autopsy-scrubber input { appearance: none; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: col-resize; }
+.autopsy-scrubber input::-webkit-slider-thumb { appearance: none; width: 0; height: 36px; }
+.autopsy-scrubber input::-moz-range-thumb { width: 0; height: 36px; border: 0; }
+.autopsy-comparison:has(.autopsy-scrubber input:focus-visible) { outline: 2px solid var(--cyan); outline-offset: 3px; }
 .autopsy-view-label { position: absolute; top: 16px; z-index: 6; max-width: 44%; padding: 9px 11px; border-left: 2px solid var(--cyan); background: rgba(2,9,14,.78); pointer-events: none; }
 .autopsy-view-label strong,.autopsy-view-label span { display: block; }
 .autopsy-view-label strong { color: var(--cyan); font-size: 13px; letter-spacing: .12em; }
@@ -164,16 +172,13 @@ img,svg { max-width: 100%; }
 .autopsy-view-player { left: 16px; }
 .autopsy-view-truth { right: 16px; border-right: 2px solid var(--violet); border-left: 0; text-align: right; }
 .autopsy-view-truth strong { color: var(--violet); }
-.autopsy-time { position: absolute; left: 16px; bottom: 47px; z-index: 6; padding: 8px 10px; background: rgba(2,9,14,.82); pointer-events: none; }
-.autopsy-time strong,.autopsy-time span { display: block; }
-.autopsy-time strong { font-variant-numeric: tabular-nums; }
-.autopsy-time span { color: var(--muted); font-size: 11px; }
-.autopsy-reconstruction { position: absolute; right: 12px; bottom: 10px; left: 12px; z-index: 6; padding: 7px 10px; color: var(--soft); background: rgba(2,9,14,.86); font-size: 11px; line-height: 1.35; text-align: right; pointer-events: none; }
+.autopsy-time { color: var(--text); font-size: 15px; font-variant-numeric: tabular-nums; }
 .autopsy-verdict { display: flex; flex-direction: column; padding: 21px; border: 1px solid var(--line); border-radius: var(--radius); background: #071722; }
-.autopsy-verdict h2 { margin: 10px 0 12px; font-size: clamp(27px,2.6vw,39px); line-height: 1.08; letter-spacing: -.035em; }
+.autopsy-verdict h2 { margin: 8px 0 12px; font-size: clamp(25px,2.3vw,34px); line-height: 1.12; letter-spacing: -.035em; }
 .autopsy-verdict > p { margin: 0; color: var(--soft); font-size: 16px; line-height: 1.55; }
-.autopsy-actions { display: grid; gap: 8px; margin: 22px 0; padding-top: 18px; border-top: 1px solid var(--line); }
-.autopsy-legend { display: grid; gap: 0; margin-top: auto; border-top: 1px solid var(--line); }
+.autopsy-verdict .button { margin-top: 8px; }
+.autopsy-verdict .button.primary { margin-top: 18px; }
+.autopsy-legend { display: grid; gap: 0; margin-top: 18px; border-top: 1px solid var(--line); }
 .autopsy-legend > div { padding: 11px 0 11px 12px; border-bottom: 1px solid var(--line); border-left: 3px solid var(--cyan); }
 .autopsy-legend > div.derived { border-left-color: var(--violet); }
 .autopsy-legend > div.withheld { border-left-color: var(--red); }
@@ -327,12 +332,10 @@ body.dialog-open { overflow: hidden; }
   .intel-status { grid-column: 2; }
   .action-grid,.card-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .summary-grid,.stat-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .autopsy-layout { grid-template-columns: 1fr; }
-  .autopsy-theater { min-height: auto; aspect-ratio: 16/9; }
-  .autopsy-verdict { min-height: 0; }
-  .autopsy-legend { margin-top: 0; }
 }
 @media (max-width:850px) {
+  .autopsy-layout { grid-template-columns: 1fr; }
+  .autopsy-readiness { margin-left: 0; }
   body { font-size: 17px; }
   .intel-topbar { grid-template-columns: minmax(0,1fr) auto; gap: 12px; }
   .intel-brand small { display: none; }
@@ -350,6 +353,12 @@ body.dialog-open { overflow: hidden; }
   .coach-read-grid { grid-template-columns: 1fr; }
 }
 @media (max-width:620px) {
+  .route-head.replay-page-head { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .route-head.replay-page-head h1 { font-size: clamp(22px, 5.5vw, 30px); }
+  .replay-page-head #replayImportAnother { padding-inline: 8px; }
+  .autopsy-verdict { padding: 16px; }
+  .autopsy-verdict .button.primary { order: 1; margin: 0 0 12px; }
+  .autopsy-verdict > p,.autopsy-verdict .button.secondary,.autopsy-legend { order: 2; }
   .intel-topbar { min-height: 66px; padding: 9px 12px; }
   .intel-brand-mark { width: 38px; height: 38px; }
   .intel-brand strong { font-size: 16px; }
@@ -386,15 +395,11 @@ body.dialog-open { overflow: hidden; }
   .continuity-grid,.receipt-grid { grid-template-columns: 1fr; }
   .hero-side .metric-row:nth-child(n+2) { display: none; }
   .reference-candidate .button { width: 100%; }
-  .autopsy-head { align-items: flex-start; flex-direction: column; }
-  .autopsy-readiness { max-width: none; text-align: left; }
   .autopsy-view-label { top: 8px; max-width: 46%; padding: 6px 7px; }
   .autopsy-view-label strong { font-size: 10px; }
   .autopsy-view-label span { display: none; }
   .autopsy-view-player { left: 8px; }
   .autopsy-view-truth { right: 8px; }
-  .autopsy-reconstruction { display: none; }
-  .autopsy-time { bottom: 8px; left: 8px; }
 }
 @media (max-width:380px) {
   .intel-topbar { grid-template-columns: minmax(0,1fr) auto; padding-inline: 8px; }
