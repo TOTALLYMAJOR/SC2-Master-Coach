@@ -29,6 +29,31 @@ MAXIMUM THREE UPCOMING WINDOWS
 | P2 | Teaching and knowledge governance |
 | P3 | Research expansion and optimization |
 
+## Backlog governance
+
+Before starting a new or materially revised backlog item, record:
+
+- **Acceptance and proof.** Give each criterion an ID, an observable pass
+  condition, and the test, walkthrough, or artifact that will prove it.
+  Specify the relevant failure and unavailable states and identify the target
+  environment when local evidence cannot prove acceptance.
+- **Dependencies.** List prerequisite work by existing ID where possible,
+  including required data, artifacts, approvals, or environment access.
+  Distinguish dependencies for development, integration, and acceptance.
+  Record `None` when there are no dependencies. A blocked prerequisite
+  applies only to the work that needs it.
+- **Tools and domains.** Select the domain expertise and tools or skills that
+  best fit the intended product outcome and the evidence needed to verify it.
+  Record why each choice fits, what it will produce or validate, and the
+  fallback if an important capability is unavailable. Existing native tools
+  are a valid selection when they provide the needed evidence.
+
+Use the existing [branch workflow](#branch-workflow) and execution records for
+assignment, integration order, and proof. At review, record actual tools used,
+checks run, evidence limits, and any changed dependencies. Apply these fields
+when creating or materially revising work so historical delivery records stay
+intact. This is a backlog and review requirement.
+
 ## 3. Delivery lanes
 
 | Lane | Scope |
@@ -174,6 +199,41 @@ improved the player are outside this milestone.
 | RA-AC-05 | One explicit save persists the player-scoped practice target, criterion, and source anchor. Replaying a save does not duplicate it. A failed write preserves the previous target. After packaged-app close and relaunch, the target and one completed practice receipt are still present. | Focused persistence checks and a recorded same-install Windows walkthrough. |
 | RA-AC-06 | Analysis, artifacts, and Practice operate locally. The existing loopback and Strategic OS authority boundaries hold. Sanitized receipts exclude raw replay data, personal paths, and private player identifiers. | Existing loopback/integrity regression checks, target offline run after prerequisites are installed, and one sanitized receipt review. |
 | RA-AC-07 | Using the exact integrated Windows artifact, a named human can explain what the two views prove, identify one unknown, and save the next practice target without coaching from the tester. Record actual capture and separately exercise fallback. | Commit and artifact checksum, build manifest, Windows/SC2 versions, per-criterion verdict, and human acceptance. A passing fallback alone leaves rendered capture UNVERIFIED. |
+
+### RA-STATS-01 — Post-match replay stats overlay
+
+Add one optional stats overlay to the existing Replay Autopsy moment. The
+player can inspect sampled economy and army value alongside the comparison
+while the recommended practice action remains primary. Scope is the local
+post-match report, with no live keyboard or game-input collection.
+
+**Dependencies.** Development uses the existing Replay Autopsy comparison and
+review anchor, explicit player selection, and locally stored observed replay
+resource samples. The replay evidence stream owns optional tracker-backed
+army mineral and gas value fields. The Replay UI stream can work from a
+fixture matching that agreed sample contract, then integrate after the
+provider passes its checks. Review uses the [branch workflow](#branch-workflow)
+and combines the data and UI evidence before qualification. Clean-Windows
+acceptance requires an exact-SHA candidate and a consented real replay.
+Both the labeled reconstruction and rendered frames must support the overlay.
+New SC2API capture work is independent of this item.
+
+**Tools and domains.** Replay forensics and quantitative measurement use
+the existing replay parser, normalization, and focused Python tests to
+verify timestamps, player scope, sample means, and missing values. Accessible
+interaction design uses existing Replay Autopsy HTML/CSS and browser DevTools
+to verify the toggle, focus, comparison, and narrow layout against a real
+replay. Use labeled fixtures for development when an approved replay is
+unavailable and keep genuine-replay acceptance open. Packaging verification
+uses the existing exact-build Windows acceptance workflow.
+
+| ID | Pass condition | Required evidence |
+| --- | --- | --- |
+| RA-STATS-AC-01 | With a trusted observed case and an explicitly selected player, choose that player's nearest observed sample within 15 game seconds of the review window start. Break ties toward the earlier sample. Show the sample timestamp. A missing anchor or eligible sample displays unavailable; changing the player or case clears the previous result. Synthetic and unbound cases cannot produce observed overlay values. | Focused parser and sample-selection checks for the distance limit, ties, absent anchors, missing or stale data, and a genuine case with two selectable players. |
+| RA-STATS-AC-02 | The snapshot identifies unspent minerals and gas, worker count, used and maximum supply, and the recorded mineral and gas value of the army where available. A recorded zero is shown as zero; absent fields are unavailable. The overlay labels the army figures as resource value. | Compare labeled fields and timestamp to the normalized samples for a genuine replay. Exercise missing army fields in an older saved case and a fixture with real zero values. |
+| RA-STATS-AC-03 | Any opening average is labeled as an arithmetic mean of recorded samples through 5:00 or the end of available opening evidence, whichever occurs first. Show the covered interval and count for each displayed average. Omit unavailable values from the denominator, retain zeros, and show unavailable where no observations support a metric. | Fixture with uneven spacing, zeros, and missing fields; manually recompute one shown average from the displayed window and eligible samples. |
+| RA-STATS-AC-04 | The overlay starts off. A visible keyboard-accessible toggle shows and hides the stats, with its state exposed to assistive technology. At desktop and narrow widths, the overlay leaves the split comparison, frame provenance, and practice action usable. It respects the route's 390px, 200% zoom, and reduced-motion checks. | Browser checks for toggle state, keyboard, narrow and desktop layouts, both frame sources, and preservation of the practice handoff. Record exact-artifact Windows acceptance separately. |
+| RA-STATS-AC-05 | The feature reads the existing local selected-player case. It does not add external data transfer, input capture, or a change to practice persistence. | Diff and network review plus a local browser walkthrough with a consented replay. |
 
 ### Parallel streams and ownership
 

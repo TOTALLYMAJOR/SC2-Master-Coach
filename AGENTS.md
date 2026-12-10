@@ -249,6 +249,12 @@ The Strategic OS event log and canonical browser state remain the live coaching 
 
 ## Required Reconciliation
 
+For new or materially revised work items, follow the [backlog governance](docs/python-strategy-science-backlog.md#backlog-governance).
+Record observable acceptance criteria and the evidence that will satisfy them,
+development and acceptance dependencies, and the selected tools and domain
+expertise with a reason for each choice. Use the existing branch workflow for
+parallel work and record the checks actually run before closing an item.
+
 Any task that materially changes project capability, architecture, lifecycle state, dependencies, blockers, proof status, product behavior, or the primary journey must reconcile the Canonical Project State before completion.
 
 Run:
