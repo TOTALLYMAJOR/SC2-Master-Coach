@@ -385,7 +385,52 @@ function replayAutopsyModel(analysis, learning) {
   };
 }
 
-function replayAutopsyMarkup(analysis, learning, drill, app) {
+export function replayStatsAt(samples, second) {
+  const usable = samples.filter((row) => row?.evidence_class === "observed_replay"
+    && Number.isInteger(row.second) && row.second >= 0);
+  const snapshot = Number.isFinite(second) ? usable.reduce((closest, row) => {
+    const distance = Math.abs(row.second - second);
+    if (distance > 15) return closest;
+    const closestDistance = closest ? Math.abs(closest.second - second) : Infinity;
+    return distance < closestDistance || (distance === closestDistance && row.second < closest.second) ? row : closest;
+  }, null) : null;
+  const average = (field) => {
+    const opening = usable.filter((row) => row.second <= 300 && Number.isFinite(row[field]));
+    if (opening.length < 2) return null;
+    return {
+      value: opening.reduce((total, row) => total + row[field], 0) / opening.length,
+      count: opening.length,
+      from: Math.min(...opening.map((row) => row.second)),
+      to: Math.max(...opening.map((row) => row.second)),
+    };
+  };
+  return { snapshot, minerals: average("minerals"), gas: average("gas") };
+}
+
+function replayStatsMarkup(samples, second) {
+  const { snapshot, minerals, gas } = replayStatsAt(samples, second);
+  const number = (value) => Number.isFinite(value)
+    ? value.toLocaleString("en", { maximumFractionDigits: 1 })
+    : "—";
+  const averageLine = (label, average) => average
+    ? `<li><strong>${label} ${number(average.value)}</strong> · ${average.count} samples · ${gameTime(average.from)}–${gameTime(average.to)}</li>`
+    : `<li>${label} · Fewer than two recorded samples</li>`;
+  return `<section id="autopsyStatsPanel" class="autopsy-stats" aria-label="Replay stats" hidden>
+    ${snapshot ? `<strong>Tracker sample at ${gameTime(snapshot.second)}</strong>
+      <dl>
+        <div><dt>Unspent minerals / gas</dt><dd>${number(snapshot.minerals)} / ${number(snapshot.gas)}</dd></div>
+        <div><dt>Workers</dt><dd>${number(snapshot.workers)}</dd></div>
+        <div><dt>Supply used / cap</dt><dd>${number(snapshot.food_used)} / ${number(snapshot.food_made)}</dd></div>
+        <div><dt>Army value (minerals / gas)</dt><dd>${number(snapshot.army_minerals)} / ${number(snapshot.army_vespene)}</dd></div>
+      </dl>
+      <small>— indicates an unavailable value.</small>`
+    : "<strong>No nearby replay sample</strong>"}
+    <p class="autopsy-stats-heading">Opening bank averages · tracker time</p>
+    <ul>${averageLine("Minerals", minerals)}${averageLine("Gas", gas)}</ul>
+  </section>`;
+}
+
+function replayAutopsyMarkup(analysis, learning, drill, app, statSamples) {
   const model = replayAutopsyModel(analysis, learning);
   const hasWindow = model.startSecond !== null;
   const startPercent = hasWindow ? model.startSecond / 3 : 0;
@@ -408,6 +453,8 @@ function replayAutopsyMarkup(analysis, learning, drill, app) {
           <span id="autopsyCompareHint">Drag to compare. Arrow keys also work.</span>
           <div class="autopsy-readiness" id="autopsyReadiness" role="status"><strong>Reconstruction ready now</strong><span>${model.observed && hasWindow ? "Checking local SC2 frame renderer…" : "Actual frame capture requires an observed replay with a supported timestamp."}</span></div>
         </div>
+        ${statSamples ? '<button class="button secondary autopsy-stats-toggle" id="autopsyStatsToggle" aria-expanded="false" aria-controls="autopsyStatsPanel">Show replay stats</button>' : ""}
+        ${statSamples ? replayStatsMarkup(statSamples, model.startSecond) : ""}
         <details class="autopsy-frame-source"><summary>Frame source</summary><p class="autopsy-reconstruction">Illustrative reconstruction until the local SC2 renderer returns actual replay frames</p></details>
       </figcaption>
       </figure>
@@ -442,7 +489,7 @@ function replayAutopsyMarkup(analysis, learning, drill, app) {
   </section>`;
 }
 
-async function hydrateAutopsyFrames(root, app, caseId, playerPid, second, observed) {
+async function hydrateAutopsyFrames(root, app, caseId, playerPid, second, observed, parser) {
   const readiness = root.querySelector("#autopsyReadiness");
   if (!readiness || !observed) return;
   try {
@@ -453,10 +500,13 @@ async function hydrateAutopsyFrames(root, app, caseId, playerPid, second, observ
       return;
     }
     readiness.innerHTML = "<strong>Reconstruction ready now</strong><span>Rendering one actual replay moment in the background…</span>";
+    // sc2reader event seconds used by the review anchor advance every 16 loops.
+    const trackerLoop = parser === "sc2reader" ? Number(second) * 16 : null;
     const capture = await app.api.captureReplayMoment({
       case_id: caseId,
       player_id: Number(playerPid),
       second: Number(second),
+      ...(trackerLoop === null ? {} : { game_loop: trackerLoop }),
       moment_key: `autopsy-${Math.round(Number(second))}`,
     });
     if (!root.contains(readiness)) return;
@@ -595,7 +645,7 @@ export async function render({ root, route, app }) {
     ${synthetic ? '<section class="notice warn" role="status"><strong>Synthetic demo · tutorial authority only.</strong> Generated values remain labeled synthetic. Import a real .SC2Replay before activating replay-derived personal coaching.</section>' : !observed ? '<section class="notice warn" role="status"><strong>Evidence authority unresolved.</strong> Personal coaching remains withheld until this case can be identified as observed replay evidence.</section>' : ""}
     ${sessionFallback ? '<section class="notice warn" role="status"><strong>Showing session-only analysis.</strong> The saved case could not be refreshed. Saved learning and personal coaching are withheld until the case loads again.</section>' : ""}
 
-    ${selectedPid ? replayAutopsyMarkup(analysis, learning, autopsyDrill, app) : `<section class="panel"><header class="panel-head"><div><h2>Which player are you?</h2><p>Choose your player to review their replay evidence.</p></div></header>${playerRows(players, selectedPid, app)}</section>`}
+    ${selectedPid ? replayAutopsyMarkup(analysis, learning, autopsyDrill, app, observed && !sessionFallback ? economy?.fact_envelope?.resource_samples || [] : null) : `<section class="panel"><header class="panel-head"><div><h2>Which player are you?</h2><p>Choose your player to review their replay evidence.</p></div></header>${playerRows(players, selectedPid, app)}</section>`}
     ${economy ? economyTimingMarkup(economy) : ""}
 
     <details class="replay-disclosure"><summary>${selectedPid ? "Replay details and change player" : "Replay details"}</summary><div class="replay-disclosure-body"><section class="summary-grid replay-summary">
@@ -616,6 +666,13 @@ export async function render({ root, route, app }) {
     ${selectedPid ? `<details class="replay-disclosure"><summary><span><strong>Why this recommendation is bounded</strong><small>Reference compatibility, provenance, and withheld claims</small></span><span class="badge warn">Inspect limits</span></summary><div class="replay-disclosure-body">${playersKnown ? referenceReadiness(analysis, selectedPid, app.state.players, app, manifest) : '<section class="panel"><p class="notice danger"><strong>Reference library unavailable — not empty.</strong> Reference readiness is withheld until local player data can be read.</p></section>'}<section class="panel"><header class="panel-head"><div><h2>Evidence boundary</h2><p>${synthetic ? "Synthetic fixture data remains distinct from observed replay evidence, interpretation, and recommendation." : "Observed replay data is distinct from interpretation and recommendation."}</p></div></header><div class="status-grid"><div class="notice"><strong>${synthetic ? "Synthetic fixture facts" : "Observed replay facts"}</strong><br>Metadata, players, resources, structures, supply-provider events, and parser-exposed events.</div><div class="notice"><strong>Derived</strong><br>Continuity segments, threshold exposure, supply-block windows, and compatibility fields.</div><div class="notice warn"><strong>Withheld when unsupported</strong><br>Intent, causality, exact queued-unit delay, utilization without producer cycles, personal coaching from synthetic data, and master comparison.</div></div></section></div></details>` : ""}`;
 
   root.querySelector("#replayImportAnother")?.addEventListener("click", app.chooseReplay);
+  const stats = root.querySelector("#autopsyStatsPanel");
+  root.querySelector("#autopsyStatsToggle")?.addEventListener("click", (event) => {
+    const toggle = event.currentTarget;
+    stats.hidden = !stats.hidden;
+    toggle.setAttribute("aria-expanded", String(!stats.hidden));
+    toggle.textContent = stats.hidden ? "Show replay stats" : "Hide replay stats";
+  });
   const economyReview = root.querySelector("#economyTimingReview");
   economyReview?.addEventListener("toggle", function loadTiming() {
     if (!economyReview.open) return;
@@ -670,6 +727,6 @@ export async function render({ root, route, app }) {
   }));
   if (selectedPid && !sessionFallback) {
     const second = root.querySelector(".replay-autopsy")?.dataset.captureSecond;
-    if (second) void hydrateAutopsyFrames(root, app, caseId, selectedPid, second, observed);
+    if (second) void hydrateAutopsyFrames(root, app, caseId, selectedPid, second, observed, analysis.source?.parser);
   }
 }

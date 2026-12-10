@@ -28,6 +28,30 @@ def local_client(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     return app.test_client()
 
 
+def test_replay_stats_respect_sample_timing_and_evidence():
+    script = """
+      import assert from 'node:assert/strict';
+      import { replayStatsAt } from './static/master-intel/routes/replay.js';
+      const sample = (second, minerals, gas, evidence_class = 'observed_replay') =>
+        ({second, minerals, gas, evidence_class, army_minerals: 0});
+      const rows = [
+        sample(50, 100, null), sample(40, 999, 999, 'synthetic_demo'),
+        sample(30, 0, 20), sample(300, null, 0), sample(310, 900, 900)
+      ];
+      const result = replayStatsAt(rows, 40);
+      assert.equal(result.snapshot.second, 30);
+      assert.equal(result.snapshot.army_minerals, 0);
+      assert.deepEqual(result.minerals, {value: 50, count: 2, from: 30, to: 50});
+      assert.deepEqual(result.gas, {value: 10, count: 2, from: 30, to: 300});
+      assert.equal(replayStatsAt(rows, 65).snapshot.second, 50);
+      assert.equal(replayStatsAt(rows, 66).snapshot, null);
+      assert.equal(replayStatsAt(rows, null).snapshot, null);
+      assert.deepEqual(replayStatsAt([sample(0, 0, 0, 'synthetic_demo')], 0),
+        {snapshot: null, minerals: null, gas: null});
+    """
+    subprocess.run(["node", "--input-type=module", "--eval", script], cwd=ROOT, check=True)
+
+
 def test_bundled_build_orders_and_observed_start_comparison(local_client):
     response = local_client.get("/master-intel/assets/starcraft2-ai-build-orders.json")
     assert response.status_code == 200

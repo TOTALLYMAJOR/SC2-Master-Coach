@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import math
 import os
 import tempfile
 import threading
@@ -20,6 +21,7 @@ from observation_service import enrich_demo_analysis, enrich_replay_analysis
 from python_strategy_science.api import science_api
 from replay_engine import analyze_replay, demo_analysis
 from sc2_frame_capture import (
+    MAX_CAPTURE_GAME_LOOP,
     CaptureRequest,
     CaptureUnavailable,
     capture_replay_views,
@@ -309,8 +311,13 @@ def replay_capture():
         second = float(payload.get("second"))
     except (TypeError, ValueError):
         return jsonify({"error": "player_id and second are required."}), 400
-    if second < 0 or second > 8 * 60 * 60:
+    if not math.isfinite(second) or second < 0 or second > 8 * 60 * 60:
         return jsonify({"error": "The requested replay timestamp is invalid."}), 400
+    game_loop = payload.get("game_loop")
+    if game_loop is not None and (
+        type(game_loop) is not int or not 0 <= game_loop <= MAX_CAPTURE_GAME_LOOP
+    ):
+        return jsonify({"error": "game_loop must be an integer within the supported range."}), 400
 
     camera = payload.get("camera") or {}
     try:
@@ -333,6 +340,7 @@ def replay_capture():
                 width=1280,
                 height=720,
                 moment_key=str(payload.get("moment_key") or f"moment-{second:.1f}"),
+                game_loop=game_loop,
             )
         )
         return jsonify(_frame_urls(case_id, captured))

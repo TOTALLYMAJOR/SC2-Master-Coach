@@ -20,6 +20,8 @@ RESOURCE_FIELDS = (
     "food_used",
     "food_made",
     "army_value",
+    "army_minerals",
+    "army_vespene",
     "resources_lost",
     "resources_killed",
 )

@@ -198,6 +198,8 @@ def stats_snapshot(event: Any, bases: int | None = None) -> dict:
         "food_made": round(float(food_made), 1),
         "army_supply_approx": round(max(0.0, float(food_used) - float(workers)), 1),
         "army_value": int(army_value),
+        "army_minerals": safe_attr(event, "minerals_used_current_army"),
+        "army_vespene": safe_attr(event, "vespene_used_current_army"),
         "resources_lost": int((safe_attr(event, "minerals_lost", 0) or 0) + (safe_attr(event, "vespene_lost", 0) or 0)),
         "resources_killed": int((safe_attr(event, "minerals_killed", 0) or 0) + (safe_attr(event, "vespene_killed", 0) or 0)),
         "tech_in_progress": int((safe_attr(event, "minerals_used_in_progress_technology", 0) or 0) + (safe_attr(event, "vespene_used_in_progress_technology", 0) or 0)),

@@ -1,4 +1,6 @@
-from replay_engine import demo_analysis
+from types import SimpleNamespace
+
+from replay_engine import demo_analysis, stats_snapshot
 from replay_intelligence import (
     _correction_evidence_anchor,
     _earliest_signal,
@@ -25,6 +27,36 @@ def _sample(second, workers, minerals, used=20, made=30):
         "resources_lost": 0,
         "resources_killed": 0,
     }
+
+
+def test_tracker_army_cost_round_trips_without_conflating_missing_and_zero():
+    reports = [
+        stats_snapshot(SimpleNamespace(
+            second=10,
+            minerals_used_active_forces=800,
+            vespene_used_active_forces=200,
+            minerals_used_current_army=300,
+            vespene_used_current_army=0,
+        )),
+        stats_snapshot(SimpleNamespace(
+            second=20,
+            minerals_used_current_army=450,
+        )),
+        _sample(30, 15, 120),
+    ]
+    hard_data = build_player_hard_data(
+        replay={"map": "Test LE", "release": "5.0.16", "duration_seconds": 40, "type": "1v1"},
+        player={"pid": 1, "race": "Protoss"},
+        matchup="PvT",
+        resource_samples=reports,
+        build_events=[],
+    )
+
+    first, second, legacy = hard_data["fact_envelope"]["resource_samples"]
+    assert first["army_value"] == 1000
+    assert (first["army_minerals"], first["army_vespene"]) == (300, 0)
+    assert (second["army_minerals"], second["army_vespene"]) == (450, None)
+    assert (legacy["army_minerals"], legacy["army_vespene"]) == (None, None)
 
 
 def test_hard_data_normalizes_once_and_exposes_bounded_metrics():

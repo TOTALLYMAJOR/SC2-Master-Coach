@@ -45,12 +45,14 @@
     {
       "id": "CAP-001",
       "name": "Master Intel local application shell",
-      "description": "Serves Master Intel as the primary improvement shell in browser and Windows desktop launch, consumes associated-replay launch context before onboarding, presents selected replay evidence through Replay Autopsy, serves the bundled offline build-order library, and compares observed construction starts with a player-selected reference. Preserves Guided Execution at /hud.",
+      "description": "Serves Master Intel as the primary improvement shell in browser and Windows desktop launch, consumes associated-replay launch context before onboarding, presents selected replay evidence and sampled player stats through Replay Autopsy, serves the bundled offline build-order library, and compares observed construction starts with a player-selected reference. Preserves Guided Execution at /hud.",
       "lifecycle_state": "TESTED",
       "confidence": "HIGH",
       "evidence": [
         {"kind": "source", "path": "app.py", "symbol": "index"},
         {"kind": "source", "path": "static/master-intel/routes/build-orders.js", "symbol": "compareBuildStarts"},
+        {"kind": "source", "path": "static/master-intel/routes/replay.js", "symbol": "replayStatsAt"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_replay_stats_respect_sample_timing_and_evidence", "outcome": "passed", "verified_at": "2026-12-09"},
         {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_bundled_build_orders_and_observed_start_comparison", "outcome": "passed", "verified_at": "2026-12-09"},
         {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_master_intel_is_default_and_legacy_hud_remains_explicit", "outcome": "passed", "verified_at": "2026-08-28"},
         {"kind": "test", "path": "tests/test_windows_desktop.py", "symbol": "test_windows_desktop_opens_master_intel_as_primary_surface", "outcome": "passed", "verified_at": "2026-08-28"},

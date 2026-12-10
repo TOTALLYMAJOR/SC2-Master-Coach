@@ -14,6 +14,7 @@ os.environ.setdefault("PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION", "python")
 
 _CAPTURE_LOCK = Lock()
 _SC2_RUNTIME_DLLS = ("icuuc52.dll", "icuin52.dll", "icudt52.dll")
+MAX_CAPTURE_GAME_LOOP = 645_120  # Eight hours at 22.4 loops per second.
 
 
 class CaptureUnavailable(RuntimeError):
@@ -31,6 +32,7 @@ class CaptureRequest:
     width: int = 1280
     height: int = 720
     moment_key: str = "moment"
+    game_loop: int | None = None
 
 
 def _safe_name(value: str) -> str:
@@ -311,6 +313,8 @@ def _capture_locked(req: CaptureRequest) -> dict[str, Any]:
 
     safe_key = _safe_name(req.moment_key)
     stem = f"{safe_key}-{int(round(req.second * 10)):06d}-p{int(req.player_id)}"
+    if req.game_loop is not None:
+        stem = f"{stem}-g{req.game_loop}"
     player_path = req.output_dir / f"{stem}-player-pov.png"
     truth_path = req.output_dir / f"{stem}-observer-truth.png"
     player_minimap_path = req.output_dir / f"{stem}-player-minimap.png"
@@ -350,8 +354,14 @@ def _capture_locked(req: CaptureRequest) -> dict[str, Any]:
         loops_per_second = 22.4
         if getattr(info, "game_duration_seconds", 0) and getattr(info, "game_duration_loops", 0):
             loops_per_second = float(info.game_duration_loops) / float(info.game_duration_seconds)
-        target_loop = max(0, int(round(float(req.second) * loops_per_second)))
+        target_loop = (
+            req.game_loop
+            if req.game_loop is not None
+            else max(0, int(round(float(req.second) * loops_per_second)))
+        )
         reached_loop = _step_to_loop(controller, target_loop)
+        if req.game_loop is not None and reached_loop != target_loop:
+            raise CaptureUnavailable("The requested game loop could not be reached in this replay.")
 
         if req.camera_x is not None and req.camera_y is not None:
             controller.observer_act(_camera_action(req.camera_x, req.camera_y))

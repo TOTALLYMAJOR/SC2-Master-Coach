@@ -235,6 +235,22 @@ uses the existing exact-build Windows acceptance workflow.
 | RA-STATS-AC-04 | The overlay starts off. A visible keyboard-accessible toggle shows and hides the stats, with its state exposed to assistive technology. At desktop and narrow widths, the overlay leaves the split comparison, frame provenance, and practice action usable. It respects the route's 390px, 200% zoom, and reduced-motion checks. | Browser checks for toggle state, keyboard, narrow and desktop layouts, both frame sources, and preservation of the practice handoff. Record exact-artifact Windows acceptance separately. |
 | RA-STATS-AC-05 | The feature reads the existing local selected-player case. It does not add external data transfer, input capture, or a change to practice persistence. | Diff and network review plus a local browser walkthrough with a consented replay. |
 
+**Local proof, 2026-12-09.** The genuine fixture produced a 0:40 tracker sample
+with 75 minerals, 0 gas, 14 workers, and 15/15 supply. An independent replay
+parse reproduced the opening means of 421.9 minerals and 32.9 gas from 31
+samples. An older case showed unavailable army values and retained its other
+stats. Re-import restored the tracker fields under the same case ID. Switching
+players reset the overlay and changed the displayed values.
+
+The renderer now accepts a game loop for sc2reader review anchors. The browser
+loaded the genuine 0:30 comparison at loop 480. A native check reached loop
+640 for a 0:40 tracker anchor, and a repeat reused its distinct cache entry.
+The snapshot uses the tracker clock, which can differ from the match
+duration shown in the header. Browser checks exercised the default-off toggle,
+keyboard operation at 390 pixels with reduced motion, the reconstruction and
+rendered frame states, and no overlay-triggered network request. Native 200%
+zoom, clean Windows acceptance, and owner walkthrough remain open.
+
 ### Parallel streams and ownership
 
 While `PROOF-NEXT-001` is open, Proof may prepare the annotation rubric,
