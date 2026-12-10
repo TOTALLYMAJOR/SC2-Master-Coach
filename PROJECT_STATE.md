@@ -46,6 +46,7 @@ The [Replay Autopsy backlog](docs/python-strategy-science-backlog.md#replay-auto
 owns acceptance criteria, parallel streams, and the branch workflow. The existing
 real-replay Windows walkthrough remains the sole `NEXT` proof. The integrated
 Autopsy milestone is queued as `PROOF-AUTOPSY-001`.
+Resume the paused acceptance run from the [next session checkpoint](docs/python-strategy-science-backlog.md#next-session-checkpoint).
 
 ## Evidence Semantics
 

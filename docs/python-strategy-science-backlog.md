@@ -271,6 +271,27 @@ test run passed 44 tests.
 Normal-close persistence, microphone recognition, and the owner walkthrough
 remain unverified under `PROOF-NEXT-001`.
 
+### Next session checkpoint
+
+Paused at the owner's request after the December 9 acceptance run. Resume
+from the evidence commit `cb069ae` on `recovery/wsl/sc2-master-coach`.
+The private installer is built from `5c1aa0f`. Its manifest, installer and
+guest receipts are under local `output/replay-stats-verify/acceptance-5c1aa0f/`.
+The native 200% Chrome capture is `output/replay-stats-verify/native-zoom-200.png`.
+
+1. Use the checksum-matched installer and consented replay in Windows Sandbox.
+   In Practice, verify the active drill and note the latest saved receipt
+   timestamp. If the guest is fresh, finish one Guided Execution session first.
+2. Close via the window's normal Close control, confirm any prompt, and
+   verify the process exits. Reopen the app and verify the same drill and
+   receipt timestamp. The prior automated close did not observe process exit.
+3. Record microphone recognition or the observed manual fallback and the
+   owner's walkthrough before advancing `PROOF-NEXT-001`.
+
+The clean install, replay import, native browser zoom, and same-profile
+controlled restart already have evidence. Keep unrelated worktree edits
+outside the acceptance scope.
+
 ### Parallel streams and ownership
 
 While `PROOF-NEXT-001` is open, Proof may prepare the annotation rubric,
