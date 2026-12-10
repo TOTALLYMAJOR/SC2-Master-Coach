@@ -248,8 +248,28 @@ loaded the genuine 0:30 comparison at loop 480. A native check reached loop
 The snapshot uses the tracker clock, which can differ from the match
 duration shown in the header. Browser checks exercised the default-off toggle,
 keyboard operation at 390 pixels with reduced motion, the reconstruction and
-rendered frame states, and no overlay-triggered network request. Native 200%
-zoom, clean Windows acceptance, and owner walkthrough remain open.
+rendered frame states, and no overlay-triggered network request.
+
+**Acceptance continuation, 2026-12-09.** Against source `5c1aa0f`, native
+Chrome zoom doubled the device pixel ratio and reduced the same browser
+window's CSS viewport from 1,264 to 632 pixels. The overlay opened by
+keyboard in normal document flow with no horizontal overflow, and the
+practice action opened the active drill at both zoom levels.
+
+The exact-source private installer (SHA-256
+`cf4d21e924f6489caf56f1836d326fe2bad51623c34feb57ad5548acd9ae3c11`)
+installed and launched in a clean Windows Sandbox with networking disabled.
+The service stayed on loopback, the parser was ready, and the imported replay
+matched the input bytes. The guest reported an unavailable SC2 renderer with a
+reason and an available offline voice model. In the installed WebView, the
+overlay showed a tracker sample, the practice action opened the supply-headroom
+drill, and Guided Execution produced a visible saved receipt. The automated
+normal-close check could not observe process exit after requesting close.
+A controlled process restart in the same guest profile retained both the drill
+and the receipt with its original saved timestamp. The focused, exact-source
+test run passed 44 tests.
+Normal-close persistence, microphone recognition, and the owner walkthrough
+remain unverified under `PROOF-NEXT-001`.
 
 ### Parallel streams and ownership
 

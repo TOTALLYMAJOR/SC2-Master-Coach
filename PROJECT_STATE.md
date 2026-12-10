@@ -13,7 +13,7 @@ Economic Buyer: Not applicable to the current personal-application scope
 Problem Solved: Turn local replay evidence or explicit player reports into one understandable next decision without fabricated certainty
 Current Product Stage: Private local-first Windows candidate; clean-machine operation and owner acceptance are UNVERIFIED
 Primary Deployment Target: Unsigned per-user Windows desktop app with a loopback-only Flask service
-Last Evidence Reconciliation: 2026-09-16 from the current Replay Autopsy worktree slice; the last private Windows build remains source `38fa81b7e35556eb02830195b98742560aabfe21`
+Last Evidence Reconciliation: 2026-12-09 for private Windows candidate `5c1aa0f1ce364266871dd3b2840f1936e4102115`. Clean install and real replay import passed in Windows Sandbox. See the Replay Autopsy backlog for the remaining acceptance checks.
 Last Governance Reconciliation: 2026-12-09 for the Replay Autopsy delivery plan on recovery base `f698d42c345bf1d8f2c8b77ac0db9cbf203953a7` plus local edits
 ```
 
