@@ -910,6 +910,13 @@ CORRECTION_CONTRACTS = {
 
 CORRECTIONS = {code: contract["action"] for code, contract in CORRECTION_CONTRACTS.items()}
 
+PRACTICE_FIT = {
+    "SUPPLY_BLOCK_EXPOSURE": "direct_cue",
+    "WORKER_CONTINUITY_STALL": "review_cause",
+    "MINERAL_FLOAT_EXPOSURE": "review_cause",
+    "PRODUCTION_IDLE_EXPOSURE": "review_cause",
+}
+
 
 def _correction_evidence_anchor(report: dict[str, Any], code: str | None) -> dict[str, Any]:
     """Return evidence for the selected correction, never a different earlier signal."""
@@ -1203,7 +1210,7 @@ def build_case_learning_summary(
     recurring_status = "calculated" if max(observable_counts.values(), default=0) >= 2 else "withheld"
     current_recurring = [row for row in recurring if row["code"] in target_signal_codes]
 
-    def correction_rank(row: dict[str, Any]) -> tuple[float, int, float, str]:
+    def correction_rank(row: dict[str, Any]) -> tuple[float, int, bool, float, str]:
         evidence_anchor = _correction_evidence_anchor(target, row["code"])
         anchor_second = (
             evidence_anchor.get("start_second")
@@ -1213,6 +1220,7 @@ def build_case_learning_summary(
         return (
             -row["conservative_recurrence_lower_bound"],
             -row["games"],
+            PRACTICE_FIT.get(row["code"]) != "direct_cue",
             anchor_second,
             row["code"],
         )
@@ -1229,8 +1237,9 @@ def build_case_learning_summary(
             **contract,
             "evidence_class": "derived_coaching_hypothesis",
             "expert_validation": "UNVERIFIED",
+            "practice_fit": PRACTICE_FIT.get(correction_code),
             "selection_basis": (
-                "highest_conservative_recurrence_lower_bound_then_current_anchor"
+                "conservative_recurrence_then_practice_fit_then_current_anchor"
                 if selected_recurrence
                 else "earliest_current_local_signal"
             ),

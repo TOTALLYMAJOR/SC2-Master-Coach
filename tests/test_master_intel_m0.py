@@ -339,7 +339,10 @@ def test_replay_autopsy_is_progressive_interactive_and_evidence_bounded():
     assert 'id="autopsyDrill"' in replay_js
     assert "void hydrateAutopsyFrames" in replay_js
     assert ".autopsy-layout" in css
-    assert ".autopsy-chain-grid" in css
+    assert ".autopsy-evidence-track" in css
+    assert "No supported evidence window" in replay_js
+    assert "anchor.end_second <= 300" in replay_js
+    assert 'dataset.captureSecond ||' not in replay_js
     for asset in ("replay-autopsy-pov.png", "replay-autopsy-truth.png", "replay-autopsy-outcome.png"):
         assert (MASTER_INTEL / "assets" / asset).is_file()
 

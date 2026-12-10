@@ -337,7 +337,7 @@ def test_selected_correction_uses_its_own_evidence_anchor_not_a_different_earlie
 
     correction = build_case_learning_summary(target, [compatible])["one_priority_correction"]
 
-    assert correction["selection_basis"] == "highest_conservative_recurrence_lower_bound_then_current_anchor"
+    assert correction["selection_basis"] == "conservative_recurrence_then_practice_fit_then_current_anchor"
     assert correction["code"] == "SUPPLY_BLOCK_EXPOSURE"
     assert correction["evidence_anchor"]["signal_code"] == "SUPPLY_BLOCK_EXPOSURE"
     assert correction["evidence_anchor"]["start_second"] == 120
@@ -536,7 +536,7 @@ def test_correction_prefers_observable_recurrence_rate_before_raw_game_count():
     )["one_priority_correction"]
 
     assert correction["code"] == "MINERAL_FLOAT_EXPOSURE"
-    assert correction["selection_basis"] == "highest_conservative_recurrence_lower_bound_then_current_anchor"
+    assert correction["selection_basis"] == "conservative_recurrence_then_practice_fit_then_current_anchor"
     assert correction["selection_rationale"] == {
         "authority": "derived_from_observable_compatible_cohort",
         "recurring_games": 2,
@@ -549,7 +549,7 @@ def test_correction_prefers_observable_recurrence_rate_before_raw_game_count():
     }
 
 
-def test_correction_uses_earliest_current_anchor_when_recurrence_evidence_ties():
+def test_correction_prefers_a_direct_practice_cue_when_recurrence_evidence_ties():
     target = _learning_analysis("f" * 64)
     hard = target["analysis_by_player"]["1"]["hard_data"]
     mineral = next(
@@ -569,9 +569,10 @@ def test_correction_uses_earliest_current_anchor_when_recurrence_evidence_ties()
         "one_priority_correction"
     ]
 
-    assert correction["code"] == "MINERAL_FLOAT_EXPOSURE"
+    assert correction["code"] == "SUPPLY_BLOCK_EXPOSURE"
+    assert correction["practice_fit"] == "direct_cue"
     assert correction["selection_rationale"]["recurrence_rate"] == 1.0
-    assert correction["selection_rationale"]["current_anchor_second"] == 80
+    assert correction["selection_rationale"]["current_anchor_second"] == 120
 
 
 def test_larger_cohort_can_outrank_perfect_two_game_rate_on_conservative_strength():

@@ -113,6 +113,14 @@ carry target-environment or real-replay visual proof.
 
 ## Current Local Proof Record
 
+On 2026-12-09 the correction ranking used a direct practice cue to break a
+tie in recurrence evidence. In the isolated local Chromium replay flow, the
+consented real replay rendered one supply-headroom recommendation with its
+derived 0:40–0:50 evidence window. The timeline disclosure opened and received
+focus. Recurrence was withheld without an eligible cohort, and the comparison
+remained an illustrative reconstruction. This did not exercise actual SC2
+frame capture or packaged Windows acceptance.
+
 - Date: 2026-08-28
 - Scope: active local checkout only
 - Command: `.venv/bin/python -m pytest -q --disable-warnings`
