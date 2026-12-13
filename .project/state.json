@@ -441,6 +441,9 @@
       "lifecycle_state": "TESTED",
       "confidence": "HIGH",
       "evidence": [
+        {"kind": "source", "path": "scripts/manual_replay_backup.py", "symbol": "def rehearse_restore("},
+        {"kind": "test", "path": "tests/test_manual_replay_backup.py", "symbol": "test_restored_snapshot_loads_a_content_addressed_case", "outcome": "passed", "verified_at": "2026-12-07"},
+        {"kind": "test", "path": "tests/test_manual_replay_backup.py", "symbol": "test_delete_case_requires_matching_backup_and_preserves_reimport", "outcome": "passed", "verified_at": "2026-12-07"},
         {"kind": "source", "path": "static/master-intel/app.js", "symbol": "const SUMMARY_RESOURCES"},
         {"kind": "source", "path": "master_intel.py", "symbol": "def support_report("},
         {"kind": "source", "path": "master_intel.py", "symbol": "def open_storage("},

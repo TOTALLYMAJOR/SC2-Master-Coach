@@ -86,6 +86,7 @@ Deploy experimental practice operation
 ## Current Reality
 
 - Practice records the player's latest explicit keep or replace decision with the active target in local browser storage. Its completed-session count uses distinct saved completion receipts for that target. Later replay observations and the player's decision are displayed separately. The local decision contract passed; target-machine use and player outcomes remain `UNVERIFIED`.
+- The offline maintenance script backs up two operator-supplied folders, rehearses restoration into a separate new directory, and removes a selected library case only after checking its matching backup. Local tests cover a content-addressed case round trip, corrupt-backup rejection, interrupted removal, and re-import. Applying a snapshot to active storage remains open. See the [implementation packet](docs/project/REPLAY_PRACTICE_IMPLEMENTATION.md).
 
 - `app.py` serves Master Intel at `/`; the Windows desktop shell also launches `/`, and Guided Execution remains compatible at `/hud`.
 - Master Intel consumes associated-replay launch context before onboarding and withholds personal replay coaching until the user explicitly selects their replay player.
