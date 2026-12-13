@@ -188,6 +188,7 @@
   function validDrillAuthority(row){
     if(!row||typeof row!=="object"||Array.isArray(row))return false;
     const text=value=>typeof value==="string"?value.trim():"",type=text(row.type)||"execution_drill",focusCode=text(row.focusCode),sourceCaseId=text(row.sourceCaseId);
+    if(text(row.sourceMatchup).startsWith("3v3"))return false;
     const replayDerived=REPLAY_FOCUS_CODES.has(focusCode)||(type==="execution_drill"&&Boolean(sourceCaseId));
     return !replayDerived||(type==="execution_drill"&&text(row.evidenceStatus)==="provisional"&&text(row.sourceEvidenceClass)==="observed_replay"&&text(row.evidenceAnchorStatus)==="calculated"&&Boolean(text(row.playerPid)));
   }

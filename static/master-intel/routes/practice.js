@@ -1,3 +1,5 @@
+import { correctionDrill } from "./replay.js";
+
 let statusMessage = "";
 
 const CORRECTION_DRILLS = {
@@ -60,6 +62,9 @@ function prescriptions(state, route, replayDetail, selectedPlayerPid) {
         scenario: replayName,
         evidenceStatus: "withheld",
       });
+    } else if (selectedPlayerPid && replayDetail?.learning?.team_matchup) {
+      const teamDrill = correctionDrill(replayDetail.analysis, latest.case_id, selectedPlayerPid, replayDetail.learning, replayDetail.manifest);
+      if (teamDrill) rows.push(teamDrill);
     } else if (selectedPlayerPid && drill && correction.status === "provisional" && correction.evidence_anchor?.status === "calculated") {
       rows.push({
         ...drill,
@@ -212,7 +217,8 @@ export async function render({ root, route, app }) {
   const activeDrill = app.getActiveDrill();
   const activeExecution = app.getActiveExecution();
   const availableRows = rows.filter((row) => row.id !== activeDrill?.id);
-  const canExecuteActive = activeDrill && activeDrill.type !== "review_task";
+  const teamPractice = activeDrill?.sourceMatchup?.startsWith("3v3");
+  const canExecuteActive = activeDrill && !teamPractice && activeDrill.type !== "review_task";
   const history = app.getPracticeHistory(activeDrill);
   const decision = app.getPracticeDecision();
   const focusSummary = activeDrill?.focusCode ? history.report?.focusSummary : null;
@@ -234,7 +240,10 @@ export async function render({ root, route, app }) {
     "needs-report": { title: "Add the missing player explanation", instruction: "The replay signal is observed, but the full criterion still needs your report about intent or cause." },
     "not-observed": { title: "The trigger was not observed", instruction: "Run another comparable attempt; this replay could not evaluate the response to the target condition." },
   })[latestReplayFollowup.status] : null;
-  const nextFocusAction = replayFollowupAction || focusSummary?.recommendation || {
+  const nextFocusAction = replayFollowupAction || (teamPractice ? {
+    title: "Try the target in your next 3v3",
+    instruction: "Import the later replay and select your player to check whether the same pattern appeared.",
+  } : focusSummary?.recommendation) || {
     title: activeDrill?.focusCode ? "Create the first comparable report" : "Report the first plan checkpoint",
     instruction: activeDrill?.focusCode ? "Run Guided Execution and answer the practice-focus prompt at one scheduled checkpoint." : "Run Guided Execution and report one scheduled checkpoint as on track, behind, or plan changed.",
   };
@@ -258,7 +267,7 @@ export async function render({ root, route, app }) {
   root.innerHTML = `
     <section class="route-head compact active-practice-head">
       <div><h1 aria-label="Practice command center">Practice</h1></div>
-      <button class="button secondary" id="practiceImportReplay">${activeDrill ? "Import next replay" : "Import replay"}</button>
+      ${teamPractice ? "" : `<button class="button secondary" id="practiceImportReplay">${activeDrill ? "Import next replay" : "Import replay"}</button>`}
     </section>
 
     ${app.resourceIssueMarkup(["recent", "players"])}
@@ -274,21 +283,21 @@ export async function render({ root, route, app }) {
       ${activeDrill ? `
         <details class="practice-details active-drill-details"><summary>Why this drill and how to measure it</summary><div class="list-stack"><div class="evidence-row"><div><strong>Measure</strong><small>${app.safe(activeDrill.measure)}</small></div></div><div class="evidence-row"><div><strong>Why this drill</strong><small>${app.safe(activeDrill.why)}</small></div></div><div class="evidence-row"><div><strong>Evidence source</strong><small>${app.safe(activeDrill.source)}</small></div></div><div class="evidence-row"><div><strong>Suggested scenario</strong><small>${app.safe(activeDrill.scenario)}</small></div></div></div></details>
         <div class="button-row" style="margin-top:16px">
-          ${canExecuteActive ? `<a class="button primary" href="/hud" aria-label="Start guided execution for ${app.safe(activeDrill.title)}">Start guided execution</a>` : `<a class="button primary" href="#/replay/${encodeURIComponent(activeDrill.sourceCaseId || "")}">Complete replay task</a>`}
+          ${teamPractice ? '<button class="button primary" id="practiceTeamReplay">Import next 3v3 replay</button>' : canExecuteActive ? `<a class="button primary" href="/hud" aria-label="Start guided execution for ${app.safe(activeDrill.title)}">Start guided execution</a>` : `<a class="button primary" href="#/replay/${encodeURIComponent(activeDrill.sourceCaseId || "")}">Complete replay task</a>`}
         </div>
         <details class="practice-details"><summary>Manage active drill</summary><div class="button-row">
           <button class="button secondary" id="keepActiveDrill">Keep this target</button>
           <button class="button secondary" id="chooseReplacement">Choose a replacement</button>
           <button class="button danger" id="clearActiveDrill">Clear active drill</button>
         </div></details>
-        <p class="notice warn" style="margin-top:16px"><strong>Execution boundary:</strong> Guided Execution carries this target and uses its type to frame the session. Strategic OS and player-reported battlefield evidence still control live decisions; coaching effectiveness remains unverified.</p>
+        <p class="notice warn" style="margin-top:16px">${teamPractice ? "<strong>3v3 replay practice</strong> Try this in your next match, then import that replay and select your player. Live Guided Execution supports 1v1 and 2v2 only." : "<strong>Execution boundary:</strong> Guided Execution carries this target and uses its type to frame the session. Strategic OS and player-reported battlefield evidence still control live decisions; coaching effectiveness remains unverified."}</p>
         <section class="practice-continuity" aria-labelledby="practiceContinuityTitle">
           <header><div><span class="eyebrow">Improvement continuity</span><h3 id="practiceContinuityTitle">What happened, and what happens next</h3></div></header>
           <p role="status">${decision ? `${decision.action === "kept" ? "You chose to keep this target" : `You replaced ${app.safe(decision.previousTitle)} with this target`} · ${app.safe(app.formatDate(decision.recordedAt))}` : "No keep or replace decision recorded yet."}</p>
           ${!history.available ? `<div class="notice danger" role="status"><strong>Local practice history is unavailable.</strong><p>${!history.progressionAvailable ? "Checkpoint progression could not be read. " : ""}${!history.receiptsAvailable ? "Session receipts could not be read. " : ""}${!history.replayFollowupsAvailable ? "Replay follow-up receipts could not be read." : ""} The active drill remains unchanged.</p></div>` : `
             <div class="continuity-grid">
-              <article><span>${activeDrill.focusCode ? "Latest focus report" : "Latest checkpoint report"}</span><strong>${activeDrill.focusCode ? app.safe(focusReportLabel(focusSummary?.latest?.value)) : app.safe(latestCheckpoint?.status ? String(latestCheckpoint.status).replaceAll("_", " ") : "No report yet")}</strong><small>${activeDrill.focusCode ? (focusSummary?.reported ? `${focusSummary.met} met · ${focusSummary.missed} missed · ${focusSummary.uncertain} uncertain for this target` : "Answer one scheduled focus prompt to establish a baseline") : (receiptReports.length ? `${receiptReports.length} checkpoint report${receiptReports.length === 1 ? "" : "s"} in the latest receipt` : "Report one scheduled checkpoint to establish a baseline")}</small></article>
-              <article><span>Completed local sessions</span><strong>${history.receipts.length}</strong><small>${latestReceipt ? `Latest saved receipt: ${app.safe(app.formatDate(latestReceipt.endedAt))} · Up to 40 sessions retained` : "No completed Guided Execution receipt yet"}</small></article>
+              ${teamPractice ? "" : `<article><span>${activeDrill.focusCode ? "Latest focus report" : "Latest checkpoint report"}</span><strong>${activeDrill.focusCode ? app.safe(focusReportLabel(focusSummary?.latest?.value)) : app.safe(latestCheckpoint?.status ? String(latestCheckpoint.status).replaceAll("_", " ") : "No report yet")}</strong><small>${activeDrill.focusCode ? (focusSummary?.reported ? `${focusSummary.met} met · ${focusSummary.missed} missed · ${focusSummary.uncertain} uncertain for this target` : "Answer one scheduled focus prompt to establish a baseline") : (receiptReports.length ? `${receiptReports.length} checkpoint report${receiptReports.length === 1 ? "" : "s"} in the latest receipt` : "Report one scheduled checkpoint to establish a baseline")}</small></article>
+              <article><span>Completed local sessions</span><strong>${history.receipts.length}</strong><small>${latestReceipt ? `Latest saved receipt: ${app.safe(app.formatDate(latestReceipt.endedAt))} · Up to 40 sessions retained` : "No completed Guided Execution receipt yet"}</small></article>`}
               <article><span>Comparable replay follow-ups</span><strong>${history.replayFollowups.length}</strong><small>${latestReplayFollowup ? `${app.safe(latestReplayFollowup.title)} · ${app.safe(app.formatDate(latestReplayFollowup.recordedAt))}` : "No later comparable replay receipt yet"}</small></article>
               <article class="continuity-next"><span>Next best action</span><strong>${app.safe(nextFocusAction.title)}</strong><small>${app.safe(nextFocusAction.instruction)}</small></article>
             </div>
@@ -297,9 +306,9 @@ export async function render({ root, route, app }) {
           `}
           <div class="button-row continuity-actions">
             ${activeDrill.sourceCaseId ? `<a class="button secondary" href="#/replay/${encodeURIComponent(activeDrill.sourceCaseId)}">Review source replay</a>` : ""}
-            <button class="button secondary" id="practiceNextReplay">Import next replay</button>
+            ${teamPractice ? "" : `<button class="button secondary" id="practiceNextReplay">Import next replay</button>`}
           </div>
-          <p class="evidence-note">Checkpoint and focus totals are local player reports. Replay follow-up receipts are derived observations from demonstrably later comparable replays; neither proves causality or durable improvement.${progressionHorizon ? ` Analysis horizon: up to ${app.safe(progressionHorizon.dimensionObservationLimit)} recent checkpoint observations inform dimension summaries, while local history retains up to ${app.safe(progressionHorizon.storedEventLimit)} events.` : ""}</p>
+          <p class="evidence-note">${teamPractice ? "Replay follow-up receipts describe later comparable replays. They cannot establish a cause or prove lasting improvement." : "Checkpoint and focus totals are local player reports. Replay follow-up receipts are derived observations from demonstrably later comparable replays; neither proves causality or durable improvement."}${!teamPractice && progressionHorizon ? ` Analysis horizon: up to ${app.safe(progressionHorizon.dimensionObservationLimit)} recent checkpoint observations inform dimension summaries, while local history retains up to ${app.safe(progressionHorizon.storedEventLimit)} events.` : ""}</p>
         </section>
       ` : `
         <p>Choose a drill to begin a practice session.</p><button class="button primary" id="chooseFirstDrill">Choose a drill</button>
@@ -316,6 +325,7 @@ export async function render({ root, route, app }) {
   root.querySelector("#practiceCaseRetry")?.addEventListener("click", () => render({ root, route, app }));
   root.querySelector("#practiceImportReplay")?.addEventListener("click", app.chooseReplay);
   root.querySelector("#practiceNextReplay")?.addEventListener("click", app.chooseReplay);
+  root.querySelector("#practiceTeamReplay")?.addEventListener("click", app.chooseReplay);
 
   const focusChoices = () => {
     const disclosure = root.querySelector("#practiceReplacements");

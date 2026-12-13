@@ -22,7 +22,7 @@ from case_workspace import (
     persist_case_records,
     workspace_root,
 )
-from replay_intelligence import build_case_learning_index, build_case_learning_summary
+from replay_intelligence import build_case_learning_index, build_case_learning_summary, team_matchup
 
 
 master_intel_api = Blueprint("master_intel", __name__, url_prefix="/api/intel")
@@ -310,6 +310,26 @@ def flatten_players() -> list[dict[str, Any]]:
     return players
 
 
+def _present_team_case(manifest: dict, analysis: dict) -> None:
+    """Correct legacy duel labels in validated response copies only."""
+    matchup = team_matchup(analysis)
+    if not matchup:
+        return
+    label = f"{manifest.get('map') or 'Replay'} {matchup}"
+    manifest.update(matchup=matchup, display_name=label)
+    if analysis.get("case"):
+        analysis["case"].update(matchup=matchup, display_name=label)
+    for player in analysis.get("analysis_by_player", {}).values():
+        player["matchup"] = matchup
+        envelope = (player.get("hard_data") or {}).get("fact_envelope") or {}
+        for key in ("player", "compatibility_fingerprint"):
+            if isinstance(envelope.get(key), dict):
+                envelope[key]["matchup"] = matchup
+        # Cached narratives and scores may have treated an ally as the opponent.
+        for key in ("strategy_narrative", "doctrine", "violations", "score"):
+            player.pop(key, None)
+
+
 def list_recent_cases(limit: int = 20) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     root = workspace_root()
@@ -318,6 +338,7 @@ def list_recent_cases(limit: int = 20) -> list[dict[str, Any]]:
             continue
         try:
             value, analyzed, _learning = load_case_records(path.name)
+            _present_team_case(value, analyzed)
         except (OSError, ValueError, CaseIntegrityError):
             # Preserve recovery discoverability without trusting any failed metadata.
             # The directory name is already a bounded local case identifier; no
@@ -594,6 +615,7 @@ def case_detail(case_id: str):
         }), 409
     except (FileNotFoundError, ValueError, OSError, json.JSONDecodeError):
         return jsonify({"ok": False, "error": "Replay analysis was not found."}), 404
+    _present_team_case(manifest, analysis)
     stored_selection = _case_player_selection(case_id)
     selected_player_pid = str((stored_selection or {}).get("selected_player_pid") or "")
     analyses = analysis.get("analysis_by_player") or {}
@@ -603,7 +625,7 @@ def case_detail(case_id: str):
     if selected_player_pid:
         learning = build_case_learning_summary(
             analysis,
-            load_learning_indexes(
+            [] if team_matchup(analysis) else load_learning_indexes(
                 exclude_case_id=case_id,
                 before_played_at=(analysis.get("replay") or {}).get("date"),
             ),

@@ -267,7 +267,8 @@ export function correctionDrill(analysis, caseId, playerPid, learning, manifest)
   const evidenceClass = analysis?.source?.evidence_class || learning?.source_evidence_class || "unknown";
   if (!presentation || correction.status !== "provisional" || evidenceClass !== "observed_replay" || correction.evidence_anchor?.status !== "calculated") return null;
   const player = (analysis.players || []).find((row) => String(row.pid) === String(playerPid));
-  const opponent = (analysis.players || []).find((row) => String(row.pid) !== String(playerPid));
+  const team = learning?.team_matchup;
+  const opponent = !team && (analysis.players || []).find((row) => String(row.pid) !== String(playerPid));
   const playerAnalysis = selectedAnalysis(analysis, playerPid);
   const fingerprint = playerAnalysis.hard_data?.fact_envelope?.compatibility_fingerprint || {};
   const replayName = analysis.replay?.map || analysis.replay?.display_name || `Local replay ${caseId}`;
@@ -279,15 +280,15 @@ export function correctionDrill(analysis, caseId, playerPid, learning, manifest)
     source: `${player?.name || `Player ${playerPid}`} in ${replayName} · ${correction.selection_basis || "local replay signal"}`,
     sourceLabel: `${player?.name || `Player ${playerPid}`} · ${replayName}`,
     measure: correction.measure || presentation.measure,
-    scenario: "Next comparable 1v1 practice game",
+    scenario: team ? "Next 3v3 game · review your own opening" : "Next comparable 1v1 practice game",
     evidenceStatus: "provisional",
     sourceEvidenceClass: "observed_replay",
     evidenceAnchorStatus: "calculated",
     sourceCaseId: String(caseId),
     playerPid: String(playerPid),
     sourceRace: fingerprint.race || player?.play_race || player?.race || "Unknown",
-    opponentRace: opponent?.play_race || opponent?.race || "Unknown",
-    sourceMatchup: fingerprint.matchup || playerAnalysis.matchup || "Unknown",
+    opponentRace: team ? null : opponent?.play_race || opponent?.race || "Unknown",
+    sourceMatchup: team || fingerprint.matchup || playerAnalysis.matchup || "Unknown",
     sourcePatch: replayPatch(analysis, manifest, fingerprint) || "Unknown",
     sourceMap: fingerprint.map || analysis.replay?.map || "Unknown",
     sourceDigest: analysis.source?.digest_sha256 || playerAnalysis.hard_data?.fact_envelope?.source?.digest_sha256 || manifest?.digest_sha256 || null,
@@ -373,7 +374,7 @@ function replayAutopsyModel(analysis, learning) {
     endSecond: hasWindow ? anchor.end_second : null,
     windowLabel,
     title: correction.title || "No supported practice target",
-    action: correction.action || "Inspect the replay evidence when available.",
+    action: correction.action || correction.reason || learning?.reason || "Inspect the replay evidence when available.",
     signal: correction.measurement?.replay_observed_component || "",
     unknown: correction.measurement?.player_report_component || "Player intent requires a player report.",
     recurrence: hasRecurrence
@@ -432,10 +433,11 @@ function replayStatsMarkup(samples, second) {
 
 function replayAutopsyMarkup(analysis, learning, drill, app, statSamples) {
   const model = replayAutopsyModel(analysis, learning);
+  const team = Boolean(learning?.team_matchup);
   const hasWindow = model.startSecond !== null;
   const startPercent = hasWindow ? model.startSecond / 3 : 0;
   const widthPercent = hasWindow ? (model.endSecond - model.startSecond) / 3 : 0;
-  return `<section class="replay-autopsy" aria-labelledby="autopsyTitle" data-capture-second="${model.startSecond ?? ""}">
+  return `<section class="replay-autopsy" aria-labelledby="autopsyTitle" data-capture-second="${team ? "" : model.startSecond ?? ""}">
     <h2 class="sr-only" id="autopsyTitle" tabindex="-1">Replay comparison and practice target</h2>
     <div class="autopsy-layout">
       <figure class="autopsy-comparison">
@@ -451,11 +453,11 @@ function replayAutopsyMarkup(analysis, learning, drill, app, statSamples) {
         <div class="autopsy-caption-top">
           <strong class="autopsy-time">${app.safe(model.windowLabel)}</strong>
           <span id="autopsyCompareHint">Drag to compare. Arrow keys also work.</span>
-          <div class="autopsy-readiness" id="autopsyReadiness" role="status"><strong>Reconstruction ready now</strong><span>${model.observed && hasWindow ? "Checking local SC2 frame renderer…" : "Actual frame capture requires an observed replay with a supported timestamp."}</span></div>
+          <div class="autopsy-readiness" id="autopsyReadiness" role="status"><strong>Reconstruction ready now</strong><span>${team ? "3v3 uses your replay stats with illustrative images." : model.observed && hasWindow ? "Checking local SC2 frame renderer…" : "Actual frame capture requires an observed replay with a supported timestamp."}</span></div>
         </div>
         ${statSamples ? '<button class="button secondary autopsy-stats-toggle" id="autopsyStatsToggle" aria-expanded="false" aria-controls="autopsyStatsPanel">Show replay stats</button>' : ""}
         ${statSamples ? replayStatsMarkup(statSamples, model.startSecond) : ""}
-        <details class="autopsy-frame-source"><summary>Frame source</summary><p class="autopsy-reconstruction">Illustrative reconstruction until the local SC2 renderer returns actual replay frames</p></details>
+        <details class="autopsy-frame-source"><summary>Frame source</summary><p class="autopsy-reconstruction">${team ? "These illustrations do not show the players’ actual positions or vision." : "Illustrative reconstruction until the local SC2 renderer returns actual replay frames"}</p></details>
       </figcaption>
       </figure>
       <aside class="autopsy-verdict">
@@ -678,6 +680,10 @@ export async function render({ root, route, app }) {
     if (!economyReview.open) return;
     economyReview.removeEventListener("toggle", loadTiming);
     const envelope = economy.fact_envelope;
+    if (manifest.matchup?.startsWith("3v3")) {
+      economyReview.querySelector("#replayBuildOrders").textContent = "The build library covers 1v1 openings. Team timings are not scored against them.";
+      return;
+    }
     mountBuildOrders(economyReview.querySelector("#replayBuildOrders"), app, {
       evidence: {
         evidenceClass,

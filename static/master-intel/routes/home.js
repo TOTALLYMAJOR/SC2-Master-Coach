@@ -1,16 +1,28 @@
-function priorityRows(state, activeDrill, app) {
+function priorityRows(state, activeDrill, app, teamPractice) {
   const rows = [];
   if (activeDrill) rows.push(["Continue active drill", `${activeDrill.title} · Measure: ${activeDrill.measure}`]);
   if (app.resourceUnavailable("recent")) rows.push(["Replay library unavailable", "Retry local data before drawing a replay-based conclusion."]);
   else if (!state.recent.length) rows.push(["Import one replay", "Establish your first evidence-backed baseline."]);
   else rows.push(["Review the latest replay", "Find one correction-specific signal before adding more advice."]);
-  if (activeDrill) rows.push(["Take the target into Guided Execution", "Live battlefield reports can change the plan; the practice target never overrides tactical evidence."]);
+  if (teamPractice) rows.push(["Play your next 3v3", "Try the target, then import the replay and select your player to check the result."]);
+  else if (activeDrill) rows.push(["Take the target into Guided Execution", "Live battlefield reports can change the plan; the practice target never overrides tactical evidence."]);
   else rows.push(["Choose one measurable target", "Start with one behavior, one threshold, and one follow-up rule."]);
   rows.push(["Review the next comparable replay", "The app will not claim improvement automatically; compare the same signal and keep causes explicit."]);
   return rows.slice(0, 3);
 }
 
 function gameLabel(game) {
+  if (game.matchup?.startsWith("3v3")) {
+    const teams = new Map();
+    for (const player of game.players || []) {
+      if (!teams.has(player.team)) teams.set(player.team, []);
+      teams.get(player.team).push(player.name || player.display_name || "Unknown");
+    }
+    if (teams.size === 2 && [...teams.values()].every((team) => team.length === 3)) {
+      return `3v3 · ${[...teams.values()].map((team) => team.join(" + ")).join(" vs ")}`;
+    }
+    return game.display_name || game.matchup;
+  }
   const players = (game.players || []).map((player) => player.name || player.display_name).filter(Boolean);
   return players.length ? players.join(" vs ") : game.display_name || game.source_filename || "Analyzed replay";
 }
@@ -29,7 +41,8 @@ export async function render({ root, app }) {
   const { status, recent, players, packs } = app.state;
   const activeDrill = app.getActiveDrill();
   const activeExecution = app.getActiveExecution();
-  const priorities = priorityRows(app.state, activeDrill, app);
+  const teamPractice = activeDrill?.sourceMatchup?.startsWith("3v3");
+  const priorities = priorityRows(app.state, activeDrill, app, teamPractice);
   const recentRows = recent.slice(0, 6);
   const latestGame = recentRows[0] || null;
   const latestIsSynthetic = isSyntheticGame(latestGame);
@@ -46,7 +59,7 @@ export async function render({ root, app }) {
         <h1>${activeExecution ? "Resume your interrupted coaching session." : activeDrill ? "Continue your active improvement drill." : "Turn local replays into evidence you can inspect."}</h1>
         <p>${activeExecution ? `Your <strong>${app.safe(activeExecution.plan?.title || activeExecution.teamPlan?.title || "practice operation")}</strong> session is saved at ${app.formatDuration(activeExecution.timerSeconds)}. It resumes paused and approximate until you resync.` : activeDrill ? `Your local focus is <strong>${app.safe(activeDrill.title)}</strong>. Measure: ${app.safe(activeDrill.measure)}. ${activeDrill.sourceEvidenceClass === "observed_replay" ? "It comes from one observed replay and remains a provisional practice hypothesis." : "It is a player-chosen baseline, not a replay-derived diagnosis."}` : "Review one replay locally, choose one bounded practice target, and carry it into your next match. The app keeps observed facts, player reports, and hypotheses distinct."}</p>
         <div class="button-row" style="margin-top:22px">
-          ${activeExecution ? '<a class="button primary" href="/hud">Resume paused session</a><a class="button secondary" href="#/practice">Open practice</a>' : activeDrill ? '<a class="button primary" href="#/practice">Continue improvement</a><a class="button secondary" href="/hud">Start guided execution</a>' : '<button class="button primary" id="homeImportReplay">Import replay</button>'}
+          ${activeExecution ? '<a class="button primary" href="/hud">Resume paused session</a><a class="button secondary" href="#/practice">Open practice</a>' : teamPractice ? '<a class="button primary" href="#/practice">Review 3v3 target</a>' : activeDrill ? '<a class="button primary" href="#/practice">Continue improvement</a><a class="button secondary" href="/hud">Start guided execution</a>' : '<button class="button primary" id="homeImportReplay">Import replay</button>'}
           <button class="button secondary" id="homeInstallDemo">Explore bundled demo</button>
         </div>
       </div>
@@ -62,7 +75,7 @@ export async function render({ root, app }) {
     ${app.resourceIssueMarkup(["status", "recent", "packs", "players"])}
 
     <section class="action-grid" aria-label="Primary actions">
-      ${activeDrill ? `<a class="action-panel" href="/hud"><span class="action-number" aria-hidden="true">01</span><span><strong>Run the active target</strong><span>Carry ${app.safe(activeDrill.title)} into Guided Execution.</span></span></a>` : '<button class="action-panel" id="actionReplay"><span class="action-number" aria-hidden="true">01</span><span><strong>Review one replay</strong><span>Import a .SC2Replay locally and select which player is you.</span></span></button>'}
+      ${teamPractice ? `<a class="action-panel" href="#/practice"><span class="action-number" aria-hidden="true">01</span><span><strong>Practice in your next 3v3</strong><span>${app.safe(activeDrill.target)}</span></span></a>` : activeDrill ? `<a class="action-panel" href="/hud"><span class="action-number" aria-hidden="true">01</span><span><strong>Run the active target</strong><span>Carry ${app.safe(activeDrill.title)} into Guided Execution.</span></span></a>` : '<button class="action-panel" id="actionReplay"><span class="action-number" aria-hidden="true">01</span><span><strong>Review one replay</strong><span>Import a .SC2Replay locally and select which player is you.</span></span></button>'}
       ${activeDrill ? '<button class="action-panel" id="actionReplay"><span class="action-number" aria-hidden="true">02</span><span><strong>Import the next replay</strong><span>Create a chronology-bounded follow-up receipt when the replay is comparable.</span></span></button>' : recentKnown && recentRows.length ? `<a class="action-panel" href="#/replay/${encodeURIComponent(latestGame.case_id)}"><span class="action-number" aria-hidden="true">02</span><span><strong>${latestIsSynthetic ? "Explore the tutorial boundary" : "Choose one practice target"}</strong><span>${latestIsSynthetic ? "The latest case is a synthetic walkthrough. Import a real replay before using personal coaching." : "Open the latest report and use one correction whose evidence and limits you can inspect."}</span></span></a>` : '<a class="action-panel" href="#/practice"><span class="action-number" aria-hidden="true">02</span><span><strong>Choose one practice target</strong><span>Use a bounded baseline until replay evidence is available.</span></span></a>'}
       ${activeDrill?.sourceCaseId ? `<a class="action-panel" href="#/replay/${encodeURIComponent(activeDrill.sourceCaseId)}"><span class="action-number" aria-hidden="true">03</span><span><strong>Review the source evidence</strong><span>Return to the replay moment and the limits behind this target.</span></span></a>` : '<a class="action-panel" href="/hud"><span class="action-number" aria-hidden="true">03</span><span><strong>Run Guided Execution</strong><span>Carry the target into a match while live player reports retain tactical authority.</span></span></a>'}
     </section>

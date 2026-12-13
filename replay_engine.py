@@ -6,7 +6,7 @@ from typing import Any, Iterable
 import math
 import statistics
 
-from replay_intelligence import SUPPLY_PROVIDERS, build_player_hard_data
+from replay_intelligence import SUPPLY_PROVIDERS, build_player_hard_data, team_matchup
 
 
 BASE_TYPES = {
@@ -221,6 +221,8 @@ def base_count_at(base_events: list[tuple[int, int]], second: int) -> int | None
 
 def build_matchup(players: list[dict], pid: int) -> str:
     me = next((p for p in players if p["pid"] == pid), None)
+    if len(players) != 2:
+        return "Unknown"
     other = next((p for p in players if p["pid"] != pid), None)
     if not me or not other:
         return "Unknown"
@@ -559,12 +561,13 @@ def analyze_replay(path: str | Path) -> dict:
 
     engagements = group_engagements(deaths, stats_by_pid, player_ids)
 
+    lineup = team_matchup({"replay": replay_meta, "players": players})
     analyses = {}
     for p in players:
         pid = p["pid"]
-        opponent = next((x for x in players if x["pid"] != pid), None)
+        opponent = next((x for x in players if x["pid"] != pid), None) if len(players) == 2 else None
         opp_pid = opponent["pid"] if opponent else None
-        matchup = build_matchup(players, pid)
+        matchup = lineup or build_matchup(players, pid)
         inflections = economy_inflections(stats_by_pid.get(pid, []))
         decisions = build_decision_windows(pid, build_events, upgrades, engagements, inflections)
         violations = doctrine_violations(

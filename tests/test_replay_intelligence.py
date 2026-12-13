@@ -1,5 +1,7 @@
 from types import SimpleNamespace
 
+import pytest
+
 from replay_engine import demo_analysis, stats_snapshot
 from replay_intelligence import (
     _correction_evidence_anchor,
@@ -408,7 +410,7 @@ def test_learning_summary_uses_the_explicit_replay_player_when_selected():
     assert summary["recurring_first_five_signature"]["status"] == "withheld"
 
 
-def test_learning_is_withheld_for_non_one_v_one_replays():
+def test_learning_is_withheld_for_two_v_two_replays():
     target = _learning_analysis("9" * 64)
     target["replay"]["type"] = "2v2"
     target["players"].extend([
@@ -418,6 +420,93 @@ def test_learning_is_withheld_for_non_one_v_one_replays():
     summary = build_case_learning_summary(target, [], target_player_pid="1")
     assert summary["status"] == "withheld"
     assert summary["one_v_one_eligibility"]["eligible"] is False
+
+
+def _team_analysis(*, evidence_class="observed_replay", last_second=300):
+    # Synthetic parser fixture. Player 2 alone has a 3:40–4:50 worker plateau.
+    replay = {"map": "Fixture LE", "release": "5.0.16", "duration_seconds": 360, "type": "3v3"}
+    players = [
+        {"pid": pid, "team": 1 if pid <= 3 else 2, "race": race}
+        for pid, race in enumerate(("Terran", "Protoss", "Zerg", "Terran", "Zerg", "Zerg"), 1)
+    ]
+    source = {"parser": "fixture", "evidence_class": evidence_class, "digest_sha256": "a" * 64}
+    by_player = {}
+    for player in players:
+        samples = []
+        for second in range(0, last_second + 1, 10):
+            plateau = player["pid"] == 2 and 220 <= second <= 290
+            samples.append(_sample(second, 34 if plateau else 12 + second // 10, 250))
+        hard = build_player_hard_data(
+            replay=replay, player=player, matchup="TvP", resource_samples=samples,
+            build_events=[], source=source,
+        )
+        by_player[str(player["pid"])] = {"hard_data": hard, "matchup": "TvP"}
+    return {"replay": replay, "players": players, "source": source, "analysis_by_player": by_player}
+
+
+def test_3v3_coaches_only_the_selected_player_without_duel_or_cohort_inferences():
+    target = _team_analysis()
+    # Interleave the rosters. The first two slots no longer imply a matchup.
+    target["players"] = [target["players"][i] for i in (3, 0, 4, 1, 5, 2)]
+    prior = _learning_analysis("b" * 64)
+    summary = build_case_learning_summary(target, [prior], target_player_pid="2")
+    assert summary["status"] == "calculated"
+    assert summary["team_matchup"] == "3v3 · TPZ vs TZZ"
+    assert summary["personal_macro_fingerprint"]["compatibility_fingerprint"]["matchup"] == summary["team_matchup"]
+    assert summary["selected_player_pid"] == "2"
+    correction = summary["one_priority_correction"]
+    assert correction["status"] == "provisional"
+    assert correction["code"] == "WORKER_CONTINUITY_STALL"
+    assert correction["measurement"]["outcome_authority"] == "UNVERIFIED"
+    anchor = correction["evidence_anchor"]
+    assert (anchor["start_second"], anchor["end_second"], anchor["duration_seconds"]) == (220, 290, 70)
+    assert summary["opponent_behavior_fingerprint"]["status"] == "withheld"
+    assert summary["recurring_first_five_signature"]["status"] == "withheld"
+    assert build_case_learning_index(target, "2")["status"] == "withheld"
+    for pid in ("1", "4"):
+        other = build_case_learning_summary(target, [], target_player_pid=pid)
+        assert other["one_priority_correction"]["status"] == "withheld"
+
+
+@pytest.mark.parametrize("pid", [None, "7"])
+def test_3v3_requires_explicit_roster_selection(pid):
+    assert build_case_learning_summary(_team_analysis(), [], pid)["status"] == "withheld"
+
+
+@pytest.mark.parametrize("change", [
+    {"team": None}, {"team": 1}, {"team": 3}, {"team": True},
+    {"pid": 2}, {"pid": None}, {"pid": False},
+])
+def test_3v3_rejects_ambiguous_or_unbalanced_rosters(change):
+    target = _team_analysis()
+    target["players"][-1].update(change)
+    assert build_case_learning_summary(target, [], "2")["status"] == "withheld"
+
+
+def test_3v3_requires_samples_through_five_minutes_even_with_an_earlier_plateau():
+    target = _team_analysis(last_second=290)
+    assert target["analysis_by_player"]["2"]["hard_data"]["earliest_signal"]["code"] == "WORKER_CONTINUITY_STALL"
+    summary = build_case_learning_summary(target, [], "2")
+    assert summary["status"] == "withheld"
+
+
+@pytest.mark.parametrize("mode", ["", "1v1", "FFA", "2v2"])
+def test_six_players_alone_do_not_establish_3v3(mode):
+    target = _team_analysis()
+    target["replay"]["type"] = mode
+    assert build_case_learning_summary(target, [], "2")["status"] == "withheld"
+
+
+def test_3v3_withholds_wrong_player_or_unbound_evidence():
+    demo = _team_analysis(evidence_class="synthetic_demo")
+    assert build_case_learning_summary(demo, [], "2")["status"] == "withheld"
+    target = _team_analysis()
+    envelope = target["analysis_by_player"]["2"]["hard_data"]["fact_envelope"]
+    envelope["player"]["pid"] = 1
+    assert build_case_learning_summary(target, [], "2")["status"] == "withheld"
+    envelope["player"]["pid"] = 2
+    envelope["source"]["digest_sha256"] = "b" * 64
+    assert build_case_learning_summary(target, [], "2")["status"] == "withheld"
 
 
 def test_five_minute_fingerprint_withholds_snapshot_when_replay_ends_at_four_minutes():

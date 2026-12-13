@@ -9,7 +9,7 @@ import pytest
 
 
 from app import app
-from case_workspace import create_or_update_case
+from case_workspace import create_or_update_case, load_case_records, persist_case_records
 import master_intel
 from master_intel import validate_player_pack
 from replay_intelligence import build_player_hard_data
@@ -362,6 +362,60 @@ def test_replay_case_persists_patch_matchup_and_survives_restart(local_client, t
     restored = local_client.get(f"/api/intel/cases/{case['id']}").get_json()
     assert restored["selected_player_pid"] == "1"
     assert restored["selection_authority"] == "player_report"
+
+
+def test_3v3_case_uses_team_rosters_and_requires_a_saved_player_report(local_client, tmp_path: Path):
+    replay = tmp_path / "teams.SC2Replay"
+    replay.write_bytes(b"synthetic-six-player-case")
+    analysis = _owned_learning_analysis()
+    analysis["replay"]["type"] = "3v3"
+    players = [
+        {"pid": pid, "team": 1 if pid <= 3 else 2, "name": f"Player {pid}", "race": race}
+        for pid, race in enumerate(("Terran", "Protoss", "Zerg", "Terran", "Zerg", "Zerg"), 1)
+    ]
+    analysis["players"] = players
+    analysis["analysis_by_player"] = {
+        str(p["pid"]): {"matchup": "TvP", "strategy_narrative": "Untrusted duel advice"}
+        for p in players
+    }
+    analysis["analysis_by_player"]["2"]["hard_data"] = build_player_hard_data(
+        replay=analysis["replay"], player=players[1], matchup="PvT", source=analysis["source"],
+        resource_samples=[
+            {"second": t, "workers": min(12 + t // 10, 34), "minerals": 125, "gas": 0}
+            for t in range(0, 301, 10)
+        ],
+        build_events=[],
+    )
+    case = create_or_update_case(replay, analysis)
+    matchup = "3v3 · TPZ vs TZZ"
+    assert case["matchup"] == matchup
+    # Recreate a valid pre-fix generation that labeled two teammates as opponents.
+    manifest, stored, index = load_case_records(case["id"])
+    for record in (manifest, stored["case"]):
+        record.update(matchup="TvP", display_name="Cohort LE TvP")
+    persist_case_records(case["id"], manifest, stored, index)
+    recent = local_client.get("/api/intel/recent").get_json()["games"][0]
+    assert recent["matchup"] == matchup
+    assert recent["display_name"] == f"Cohort LE {matchup}"
+    url = f"/api/intel/cases/{case['id']}"
+    unselected = local_client.get(f"{url}?player_pid=2").get_json()
+    assert unselected["learning"]["requires_player_selection"] is True
+    assert unselected["manifest"]["matchup"] == matchup
+    assert unselected["analysis"]["case"]["matchup"] == matchup
+    for player in unselected["analysis"]["analysis_by_player"].values():
+        assert player["matchup"] == matchup
+        assert "strategy_narrative" not in player
+    assert load_case_records(case["id"])[0]["matchup"] == "TvP"
+    assert local_client.post(f"{url}/player-selection", json={"player_pid": "7"}).status_code == 400
+    assert local_client.post(f"{url}/player-selection", json={"player_pid": "2"}).status_code == 200
+    selected = local_client.get(url).get_json()
+    assert selected["selection_authority"] == "player_report"
+    assert selected["learning"]["team_matchup"] == matchup
+    assert selected["learning"]["one_priority_correction"]["code"] == "WORKER_CONTINUITY_STALL"
+    assert local_client.post(f"{url}/player-selection", json={"player_pid": "1"}).status_code == 200
+    switched = local_client.get(url).get_json()
+    assert switched["selected_player_pid"] == "1"
+    assert switched["learning"]["status"] == "withheld"
 
 
 def test_master_intel_shell_is_lazy_responsive_and_accessible():

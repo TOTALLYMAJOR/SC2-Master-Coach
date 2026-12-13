@@ -374,8 +374,8 @@ def compatibility_fingerprint(
 
 
 def one_v_one_eligibility(analysis: dict[str, Any]) -> dict[str, Any]:
-    """Require an explicit two-player, two-team 1v1 structure before personal coaching."""
-    players = [row for row in (analysis.get("players") or []) if row.get("pid") is not None]
+    """Require an explicit two-player, two-team 1v1 structure for duel coaching."""
+    players = [row for row in (analysis.get("players") or []) if isinstance(row, dict) and row.get("pid") is not None]
     replay = analysis.get("replay") or {}
     declared = str(replay.get("type") or replay.get("category") or "").strip().lower().replace(" ", "")
     declared_1v1 = declared in {"1v1", "1vs1", "onevone"}
@@ -395,6 +395,50 @@ def one_v_one_eligibility(analysis: dict[str, Any]) -> dict[str, Any]:
         "team_count": len(teams),
         "reasons": reasons,
     }
+
+
+def three_v_three_eligibility(analysis: dict[str, Any]) -> dict[str, Any]:
+    """Gate personal economy feedback on declared mode and a complete team roster."""
+    replay = analysis.get("replay") or {}
+    declared = str(replay.get("type") or replay.get("category") or "").strip().lower().replace(" ", "")
+    players = analysis.get("players") or []
+    players = players if isinstance(players, list) else []
+    pids = set()
+    teams: dict[int, int] = {}
+    for row in players:
+        if not isinstance(row, dict):
+            continue
+        pid, team = row.get("pid"), row.get("team")
+        if type(pid) is int and pid > 0:
+            pids.add(pid)
+        if type(team) is int and team > 0:
+            teams[team] = teams.get(team, 0) + 1
+    reasons = []
+    if declared not in {"3v3", "3vs3"}:
+        reasons.append("requires_declared_3v3_mode")
+    if len(players) != 6 or len(pids) != 6:
+        reasons.append("requires_six_distinct_players")
+    if sorted(teams.values()) != [3, 3]:
+        reasons.append("requires_two_teams_of_three")
+    return {
+        "status": "eligible" if not reasons else "withheld",
+        "eligible": not reasons,
+        "declared_mode": declared or None,
+        "player_count": len(players),
+        "team_count": len(teams),
+        "reasons": reasons,
+    }
+
+
+def team_matchup(analysis: dict[str, Any]) -> str | None:
+    if not three_v_three_eligibility(analysis)["eligible"]:
+        return None
+    races = {"Terran": "T", "Protoss": "P", "Zerg": "Z", "Random": "R"}
+    lineups: dict[int, str] = {}
+    for row in analysis["players"]:
+        team = row["team"]
+        lineups[team] = lineups.get(team, "") + races.get(str(row.get("race")), "?")
+    return "3v3 · " + " vs ".join(lineups[team] for team in sorted(lineups))
 
 
 def _qualifying_first_five_signals(
@@ -920,6 +964,39 @@ PRACTICE_FIT = {
 }
 
 
+def _team_practice_contract(code: str, anchor: dict[str, Any]) -> dict[str, str]:
+    """Use the selected player's own window for a manual checkpoint in the next team game."""
+    focus, review, measure = {
+        "WORKER_CONTINUITY_STALL": (
+            "worker production", "Look for losses or a planned pause before changing your build.",
+            "Compare your worker count at both checks. If it stayed flat, review what happened.",
+        ),
+        "MINERAL_FLOAT_EXPOSURE": (
+            "your mineral bank", "Check whether the team plan calls for saving.",
+            "At each check above 1,000 minerals, identify the next purchase or reason to save.",
+        ),
+        "SUPPLY_BLOCK_EXPOSURE": (
+            "free supply", "Allow room for the next production cycle.",
+            "Check whether you had room for your planned units at both points.",
+        ),
+        "PRODUCTION_IDLE_EXPOSURE": (
+            "production queues", "Check whether a gap fits your team plan.",
+            "Review whether each available producer was busy or deliberately idle at both checks.",
+        ),
+    }[code]
+    start, end = anchor["start_second"], anchor["end_second"]
+    action = f"Check {focus} at {start // 60}:{start % 60:02d} and {end // 60}:{end % 60:02d} in your next 3v3."
+    return {
+        **CORRECTION_CONTRACTS[code],
+        "action": f"{action} {review}",
+        "target": action,
+        "measure": measure,
+        "guided_prompt": measure,
+        "measurement_mode": "manual_review",
+        "replay_verification": "manual_review",
+    }
+
+
 def _correction_evidence_anchor(report: dict[str, Any], code: str | None) -> dict[str, Any]:
     """Return evidence for the selected correction, never a different earlier signal."""
     qualifying = _qualifying_first_five_signals(
@@ -1080,7 +1157,7 @@ def build_case_learning_index(
         }
     eligibility = one_v_one_eligibility(analysis)
     if not eligibility["eligible"]:
-        return {"schema_version": "1.0", "status": "withheld", "reason": "Personal coaching requires an explicit two-player 1v1 replay.", "one_v_one_eligibility": eligibility}
+        return {"schema_version": "1.0", "status": "withheld", "reason": "Cross-game learning requires an explicit two-player 1v1 replay.", "one_v_one_eligibility": eligibility}
     report = _hard_data_for_player(analysis, player_pid)
     if not report:
         return {"schema_version": "1.0", "status": "withheld", "reason": "Normalized hard data is unavailable."}
@@ -1111,8 +1188,16 @@ def build_case_learning_summary(
     target_player_pid: str | int | None = None,
 ) -> dict[str, Any]:
     eligibility = one_v_one_eligibility(target_analysis)
-    if not eligibility["eligible"]:
-        return {"status": "withheld", "reason": "Personal coaching requires an explicit two-player 1v1 replay.", "one_v_one_eligibility": eligibility}
+    matchup = team_matchup(target_analysis)
+    if not eligibility["eligible"] and not matchup:
+        return {
+            "status": "withheld",
+            "reason": "Personal coaching requires a declared 1v1 or 3v3 replay with a complete roster.",
+            "one_v_one_eligibility": eligibility,
+            "three_v_three_eligibility": three_v_three_eligibility(target_analysis),
+        }
+    if matchup and str(target_player_pid) not in {str(row["pid"]) for row in target_analysis["players"]}:
+        return {"status": "withheld", "requires_player_selection": True, "reason": "Choose a player from this 3v3 replay."}
     target = _hard_data_for_player(target_analysis, target_player_pid)
     if not target:
         return {"status": "withheld", "reason": "Target normalized hard data is unavailable."}
@@ -1125,6 +1210,23 @@ def build_case_learning_summary(
     target_window_complete = target_macro["observation_window"]["first_five_minutes"] == "complete"
     if not target_digest:
         return {"status": "withheld", "reason": "Target content-addressed digest is unavailable."}
+    if matchup:
+        source = target_analysis.get("source") or {}
+        samples = target_envelope.get("resource_samples") or []
+        if (
+            str((target_envelope.get("player") or {}).get("pid")) != str(target_player_pid)
+            or target_fact_class != "observed_replay"
+            or source.get("evidence_class") != "observed_replay"
+            or source.get("digest_sha256") != target_digest
+            or target_fingerprint.get("game_mode") not in {"3v3", "3vs3"}
+            or any(row.get("evidence_class") != "observed_replay" for row in samples)
+        ):
+            return {"status": "withheld", "reason": "The selected player's facts could not be verified for this 3v3 replay."}
+        if not target_window_complete or not samples or _int(samples[-1].get("second")) < 300:
+            return {"status": "withheld", "reason": "3v3 coaching requires personal replay samples through 5:00."}
+        # Stored cases may carry a duel label from the first two roster slots.
+        target_macro["compatibility_fingerprint"] = {**target_fingerprint, "matchup": matchup}
+        candidate_analyses = []
     compatible_entries = []
     rejected = []
     seen_digests = {target_digest} if target_digest else set()
@@ -1230,8 +1332,12 @@ def build_case_learning_summary(
     current_recurring.sort(key=correction_rank)
     selected_recurrence = current_recurring[0] if current_recurring else None
     correction_code = selected_recurrence["code"] if selected_recurrence else (target.get("earliest_signal") or {}).get("code")
+    if matchup and signal_coverage.get(correction_code, {}).get("status") != "complete":
+        correction_code = None
     contract = CORRECTION_CONTRACTS.get(correction_code)
     anchor = _correction_evidence_anchor(target, correction_code)
+    if matchup and contract and anchor.get("status") == "calculated":
+        contract = _team_practice_contract(correction_code, anchor)
     correction = (
         {
             "status": "provisional" if target_fact_class == "observed_replay" else target_fact_class,
@@ -1274,7 +1380,7 @@ def build_case_learning_summary(
                 "replay_observed_component": contract["replay_observed_component"],
                 "player_report_component": contract["player_report_component"],
                 "replay_verification": contract["replay_verification"],
-                "current_availability": "player_report_now_manual_next_replay_review_later",
+                "current_availability": "manual_review" if matchup else "player_report_now_manual_next_replay_review_later",
                 "outcome_authority": "UNVERIFIED",
             },
         }
@@ -1288,7 +1394,7 @@ def build_case_learning_summary(
         if target_player_pid is not None
         else str(target_players[0].get("pid")) if target_players else next(iter(analyses), "")
     )
-    opponent_report = next(
+    opponent_report = None if matchup else next(
         (
             value.get("hard_data")
             for pid, value in analyses.items()
@@ -1300,9 +1406,13 @@ def build_case_learning_summary(
         "status": "calculated",
         "schema_version": "1.0",
         "selected_player_pid": target_pid,
+        **({"team_matchup": matchup, "three_v_three_eligibility": three_v_three_eligibility(target_analysis)} if matchup else {}),
         "source_evidence_class": target_fact_class,
         "personal_macro_fingerprint": target_macro,
-        "opponent_behavior_fingerprint": opponent_behavior_fingerprint(opponent_report),
+        "opponent_behavior_fingerprint": (
+            {"status": "withheld", "reason": "A 3v3 has no single opposing player."}
+            if matchup else opponent_behavior_fingerprint(opponent_report)
+        ),
         "compatible_cohort": {
             "status": "calculated" if compatible_entries else "target_only",
             "compatible_prior_games": len(compatible_entries),
@@ -1325,5 +1435,8 @@ def build_case_learning_summary(
             "evidence_class": "derived_from_observed_replay_facts",
         },
         "one_priority_correction": correction,
-        "evidence_boundary": "Win/loss and opponent intent are excluded. Cross-game recurrence uses only strict compatible fingerprints; the correction is provisional until expert and player validation.",
+        "evidence_boundary": (
+            "Only your economy in this 3v3 is assessed. Check team plans, pressure and losses before changing your opening. Causes and team performance are unknown."
+            if matchup else "Win/loss and opponent intent are excluded. Cross-game recurrence uses only strict compatible fingerprints; the correction is provisional until expert and player validation."
+        ),
     }

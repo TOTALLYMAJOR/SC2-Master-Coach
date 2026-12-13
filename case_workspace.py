@@ -11,7 +11,7 @@ import shutil
 import tempfile
 import uuid
 
-from replay_intelligence import build_case_learning_index
+from replay_intelligence import build_case_learning_index, team_matchup
 
 APP_FOLDER = "SC2 Master Coach"
 
@@ -249,8 +249,9 @@ def create_or_update_case(replay_path: str | Path, analysis: dict[str, Any]) -> 
 
     replay_meta = analysis.get("replay") or {}
     players = analysis.get("players") or []
-    matchup = ""
-    if players:
+    lineup = team_matchup(analysis)
+    matchup = lineup
+    if players and not lineup:
         first_pid = str(players[0].get("pid"))
         matchup = ((analysis.get("analysis_by_player") or {}).get(first_pid) or {}).get("matchup", "")
 
@@ -283,7 +284,10 @@ def create_or_update_case(replay_path: str | Path, analysis: dict[str, Any]) -> 
         "created_at": _existing_created_at(case_id, digest) or now,
         "updated_at": now,
         "source_filename": source.name,
-        "display_name": _safe_label(f"{replay_meta.get('map', 'Replay')} {matchup}"),
+        "display_name": (
+            f"{_safe_label(replay_meta.get('map') or 'Replay')} {lineup}"
+            if lineup else _safe_label(f"{replay_meta.get('map', 'Replay')} {matchup or ''}")
+        ),
         "map": replay_meta.get("map"),
         "duration": replay_meta.get("duration"),
         "patch": patch,
