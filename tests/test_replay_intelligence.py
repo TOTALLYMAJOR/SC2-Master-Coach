@@ -15,6 +15,22 @@ from replay_intelligence import (
 )
 
 
+def test_team_combat_retains_complete_unit_tags_for_reinforcement_timing():
+    from types import SimpleNamespace as Record
+    from replay_engine import _combat_events
+
+    players = [{"pid": 1, "team": 1}, {"pid": 4, "team": 2}]
+    victim = Record(owner=Record(pid=4), name="Zealot")
+    events = [Record(name="UnitBornEvent", control_pid=1, unit_type_name="Marine",
+                     frame=160, unit_id=106430465, unit_id_index=406)]
+    events += [Record(name="UnitDiedEvent", unit=victim, frame=320, killing_player_id=1,
+                      unit_id=77, killing_unit_id=tag, killing_unit_index=406)
+               for tag in (106430465, 106430466, None, False, -1)]
+    rows = _combat_events(events, players, 60)
+    assert rows[1][0]["unit_id"] == 106430465
+    assert [e.get("killer_unit_id") for e in rows[4]] == [106430465, 106430466, None, None, None]
+
+
 def _sample(second, workers, minerals, used=20, made=30):
     return {
         "second": second,

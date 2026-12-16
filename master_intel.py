@@ -12,6 +12,10 @@ import re
 import subprocess
 import sys
 import tempfile
+from threading import Lock
+
+import sc2_frame_capture as renderer
+from replay_clip_moments import clip_moments
 
 from flask import Blueprint, current_app, jsonify, request
 
@@ -367,6 +371,9 @@ def list_recent_cases(limit: int = 20) -> list[dict[str, Any]]:
         value["recovery_required"] = False
         value["imported_at"] = value.get("created_at")
         value["source_evidence_class"] = str(source.get("evidence_class") or "unknown")
+        if team_matchup(analyzed) and value["source_evidence_class"] == "observed_replay":
+            played = _played_at((analyzed.get("replay") or {}).get("date"))
+            value["team_played_at"] = played.isoformat() if played else None
         rows.append(value)
     rows.sort(key=lambda row: str(row.get("created_at") or ""), reverse=True)
     return rows[: max(1, min(limit, 100))]
@@ -397,7 +404,7 @@ def _played_at(value: Any) -> datetime | None:
 
 
 def load_learning_indexes(
-    *, exclude_case_id: str | None = None, before_played_at: Any = None
+    *, exclude_case_id: str | None = None, before_played_at: Any = None, team: bool = False
 ) -> list[dict[str, Any]]:
     """Load only fingerprints whose local replay ownership was explicitly reported."""
     target_played_at = _played_at(before_played_at)
@@ -413,10 +420,12 @@ def load_learning_indexes(
             continue
         try:
             _manifest, analysis, _learning = load_case_records(case_id)
+            if bool(team_matchup(analysis)) != team:
+                continue
             candidate_played_at = _played_at((analysis.get("replay") or {}).get("date"))
             if candidate_played_at is None or candidate_played_at >= target_played_at:
                 continue
-            value = build_case_learning_index(analysis, selection["selected_player_pid"])
+            value = build_case_learning_index(analysis, selection["selected_player_pid"], team_history=team)
         except (FileNotFoundError, ValueError, OSError, json.JSONDecodeError, CaseIntegrityError):
             continue
         if value.get("status") == "calculated":
@@ -601,7 +610,79 @@ def recent():
         limit = int(request.args.get("limit", "12"))
     except ValueError:
         limit = 12
-    return jsonify({"ok": True, "games": list_recent_cases(limit)})
+    games = list_recent_cases(limit)
+    for game in games:
+        if game.get("team_played_at"):
+            game["team_player_selected"] = bool(_case_player_selection(game["case_id"]))
+    return jsonify({"ok": True, "games": games})
+
+
+_clip_lock = Lock()
+_CLIP_CACHE_VERSION = 7  # Include local counterfactual battles.
+
+
+def _clip_plan(analysis, learning, pid):
+    moments = clip_moments(analysis, learning, pid)
+    for moment in moments:
+        identity = [_CLIP_CACHE_VERSION, analysis["source"]["digest_sha256"], str(pid),
+                    moment["start_loop"], moment["end_loop"], moment["loops_per_second"]]
+        moment["key"] = sha256(json.dumps(identity).encode()).hexdigest()[:32]
+    return moments
+
+
+@master_intel_api.post("/cases/<case_id>/clips/<key>")
+def render_clip(case_id, key):
+    """Only render a server-selected window from an integrity-checked local case."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or not re.fullmatch(r"[0-9a-f]{32}", key):
+        return jsonify(error="Invalid clip request."), 400
+    detail = case_detail(case_id)
+    if isinstance(detail, tuple):
+        return detail
+    data = detail.get_json()
+    pid = data["selected_player_pid"]
+    if not pid or str(payload.get("player_pid")) != pid:
+        return jsonify(error="Player selection changed. Reopen this replay."), 409
+    moment = next((m for m in data["learning"].get("clip_moments", []) if m["key"] == key), None)
+    if not moment:
+        return jsonify(error="This clip is no longer in the report."), 404
+    case = case_directory(case_id)
+    frames = case / "frames"
+    target = frames / ("clip-" + key)
+    if frames.resolve() != frames or target.resolve() != target:
+        return jsonify(error="Invalid local clip directory."), 409
+    start, end = moment["start_loop"], moment["end_loop"]
+    rate = moment["loops_per_second"]
+    with _clip_lock:
+        try:
+            if not target.exists():
+                frames.mkdir(exist_ok=True)
+                with tempfile.TemporaryDirectory(dir=case) as work:
+                    out = Path(work) / "render"
+                    out.mkdir()
+                    req = renderer.CaptureRequest(case / "replay.SC2Replay", out, start / rate,
+                                                  int(pid), width=640, height=360, moment_key=key)
+                    result = renderer.capture_replay_clip(req, start_loop=start, end_loop=end,
+                                                          fps=8, loops_per_second=rate)
+                    loops = result["loops"]
+                    if (len(loops) < 2 or loops[0] > moment["event_start_loop"]
+                            or loops[-1] < moment["event_end_loop"]
+                            or not all(start <= a < b <= end for a,b in zip(loops, loops[1:]))
+                            or not all((out / f"{i:06}.jpg").is_file() for i in range(len(loops)))):
+                        raise renderer.CaptureUnavailable("Incomplete synchronized coverage.")
+                    if str((_case_player_selection(case_id) or {}).get("selected_player_pid")) != pid:
+                        return jsonify(error="Player selection changed during capture."), 409
+                    (out / "clip.json").write_text(json.dumps(result), encoding="utf8")
+                    out.rename(target)
+            result = json.loads((target / "clip.json").read_text(encoding="utf8"))
+            if not all((target / f"{i:06}.jpg").is_file() for i in range(len(result["loops"]))):
+                return jsonify(error="Local clip is incomplete. Restore the missing frames before playback."), 422
+            return jsonify(ok=True, **result, base_url=f"/api/cases/{case_id}/frames/clip-{key}/")
+        except renderer.CaptureUnavailable:
+            return jsonify(error="SC2 could not render both views. Check the local replay build, map and recorded camera."), 503
+        except Exception:
+            current_app.logger.exception("Local replay clip failed")
+            return jsonify(error="Clip capture failed. Check the replay and available disk space."), 422
 
 
 @master_intel_api.get("/cases/<case_id>")
@@ -625,7 +706,8 @@ def case_detail(case_id: str):
     if selected_player_pid:
         learning = build_case_learning_summary(
             analysis,
-            [] if team_matchup(analysis) else load_learning_indexes(
+            load_learning_indexes(
+                team=bool(team_matchup(analysis)),
                 exclude_case_id=case_id,
                 before_played_at=(analysis.get("replay") or {}).get("date"),
             ),
@@ -637,6 +719,8 @@ def case_detail(case_id: str):
             "reason": "Choose which replay player is you before personal coaching is calculated.",
             "requires_player_selection": True,
         }
+    if selected_player_pid and team_matchup(analysis):
+        learning["clip_moments"] = _clip_plan(analysis, learning, selected_player_pid)
     return jsonify(
         {
             "ok": True,

@@ -11,3 +11,14 @@ installer/MicrosoftEdgeWebview2Setup.exe
 .DS_Store
 Thumbs.db
 *.log
+
+# Generated Windows builds and verification runs
+/output/personal-windows-candidate/
+/output/Windows-*/
+/output/build-order-verify/
+/output/replay-stats-verify/
+
+# Browser test output
+/output/playwright/
+/.playwright-cli/page-*.yml
+/.playwright-cli/page-*.png

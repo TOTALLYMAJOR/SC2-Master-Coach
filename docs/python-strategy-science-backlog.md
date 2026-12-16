@@ -104,6 +104,152 @@ Patch migration, source conflicts, and strategy-pack validation are operational.
 
 Narrative generation, cognitive optimization, reproducible experiments, packaging, and diagnostics are complete.
 
+## TEAM-01 - Personal economy review in 3v3
+
+Owner requested this correction after the Ujari walkthrough. It is independent of paired frame capture and the 1v1 acceptance gate. Use the existing dark replay report, selectable roster, evidence window and Practice controls.
+
+- TEAM-01a: Derive both lineups from six distinct players on two teams of three. Check recent games, saved reports and fresh imports. Never use a teammate as the sole opponent.
+- TEAM-01b: Require explicit selection and digest-bound observed personal economy samples. Withhold on unsupported inputs. Distinguish a flat worker count from a production pause or a loss. Use Python parser checks and pytest negative fixtures to verify these boundaries.
+- TEAM-01c: Save one provisional drill and recover it after reload. Keep duel benchmarks and unsupported live modes separate. Check keyboard activation and narrow layouts in a local browser, then validate a private package. Use an isolated copy of the authorized replay. No player data in version control.
+
+Dependencies are existing validated cases, the pinned parser and the current practice store. Test with the consented case and synthetic failures. Human usefulness remains a separate acceptance step.
+
+TEAM-01a through TEAM-01c reached local testing on 2026-12-13 in `44b4617`. The saved case and fresh import agreed. Edge showed the personal target, accepted keyboard activation and retained the drill after reload. The isolated build suite passed 281 tests. See [test boundaries](project/PROOF.md#personal-3v3-economy-review-on-44b4617). Owner acceptance and evidence of player improvement remain open.
+
+The checksum-matched installer also passed the TEAM-01c normal-close and relaunch check in a fresh offline Windows guest. The 3v3 flow uses replay review. It does not enable a live 3v3 HUD or change the separate 1v1 acceptance gate.
+
+## TEAM-02 - Compare personal 3v3 openings
+
+Give the player the last recorded reading before the chosen window and the reading at its start. Use the existing personal sample and timing checks. Keep the original recommendation when the pair is missing, unverified or more than 30 seconds apart. Check all three economy measures with pytest and the saved explanation with automated Edge. The player must still review the cause.
+
+Use the latest three distinct comparable follow-ups in played order for the Practice recommendation. Preserve a single game's timing details. For repeated, mixed and absent signals give one review step without changing the target or inferring improvement. Depend on the existing selection-filtered history. Check digest deduplication and coaching branches in Node under pytest and verify the saved mixed case after reload in Edge. The three-game window is a display choice, not a statistical threshold.
+
+Explain a withheld comparison without counting it. Show the original and current map, race, patch or lineup when they differ. Route player mismatches to the roster and original drill issues to the source replay. Exercise keyboard recovery and reload in the existing Edge check.
+
+Only count saved comparisons while both local player selections match. Preserve the observation when switching players and restore it on reselecting both original players. Check both cases in Node and the simulated follow-up in Edge after reload.
+
+Build on TEAM-01, the saved player selection in each case and local Practice history. Match the player's side and opposing races regardless of roster order. Require a later distinct replay, the same selected name, race, map and patch, and evidence for the saved drill. Show both observed windows or explain why comparison is unavailable. Never score an absent signal as sustained improvement.
+
+Use Python replay calculations for qualifying windows, pytest and Node for identity, timing and mismatch cases, and headless Edge for reload and narrow layout. [Local checks](project/PROOF.md#team-02-comparison) passed on 2026-12-13. Acceptance awaits a packaged run with a genuine comparable pair and owner review.
+
+## TEAM-03 - Personal opening timeline
+
+Use the selected 3v3 player's observed tracker records to align worker deaths, worker counts, supply and minerals from 30 seconds before the selected window through its end. Limit the view to five minutes. Require the existing player and digest checks. Keep event-only seconds distinct from samples, exclude other players and explain missing records on older reports. Avoid causal claims.
+
+Use sc2reader for owner and unit identity, pytest for parser isolation, Node for ordering and missing values and local Edge for keyboard access and narrow layout. Acceptance depends on a fresh import for death records and the deferred owner walkthrough. See [local checks](project/PROOF.md#team-03-opening-timeline).
+
+## TEAM-04 - Worker recovery and team spending
+
+Extend TEAM-03 with the selected player's next recorded training input and next worker birth after a loss. Keep those events separate and retain the older-report fallback. Show what reserving 50 minerals and one supply would leave at the first qualifying sample within the drill. Compare construction starts by side through the end of the selected window and give one timed spending decision to rehearse. Use recovery details from a later comparable observation only when they belong to that drill.
+
+Development depends on TEAM-01 through TEAM-03 and the existing local case and Practice contracts. Parallel ownership on the recovery branch was replay parsing, budget arithmetic and independent regression tests, with the integrator owning observer context, drill selection, persistence and records. Use sc2reader to distinguish command actors from tracker owners, Python for observed resource checks, pytest and Node for negative fixtures, and Edge for keyboard and saved state checks. No additional dependency or live authority.
+
+Acceptance requires a fresh 3v3 parse, no cross-player attribution, no inferred queue state or opponent intent, an explicitly hypothetical budget, and persistence after reload. [Local checks](project/PROOF.md#team-04-worker-recovery) passed. Packaged acceptance and usefulness remain open. This scope does not close the broader Strategy Science simulation or paired frame programs.
+
+## TEAM-05 - Opening patterns and timing alternatives
+
+Extend TEAM-04 with one ordered construction pattern per eligible player, close starts on each side and a reserve-now versus wait comparison. Show the underlying starts. Require two different builders from one side within 30 seconds for a timing pair. Treat this threshold as a review aid. Do not infer scouting, intent or coordination. Require continuous enough samples to show whether a worker reserve would have fit between readings under unchanged spending.
+
+Development depends on TEAM-04 owner attribution, construction events and resource samples. Parallel work on the recovery branch split JavaScript sequence matching, Python budget calculations and independent pytest/Node fixtures. Integration owns team grouping, the existing report and Edge keyboard and reload checks. Acceptance requires evidence of ordering, isolation, gap handling and a fresh team replay in the local report. See [local evidence and limits](project/PROOF.md#team-05-opening-comparison). Packaged verification and player benefit remain open.
+
+## TEAM-06 - Cross-game 3v3 coaching
+
+Use TEAM-02 through TEAM-05 and CAP-016 to rank one current opening issue against earlier selected 3v3 games. Reuse the existing 100-case search and conservative recurrence ranking. Count each signal only in measurable games. Require the same normalized player name, personal race, race mix per side, map and patch. Show counts and the previous measurable result in Replay Autopsy. A historical issue alone cannot activate a drill.
+
+Parallel work split Python evidence matching from independent pytest API cases. Integration owns the case loader, timeline, priority transition test and headless Edge flow. Local acceptance requires play-order filtering, incompatible case exclusion, per-signal gaps, conflict handling and a recommendation that changes as evidence changes. [Checks and limits](project/PROOF.md#team-06-cross-game-coaching). Genuine matched games and packaged player acceptance remain open.
+
+## TEAM-07 - Adaptive 3v3 training plan
+
+Use TEAM-02 follow-up receipts, TEAM-06 rankings and CAP-018 explicit drill choices. In Practice, give one next step for the active drill. Narrow repeated issues to one decision. Require two consecutive distinct comparable follow-ups without the issue before reviewing an alternative. Recheck both games and offer a different current recurring target only through the existing replay confirmation. Preserve the active target until the player chooses.
+
+The integrator owns the Practice route and replay handoff, with independent agent coverage of the progression rules. Use Node for receipt ordering and deduplication, pytest with the local API for selection changes and recurrence thresholds, and headless Edge for persistence and explicit switching. [Local evidence](project/PROOF.md#team-07-training-plan). Packaged and human acceptance remain open.
+
+## TEAM-08 - Personal Performance dashboard
+
+Design brief, 2026-12-14. The owner selected a dedicated Performance tab with a link to Practice, inline SVG charts and accessible tables. Keep Master Intel colors, keyboard navigation and offline operation. The chart adds rendering and maintenance work without a chart download or hosted service. The current drill and suggested change have separate labels. Use up to eight comparable openings in play order, show missing readings explicitly, and let each dated row open the replay. The active drill anchors the log. Without one, prefer the latest played selected 3v3 among 100 recent imports.
+
+Depends on TEAM-06 observations and TEAM-07 recommendations. Agent ownership split Python chronology and independent pytest fixtures. Integration owns the local API, shared plan resolver, navigation and presentation. Acceptance requires signal isolation, correct game order, counts excluding missing readings, text equivalents, keyboard access and return to Practice. First visual evidence came from five synthetic games in Edge. See [local checks and limits](project/PROOF.md#team-08-performance-dashboard).
+
+## TEAM-09 - Personal 3v3 postgame review
+
+Extend Replay Autopsy with an ordered review of engagement losses, economy, army production and recovery. Depend on verified case records, explicit player selection, observed tracker events and TEAM-01 personal economy evidence. Split parser ownership and independent API checks across agents. Integration owns the Python ranking rules, existing replay presentation, short-game boundaries and keyboard checks in Edge.
+
+Acceptance requires consistent roster results before calling a game a defeat, owner and enemy checks on deaths, independent visibility of missing samples and an understandable next action. A short game may support combat review while the five-minute drill remains withheld. Pytest checks time, attribution and outcomes. The local browser and parser checks are recorded in [TEAM-09 evidence](project/PROOF.md#team-09-postgame-review). Genuine confirmed-loss validation and player benefit remain open.
+
+## TEAM-10 - 3v3 team coordination
+
+Extend TEAM-09 in Replay Autopsy for an explicitly selected player with six combat streams. Rank up to three exchanges, distinguish nearby allied kills from casualties and simultaneous activity elsewhere, and prompt review of possible isolation only with sufficient evidence. Require a unique army birth and matching owner and full unit tag for a follow-up kill. Keep these observations available independently of match outcome and separate from saved drills.
+
+The replay agent owns spatial and timing rules. The independent test agent uses pytest through the case API to check attribution, uncertainty and boundaries. The integrator owns tracker parsing, report wording and headless Edge checks for keyboard and narrow layouts. [Local evidence](project/PROOF.md#team-10-team-coordination) covers automated validation. Review the cues against observed replay footage before judging coaching usefulness.
+
+## TEAM-11 - Cross-game teamwork
+
+Use TEAM-08 compatible history and TEAM-10 exchanges. Require two distinct games per cue, exclude unavailable combat records and link recommendations to the source reports. Use pytest to check attribution and missing data, then Edge to check keyboard access and replay navigation. [Local evidence](project/PROOF.md#team-11-cross-game-teamwork). Player acceptance remains open.
+
+## TEAM-12 - Adaptive teamwork drills
+
+Use TEAM-11 cues and TEAM-08 history. Require recurrence, a narrower retry on relapse and two consecutive eligible games without the cue before suggesting another current recurring weakness. Preserve saved Practice choices. The progression agent owns chronology, the independent pytest agent checks API transitions and integration uses Edge for history navigation. [Local proof](project/PROOF.md#team-12-adaptive-teamwork). Human acceptance remains open.
+
+## TEAM-13 - One 3v3 objective
+
+Combine personal economic cues, TEAM-09 loss windows and TEAM-12 teamwork progress. The ranking agent owns deterministic selection and the test agent uses pytest to isolate conflicting evidence and identity. Integration uses Edge to check one consistent action and success check across Performance and Replay Autopsy. Preserve saved plans and withhold personalization without player selection. [Local evidence](project/PROOF.md#team-13-one-objective). Coaching usefulness awaits playtesting.
+
+## TEAM-14 - Postgame improvement scorecard
+
+Use TEAM-13 objectives and the existing ordered compatibility cohort. Capture an explicit local choice. Compare only the immediate prior matching game, distinguish replay cues from reported execution and carry a miss forward. The evidence agent owns eligibility and objective codes. The independent agent uses pytest for identity boundaries. Integration checks local transitions with Node and navigation in Edge. [Local evidence](project/PROOF.md#team-14-scorecard). Gameplay acceptance remains open.
+
+## TEAM-15 - Longitudinal 3v3 report
+
+Extend TEAM-14 scorecards in Performance. Require an ordered compatible cohort beyond eight games, confirmed-answer rates, separate unknowns, repeated misses, sustained completions, a review priority and accessible source links. The timeline agent checks cohort boundaries via pytest. Independent Node tests check answer attribution and streaks. Integration uses Edge to check score updates and navigation. [Evidence](project/PROOF.md#team-15-longitudinal-report). Player benefit remains open.
+
+## TEAM-16 - Weekly 3v3 training
+
+Use TEAM-15 history and TEAM-14 tracked objectives to propose replay rehearsal and two practice games. Keep one focus, respond to missing or missed reports and offer advancement after consecutive successes. The planning agent owns local calendar and selection rules. Independent Node tests cover boundaries and the integrator checks score updates in Edge. [Evidence](project/PROOF.md#team-16-weekly-training). Human assessment remains open.
+
+## TEAM-17 - Synchronized 3v3 replay clips
+
+Design brief, 2026-12-15. The owner chose small tracked markers with a hide toggle and one coaching question below the paired footage. The owner selected responsive inline SVG with a text equivalent. Use one area ring per eligible pane and one question per marked frame. The toggle must survive seeking. Verify loop binding against local Ujari data with Playwright, plus independent checks of placement and small screen keyboard behavior. No new dependencies. Keep the frame controls and local-only workflow. Show hidden enemies only on the observer side. Use questions for potential scouting gaps because an observation cannot establish player attention.
+
+Design brief, 2026-12-15. The owner chose an expandable player inside each flagged moment and local synchronized frame sequences with one play/pause control and a keyboard scrubber. Use existing Master Intel disclosures. Automatic local rendering starts when Replay Autopsy opens for a selected eligible player. Pad the supported event by 15 seconds on each side where possible. Use the recorded camera center with normal and observer vision. Retain explicit unavailable states and label the existing reconstruction separately. Local JPEG sequences require more files but no new codec. No cloud capture, live telemetry or automatic playback.
+
+TEAM-09 and TEAM-10 provide observed windows. CAP-012 and DEC-014 govern the local renderer. The planner agent checks game clocks, the renderer agent checks paired RGB and another agent tests case attribution, caching and failure boundaries. Integration owns automatic requests and keyboard playback. [First local evidence](project/PROOF.md#team-17-clips) uses synthetic images. Exact-build engine playback and human acceptance remain open.
+
+## TEAM-18 - Independent replay perspectives
+
+Extend TEAM-17 with separate SC2 replay starts, a shared camera schedule, exact loop checks and fresh cache keys. Keep the existing side-by-side controls. The renderer test agent checks protocol requests, timing and drift. The cache agent checks rejection of stale single-pass data. Integration owns actual engine verification using the authorized local replay, with raw footage kept outside Git. [Evidence](project/PROOF.md#team-18-independent-passes).
+
+## TEAM-26 - Crash recovery and broader validation
+
+Open. Require complete Canyon and Voracity captures and 10 to 20 independent player-view matches. Use installed SC2 for native telemetry, replay trackers for observed outcomes and pytest for perspective isolation. Keep observer diagnostics out of calibrated results. [Checkpoint](project/PROOF.md#team-26-crash-recovery)
+
+## TEAM-25 - Replay synchronization and independent validation
+
+Require exact observed loops and complete two-second schedules. Reject stale frames, incomplete tests and duplicate matches. Validate the frozen TEAM-24 fit on two other local 3v3 matches, measure six-second loss errors against baselines and keep recommendations unchanged. Use local SC2 for observations, sc2reader for outcome labels and pytest for timing and data separation checks. Requires installed replay support, local matches and the original training audit. [Evidence](project/PROOF.md#team-25-independent-validation)
+
+## TEAM-24 - Battle calibration
+
+Audit six-second mortality using local player observations, existing simulator policies and tracker outcomes. Split by chronological contact episode. Include survivors and deaths. Compare accuracy, missed losses, false alarms and Brier scores against simple baselines. Preserve held-out evidence and disclose missing coverage. Use deterministic Python checks and a local SC2 telemetry pass. No changes to advice or scorecards. [Results](project/PROOF.md#team-24-calibration)
+
+## TEAM-23 - Local battle simulator
+
+Design brief, 2026-12-15. Extend TEAM-22 warning details with labeled, independent simulations. Keep the accepted player, visibility and recorded scorecard boundaries. Require visible unit state, build data and local terrain. Exercise shield spill, simultaneous attacks, cooldowns, targeting, pursuit and retreat with deterministic Python fixtures. Use local replay snapshots and headless Edge to compare targeting assumptions and confirm unsupported states. [Proof](project/PROOF.md#team-23-battle-simulation)
+
+## TEAM-22 - Counterfactual combat
+
+Design brief, 2026-12-15. Extend TEAM-21 warning details with recorded losses and independent upper bounds for pullback, own support and allied support. Require exact snapshot matches for estimates, game-build costs and separate mineral and gas values. Test timing, missing data, duplicate tags, range exposure and resource accounting. Verify both warning jumps against local replay evidence in Edge. Independent agents check the tracker and regression fixtures. [Evidence](project/PROOF.md#team-22-counterfactual-combat)
+
+## TEAM-21 - Spatial responses
+
+Design brief, 2026-12-15. Extend the approved SVG warning jumps with a player-side route, destination and text equivalents. Keep the toggle and manual playback. Compare a mobile ground unit's escape with nearby ground and air support at the warning frame. Require matching player observation, tracker identity, pathing data and build-specific speeds. Withhold missing evidence and exclude observer-only information. Independent agents check death attribution, blocked paths and release notes. Verify a genuine local SC2 snapshot and both timing outcomes in Edge. [Proof](project/PROOF.md#team-21-spatial-responses)
+
+## TEAM-20 - Pre-loss decision windows
+
+Design brief, 2026-12-15. Extend the approved TEAM-19 SVG player and toggle with dashed area marks, one question and keyboard jumps to the last qualifying samples. Keep playback manual. Require selected-player deaths attributed to an opponent by sc2reader and matching prior visible telemetry from the player pass. Verify unsupported warnings stay absent with synthetic tests and check real Ujari timing with Playwright. Parallel checks cover replay evidence and negative cases. [Proof](project/PROOF.md#team-20-decision-windows)
+
+## TEAM-19 - Clip coaching and capture color
+
+Extend TEAM-18. Accept a corrected local color decode and stale cache rejection for both image paths. Bind approximate areas to recorded camera centers and enemy unit samples in the same loop. Require world displacement for movement and observer evidence for hidden information. Verify against local Ujari and automated negative controls. Capture and cache agents own decoder and invalidation checks. Integration compares SC2 raw telemetry with paired frames and the coaching output. [Evidence](project/PROOF.md#team-19-clip-coaching)
+
 ## Replay Autopsy delivery program
 
 ### Economy and build timing
@@ -273,24 +419,9 @@ remain unverified under `PROOF-NEXT-001`.
 
 ### Next session checkpoint
 
-Paused at the owner's request after the December 9 acceptance run. Resume
-from the evidence commit `cb069ae` on `recovery/wsl/sc2-master-coach`.
-The private installer is built from `5c1aa0f`. Its manifest, installer and
-guest receipts are under local `output/replay-stats-verify/acceptance-5c1aa0f/`.
-The native 200% Chrome capture is `output/replay-stats-verify/native-zoom-200.png`.
+On 2026-12-13 the private installer from 306cc86 passed clean offline Windows Sandbox install, genuine replay import, reconstruction fallback, manual reporting and normal close with exit 0. The same drill and receipt timestamp appeared on relaunch. The owner walkthrough remains open. See the [Windows proof record](project/PROOF.md#windows-continuity-on-306cc86).
 
-1. Use the checksum-matched installer and consented replay in Windows Sandbox.
-   In Practice, verify the active drill and note the latest saved receipt
-   timestamp. If the guest is fresh, finish one Guided Execution session first.
-2. Close via the window's normal Close control, confirm any prompt, and
-   verify the process exits. Reopen the app and verify the same drill and
-   receipt timestamp. The prior automated close did not observe process exit.
-3. Record microphone recognition or the observed manual fallback and the
-   owner's walkthrough before advancing `PROOF-NEXT-001`.
-
-The clean install, replay import, native browser zoom, and same-profile
-controlled restart already have evidence. Keep unrelated worktree edits
-outside the acceptance scope.
+On 306cc86, have the player identify the replay evidence, explain the provisional target and distinguish reconstruction from actual frames and manual reports from replay observations. Record the player's own explanation and any confusion before reconciling PROOF-NEXT-001. Keep the Autopsy implementation gate in place.
 
 ### Parallel streams and ownership
 

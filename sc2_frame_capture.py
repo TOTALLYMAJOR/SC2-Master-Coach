@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Lock
@@ -241,17 +242,18 @@ def capture_status() -> dict[str, Any]:
 
 def _save_rgb_image(image_data: Any, target: Path) -> dict[str, Any]:
     from PIL import Image
-    from pysc2.lib import features
 
-    pixels = features.Feature.unpack_rgb_image(image_data)
-    if pixels is None or getattr(pixels, "ndim", 0) != 3:
+    width, height = image_data.size.x, image_data.size.y
+    if (image_data.bits_per_pixel != 24 or width <= 0 or height <= 0
+            or len(image_data.data) != width * height * 3):
         raise CaptureUnavailable("SC2 did not return a usable RGB frame.")
     target.parent.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(pixels).save(target, format="PNG", optimize=True)
+    Image.frombytes("RGB", (width, height), image_data.data, "raw", "BGR").save(
+        target, format="PNG", optimize=True)
     return {
         "filename": target.name,
-        "width": int(pixels.shape[1]),
-        "height": int(pixels.shape[0]),
+        "width": width,
+        "height": height,
     }
 
 
@@ -280,7 +282,8 @@ def _step_to_loop(controller: Any, target_loop: int) -> int:
     return current
 
 
-def _capture_locked(req: CaptureRequest) -> dict[str, Any]:
+@contextmanager
+def _replay_controller(req: CaptureRequest, *, clip=False, observer=False, render=True):
     from absl import flags
     from s2clientprotocol import sc2api_pb2 as sc_pb
 
@@ -301,31 +304,19 @@ def _capture_locked(req: CaptureRequest) -> dict[str, Any]:
     interface = sc_pb.InterfaceOptions(
         raw=True,
         score=True,
-        show_cloaked=True,
-        show_burrowed_shadows=True,
-        show_placeholders=True,
+        show_cloaked=not clip,
+        show_burrowed_shadows=not clip,
+        show_placeholders=not clip,
     )
     interface.raw_affects_selection = True
-    interface.render.resolution.x = int(req.width)
-    interface.render.resolution.y = int(req.height)
-    interface.render.minimap_resolution.x = 320
-    interface.render.minimap_resolution.y = 180
-
-    safe_key = _safe_name(req.moment_key)
-    stem = f"{safe_key}-{int(round(req.second * 10)):06d}-p{int(req.player_id)}"
-    if req.game_loop is not None:
-        stem = f"{stem}-g{req.game_loop}"
-    player_path = req.output_dir / f"{stem}-player-pov.png"
-    truth_path = req.output_dir / f"{stem}-observer-truth.png"
-    player_minimap_path = req.output_dir / f"{stem}-player-minimap.png"
-    truth_minimap_path = req.output_dir / f"{stem}-truth-minimap.png"
-    metadata_path = req.output_dir / f"{stem}.json"
-
-    if player_path.is_file() and truth_path.is_file() and metadata_path.is_file():
-        return json.loads(metadata_path.read_text(encoding="utf-8"))
+    if render:
+        interface.render.resolution.x = int(req.width)
+        interface.render.resolution.y = int(req.height)
+        interface.render.minimap_resolution.x = 320
+        interface.render.minimap_resolution.y = 180
 
     with run_config.start(
-        want_rgb=True,
+        want_rgb=render,
         window_size=(max(640, req.width), max(480, req.height)),
     ) as controller:
         info = controller.replay_info(replay_data)
@@ -345,12 +336,606 @@ def _capture_locked(req: CaptureRequest) -> dict[str, Any]:
             replay_data=replay_data,
             map_data=map_data,
             options=interface,
-            observed_player_id=int(req.player_id),
-            disable_fog=False,
+            observed_player_id=0 if observer else int(req.player_id),
+            disable_fog=observer,
             realtime=False,
         )
         controller.start_replay(start)
 
+        yield controller, info, replay_data, replay_version, version_resolution, runtime_context, map_data_error
+
+
+def _camera_track(replay_data: bytes, player_id: int, enemies=None, losses=None) -> list[tuple[int, float, float]]:
+    """Resolve user slots through sc2reader. Event.pid alone can refer to a teammate."""
+    from io import BytesIO
+    import math
+    import sc2reader
+
+    replay = sc2reader.load_replay(BytesIO(replay_data), load_level=4, load_map=False)
+    if enemies is not None:
+        teams = {p.pid: p.team.number for p in replay.players if p.team}
+        if player_id in teams:
+            enemies.update(pid for pid, team in teams.items() if team != teams[player_id])
+        if losses is not None:
+            for event in replay.tracker_events:
+                if event.name != "UnitDiedEvent":
+                    continue
+                owner = getattr(getattr(event, "unit", None), "owner", None)
+                killer = getattr(getattr(event, "killing_player", None), "pid", None)
+                if getattr(owner, "pid", None) == player_id and killer in enemies:
+                    if not getattr(event.unit, "hallucinated", False):
+                        losses.append((event.frame, event.x, event.y, killer, event.unit.id,
+                                       event.unit.name))
+    track = []
+    for event in replay.game_events:
+        if (event.name != "CameraEvent"
+                or getattr(getattr(event, "player", None), "pid", None) != player_id):
+            continue
+        # sc2reader uses (0, 0) when an update contains zoom only.
+        if (event.x or event.y) and math.isfinite(event.x) and math.isfinite(event.y):
+            track.append((event.frame, event.x, event.y))
+    if not track:
+        raise CaptureUnavailable("No recorded camera centers for this player.")
+    return track
+
+
+def _clip_image(req, controller, target, observer, enemies, units, snapshots=None):
+    from PIL import Image
+
+    obs = controller.observe(disable_fog=observer).observation
+    if obs.game_loop != target:
+        raise CaptureUnavailable("Replay views did not reach the same requested game loop.")
+    if not obs.render_data.HasField("map"):
+        raise CaptureUnavailable("The local replay renderer returned no RGB image.")
+    plane = obs.render_data.map
+    if snapshots is not None:
+        snapshots[target] = obs.raw_data, controller.game_info().start_raw.pathing_grid
+    if (plane.bits_per_pixel != 24 or (plane.size.x, plane.size.y) != (req.width, req.height)
+            or len(plane.data) != req.width * req.height * 3):
+        raise CaptureUnavailable("The replay renderer returned an invalid RGB image.")
+    for unit in obs.raw_data.units:
+        if unit.owner in enemies and unit.tag and unit.display_type == 1:
+            units[unit.tag] = (unit.pos.x, unit.pos.y, unit.owner, unit.unit_type)
+    return Image.frombytes("RGB", (req.width, req.height), plane.data, "raw", "BGR")
+
+
+def _project_enemy(x, y, cx, cy):
+    # Approximate the default 16:9 camera perspective.
+    depth = 24 * max(.6, 1 + .022 * (y - cy))
+    return .5 + (x - cx) / depth, .5 - (y - cy) * .85 * 16 / (9 * depth)
+
+
+def _decision_windows(samples, sightings, losses, rate):
+    """Review the first personal loss. Lead times are coaching estimates, not pathfinding."""
+    if not losses or not samples:
+        return []
+    loss, lx, ly, killer = min(losses)[:4]
+    if not samples[0][0] < loss <= samples[-1][0]:
+        return []
+    windows = []
+    for action, lead in (("Scout", 6), ("Reposition", 3), ("Retreat", 1)):
+        frames = {}
+        for loop, cx, cy in samples:
+            if not lead * rate <= loss - loop < (lead + 1) * rate:
+                continue
+            candidates = []
+            for x, y, owner, _ in sightings.get(loop, {}).values():
+                distance = (x - lx)**2 + (y - ly)**2
+                if owner != killer or distance > 12**2:
+                    continue
+                px, py = _project_enemy(x, y, cx, cy)
+                if .05 < px < .95 and .09 < py < .91:
+                    candidates.append((distance, px, py))
+            if candidates:
+                _, px, py = min(candidates)
+                frames[str(loop)] = {"x": round(px, 4), "y": round(py, 4)}
+        if frames:
+            windows.append(dict(action=action, loop=int(next(reversed(frames))),
+                                loss_loop=loss, frames=frames))
+    return windows
+
+
+def _frame_cue(player, observer, cx, cy, visible, units, previous, focus=None):
+    """Mark an approximate area, only where replay telemetry supports the comparison."""
+    from PIL import ImageChops
+
+    width, height = player.size
+    scale = width / 24
+    best = None
+    for tag, (x, y, owner, kind) in units.items():
+        nx, ny = _project_enemy(x, y, cx, cy)
+        px, py = width * nx, height * ny
+        if not (.05 * width < px < .95 * width and .09 * height < py < .91 * height):
+            continue
+        old = previous.get(tag)
+        moving = bool(old and old[2:] == (owner, kind)
+                      and .01 < (x - old[0]) ** 2 + (y - old[1]) ** 2 < 4)
+        hidden = tag not in visible
+        if hidden:
+            # Require a local visual difference too. A changed pixel alone can be an effect.
+            r = max(2, round(scale))
+            box = (round(px)-r, round(py)-r, round(px)+r, round(py)+r)
+            diff = ImageChops.difference(player.crop(box), observer.crop(box)).convert("L")
+            if sum(diff.histogram()[32:]) < r * r * .12:
+                continue
+        score = (hidden, tag == focus, moving, -((px-width/2)**2 + (py-height/2)**2))
+        if best is None or score > best[0]:
+            best = score, tag, kind, px, py, hidden, moving
+    if best is None:
+        return None, None
+    from pysc2.lib.units import get_unit_type
+    _, tag, kind, px, py, hidden, moving = best
+    unit_type = get_unit_type(kind)
+    return tag, dict(x=round(px/width, 4), y=round(py/height, 4),
+                     hidden=hidden, moving=moving, unit=unit_type.name if unit_type else "unit")
+
+
+def _scouting_question(cue):
+    if cue["hidden"]:
+        if "Burrowed" in cue["unit"]:
+            return "Where could you bring detection before committing to this fight?"
+        if cue["moving"]:
+            return "Where could a scout have spotted this movement before it reached your team?"
+        return "What could you safely send to check this area before committing?"
+    if cue["moving"]:
+        return "Did you see the movement in time to warn your allies or pull back?"
+    return "What does this sighting tell you about whether to commit or wait for support?"
+
+
+def _ground_paths(grid, start, limit):
+    """Bounded eight-way travel on SC2 pathing cells, without cutting corners."""
+    from heapq import heappop, heappush
+
+    if not grid(*start):
+        return {}
+    paths = {start: (0., None)}
+    queue = [(0., start)]
+    while queue:
+        distance, cell = heappop(queue)
+        if distance > paths[cell][0]:
+            continue
+        x, y = cell
+        for dx, dy in ((1,0), (-1,0), (0,1), (0,-1), (1,1), (1,-1), (-1,1), (-1,-1)):
+            neighbor = x + dx, y + dy
+            cost = distance + (2**.5 if dx and dy else 1)
+            if cost > limit or (neighbor in paths and cost >= paths[neighbor][0]):
+                continue
+            if not grid(*neighbor) or (dx and dy and not (grid(x+dx, y) and grid(x, y+dy))):
+                continue
+            paths[neighbor] = cost, cell
+            heappush(queue, (cost, neighbor))
+    return paths
+
+
+def _walkable(grid):
+    width, height = grid.size.x, grid.size.y
+    bits = grid.bits_per_pixel
+    data = grid.data
+    if bits not in (1, 8) or len(data) * 8 < width * height * bits:
+        return lambda x, y: False
+
+    def walk(x, y):
+        if not (0 <= x < width and 0 <= y < height):
+            return False
+        i = y * width + x
+        return bool(data[i // 8] & (128 >> (i % 8))) if bits == 1 else bool(data[i])
+    return walk
+
+
+def _savings(raw, grid, types, losses, loop, rate, pid, camera, response):
+    """Independent timing ceilings for recorded losses. No simulated kills or win odds."""
+    import math
+
+    totals = {k: dict(units={}, minerals=0, gas=0, unknown=0)
+              for k in ("observed", "escape", "own", "ally")}
+    costs = {kind.name: kind for kind in types.values()}
+    available = {(u.tag & 0xffffffff, types[u.unit_type].name): u for u in raw.units
+                 if u.owner == pid and u.display_type == 1 and u.unit_type in types
+                 and not u.is_hallucination and u.build_progress >= 1}
+
+    def count(key, name):
+        total = totals[key]
+        total["units"][name] = total["units"].get(name, 0) + 1
+        kind = costs.get(name)
+        if kind is None:
+            total["unknown"] += 1
+        else:
+            total["minerals"] += kind.mineral_cost
+            total["gas"] += kind.vespene_cost
+
+    first = min(losses)
+    seen = set()
+    matched = 0
+    for loss in sorted(losses):
+        death, x, y, killer, tag, name = loss
+        if (tag in seen or death <= loop or death - first[0] > 10 * rate
+                or math.hypot(x - first[1], y - first[2]) > 12):
+            continue
+        seen.add(tag)
+        count("observed", name)
+        unit = available.get((tag, name))
+        if unit is None:
+            continue
+        matched += 1
+        seconds = (death - loop) / rate
+        if costs[name].movement_speed > 0 and not unit.is_flying:
+            candidate = response if loss == first else _spatial_response(
+                raw, grid, types, loss, loop, rate, pid, camera)
+            route = (candidate or {}).get("escape")
+            if route and not route.get("exposed") and route["eta"] + .5 <= seconds:
+                count("escape", name)
+        # A single reinforcement is sent to the original position, not to
+        # every victim separately. Only credit the same local attack.
+        if killer == first[3] and math.hypot(x - first[1], y - first[2]) <= 6:
+            for key in ("own", "ally"):
+                support = response.get(key)
+                if support and support["eta"] + 1.5 <= seconds:
+                    count(key, name)
+    totals["matched"] = matched
+    return totals
+
+
+def _spatial_response(raw, grid, types, loss, loop, rate, pid, camera):
+    """Estimate travel from this player observation only. Never infer a safe route."""
+    import math
+
+    units = [u for u in raw.units if u.display_type == 1 and u.unit_type in types]
+    # The SC2 protocol adds a high word to the tracker's index/recycle id.
+    target = next((u for u in units if u.owner == pid and (u.tag & 0xffffffff) == loss[4]), None)
+    if (target is None or target.is_flying or loop >= loss[0]
+            or (len(loss) > 5 and types[target.unit_type].name != loss[5])):
+        return None
+    origin = (target.pos.x, target.pos.y)
+    start = tuple(map(int, origin))
+    paths = _ground_paths(_walkable(grid), start, 32)
+    if not paths:
+        return None
+    budget = (loss[0] - loop) / rate
+    result = {"unit": types[target.unit_type].name, "seconds": round(budget, 2)}
+    # SC2 data speeds use simulation seconds (16 loops), unlike the playback clock.
+    def travel(unit, distance):
+        return distance * 16 / (types[unit.unit_type].movement_speed * rate)
+
+    def center(cell):
+        return cell[0] + .5, cell[1] + .5
+
+    threats = [(u.pos.x, u.pos.y) for u in units if u.alliance == 4
+               and math.dist(origin, (u.pos.x, u.pos.y)) <= 12]
+    if threats and types[target.unit_type].movement_speed and not target.is_burrowed:
+        def clearance(point):
+            return min(math.dist(point, enemy) for enemy in threats)
+
+        # Require four tiles of additional separation, with no nearer pass en route.
+        baseline = clearance(origin)
+        routes = sorted((distance, cell) for cell, (distance, _) in paths.items()
+                        if distance <= 10 and clearance(center(cell)) >= baseline + 4)
+        for distance, cell in routes:
+            points = []
+            while cell != start:
+                points.append(center(cell))
+                cell = paths[cell][1]
+            if any(clearance(p) < baseline for p in points):
+                continue
+            points.append(origin)
+            points.reverse()
+            distance = sum(math.dist(a, b) for a, b in zip(points, points[1:]))
+            eta = travel(target, distance)
+            projected = [_project_enemy(x, y, *camera) for x, y in points]
+            # A route can fit the clock yet end inside a visible attacker's range.
+            exposed = any(
+                weapon.type in (1, 3)
+                and math.dist(points[-1], (enemy.pos.x, enemy.pos.y))
+                <= weapon.range + target.radius + enemy.radius
+                for enemy in units if enemy.alliance == 4 and not enemy.is_hallucination
+                for weapon in types[enemy.unit_type].weapons
+            )
+            result["escape"] = dict(distance=round(distance, 1), eta=round(eta, 2),
+                                    fits=eta <= budget, exposed=exposed, points=projected, world=points)
+            break
+
+    for u in units:
+        kind = types[u.unit_type]
+        if (u.alliance not in (1, 2) or u.tag == target.tag or u.build_progress < 1
+                or u.is_hallucination or u.is_burrowed or not kind.movement_speed
+                or kind.name in ("Probe", "SCV", "Drone", "Interceptor", "MULE")):
+            continue
+        # Some air units attack via abilities or interceptors and lack a weapon entry.
+        if not (any(w.type in (1, 3) for w in kind.weapons)
+                or kind.name in ("Battlecruiser", "Carrier", "VoidRay")):
+            continue
+        pos = (u.pos.x, u.pos.y)
+        if u.is_flying:
+            distance = math.dist(origin, pos)
+        else:
+            cell = tuple(map(int, pos))
+            if cell not in paths:
+                continue
+            distance = paths[cell][0]
+        eta = travel(u, distance)
+        key = "ally" if u.alliance == 2 else "own"
+        if key not in result or eta < result[key]["eta"]:
+            result[key] = dict(unit=kind.name, eta=round(eta, 2), fits=eta <= budget,
+                               mode="air" if u.is_flying else "ground", tag=u.tag)
+    return result
+
+
+@dataclass
+class _Combatant:
+    unit: Any
+    kind: Any
+    pos: tuple
+    hp: float
+    shield: float
+    cooldown: float
+    target: int
+    flying: bool
+
+    def hit(self, damage):
+        if self.shield > 0:
+            damage = max(.5, damage - self.unit.shield_upgrade_level)
+            absorbed = min(self.shield, damage)
+            self.shield -= absorbed
+            damage -= absorbed
+        if damage > 0:
+            armor = self.kind.armor + self.unit.armor_upgrade_level
+            self.hp = max(0., self.hp - max(.5, damage - armor))
+
+
+def _skirmish(units, types, walk, focus, rate, route=(), support=None, duration=6,
+              focus_fire=False):
+    """Resolve one local branch in game loops, applying each volley simultaneously."""
+    from math import dist, ceil
+
+    team = focus.owner
+    actors = {u.tag: _Combatant(u, types[u.unit_type], (u.pos.x, u.pos.y), u.health,
+                                 u.shield, u.weapon_cooldown, u.engaged_target_tag, u.is_flying)
+              for u in units}
+    subject = actors[focus.tag]
+    destination = subject.pos
+    waypoints = list(route[1:])
+    ground_locust = next((k for k in types.values() if k.name == "LocustMP"), None)
+    shots = pursuits = 0
+    death_time = None
+    for tick in range(ceil(duration * rate)):
+        active = [a for a in actors.values() if a.hp > 0]
+        if support and tick >= (support[1] + .5) * rate:
+            u = support[0]
+            actors[u.tag] = _Combatant(u, types[u.unit_type], destination, u.health,
+                                        u.shield, 0, 0, u.is_flying)
+            active.append(actors[u.tag])
+            support = None
+        for a in active:
+            if (a.kind.name == "LocustMPFlying" and ground_locust and tick >= rate * .75
+                    and walk(int(a.pos[0]), int(a.pos[1]))):
+                a.kind, a.flying = ground_locust, False
+
+        moves, hits = [], []
+        for a in active:
+            u = a.unit
+            fleeing = a is subject and waypoints and tick >= rate * .5
+            if fleeing:
+                goal = waypoints[0]
+            else:
+                if a.kind.name == "PhotonCannon" and not u.is_powered:
+                    continue
+                # Keep an observed target while legal. Reacquire nearest on death.
+                candidates = []
+                for b in active:
+                    if (u.alliance == 4) == (b.unit.alliance == 4):
+                        continue
+                    weapon = next((w for w in a.kind.weapons
+                                   if w.type in (3, 2 if b.flying else 1) and w.damage > 0), None)
+                    approaching = a.kind.name == "LocustMPFlying" and not b.flying
+                    if not weapon and not approaching:
+                        continue
+                    gap = dist(a.pos, b.pos) - u.radius - b.unit.radius
+                    if u.alliance != 4 and (not weapon or gap > weapon.range):
+                        continue
+                    preferred = focus.tag if focus_fire and u.alliance == 4 else a.target
+                    candidates.append((b.unit.tag != preferred, gap, b.unit.tag, b, weapon))
+                if not candidates:
+                    continue
+                _, gap, a.target, victim, weapon = min(candidates)
+                if weapon and gap <= weapon.range:
+                    if tick >= a.cooldown:
+                        bonus = sum(d.bonus for d in weapon.damage_bonus
+                                    if d.attribute in victim.kind.attributes)
+                        for _ in range(weapon.attacks):
+                            hits.append((victim, weapon.damage + bonus))
+                            shots += 1
+                        a.cooldown = tick + max(1, round(weapon.speed * 16))
+                    continue
+                goal = victim.pos
+            distance = dist(a.pos, goal)
+            if not distance or u.is_burrowed:
+                continue
+            fraction = min(1, a.kind.movement_speed / (16 * distance))
+            pos = tuple(v + (g-v)*fraction for v, g in zip(a.pos, goal))
+            if not a.flying and not all(walk(int(x), int(y)) for x in (a.pos[0], pos[0])
+                                        for y in (a.pos[1], pos[1])):
+                continue
+            moves.append((a, pos))
+            if fleeing and fraction == 1:
+                waypoints.pop(0)
+            elif u.alliance == 4 and fraction > 0:
+                pursuits += 1
+        for a, pos in moves:
+            a.pos = pos
+        for victim, damage in hits:
+            victim.hit(damage)
+        if subject.hp <= 0 and death_time is None:
+            death_time = round(tick / rate, 2)
+    lost = [a for a in actors.values() if a.unit.owner == team and a.hp <= 0]
+    return dict(hp=round(subject.hp, 1), shield=round(subject.shield, 1), death_time=death_time,
+                shots=shots, pursuit_steps=pursuits, losses=len(lost),
+                minerals=sum(a.kind.mineral_cost for a in lost),
+                gas=sum(a.kind.vespene_cost for a in lost))
+
+
+def _battle(raw, grid, types, loss, rate, pid, response):
+    from math import hypot
+
+    units = [u for u in raw.units if u.display_type == 1 and u.unit_type in types
+             and u.alliance in (1, 2, 4) and u.health > 0 and not u.is_hallucination
+             and u.build_progress >= 1]
+    focus = next((u for u in units if u.owner == pid and (u.tag & 0xffffffff) == loss[4]
+                  and types[u.unit_type].name == loss[5]), None)
+    if not focus:
+        return None
+    nearby = sorted(units, key=lambda u: hypot(u.pos.x-focus.pos.x, u.pos.y-focus.pos.y))
+    nearby = [u for u in nearby if hypot(u.pos.x-focus.pos.x, u.pos.y-focus.pos.y) <= 12]
+    if len(nearby) > 48:
+        return {"unavailable": "Too many nearby units for a bounded simulation."}
+    enemies = [types[u.unit_type] for u in nearby if u.alliance == 4]
+    landing = any(k.name == "LocustMPFlying" for k in enemies)
+    if not landing and not any(w.type in (1, 3) for k in enemies for w in k.weapons):
+        return {"unavailable": "No visible direct ground attack to model at this frame."}
+    args = nearby, types, _walkable(grid), focus, rate
+    results = {"hold": _skirmish(*args), "focused": _skirmish(*args, focus_fire=True)}
+    if response.get("escape"):
+        results["escape"] = _skirmish(*args, route=response["escape"]["world"])
+        results["focusedEscape"] = _skirmish(*args, route=response["escape"]["world"],
+                                              focus_fire=True)
+    for key in ("own", "ally"):
+        option = response.get(key)
+        if not option or option["eta"] + .5 >= 6:
+            continue
+        reinforcement = next((u for u in units if u.tag == option["tag"]), None)
+        if (reinforcement and reinforcement not in nearby
+                and any(w.type in (1, 3) for w in types[reinforcement.unit_type].weapons)):
+            results[key] = _skirmish(*args, support=(reinforcement, option["eta"]))
+    return dict(branches=results, landing=landing, participants=len(nearby))
+
+
+def _render_pass(controller, samples, observer, req, staging, enemies, sightings, cues,
+                 loss=None, rate=22.4):
+    from PIL import Image
+
+    previous = {}
+    focus = None
+    snapshots = {}
+    current = int(controller.observe().observation.game_loop)
+    for index, (target, x, y) in enumerate(samples):
+        if current >= target:
+            raise CaptureUnavailable("Replay advanced beyond the requested camera sample.")
+        while current < target - 1:
+            count = min(112, target - 1 - current)
+            controller.step(count)
+            current += count
+        controller.observer_act(_camera_action(x, y))
+        controller.step(1)
+        units = {}
+        remaining = (loss[0] - target) / rate if loss else 0
+        save = 1 <= remaining < 2 or 3 <= remaining < 4 or 6 <= remaining < 7
+        view = _clip_image(req, controller, target, observer, enemies, units,
+                           snapshots if save else None)
+        frame = staging / f"{target}.png"
+        if observer:
+            pair = Image.new("RGB", (req.width * 2, req.height))
+            with Image.open(frame) as player:
+                pair.paste(player, (0, 0))
+                focus, cue = _frame_cue(player, view, x, y, sightings.pop(target), units, previous, focus)
+                if cue:
+                    cue["question"] = _scouting_question(cue)
+                    cues[str(target)] = cue
+            previous = units
+            pair.paste(view, (req.width, 0))
+            pair.save(req.output_dir / f"{index:06d}.jpg", format="JPEG", quality=86)
+        else:
+            sightings[target] = units
+            view.save(frame, compress_level=1)
+        current = target
+    return snapshots
+
+
+def capture_replay_clip(req: CaptureRequest, *, start_loop: int, end_loop: int,
+                        fps: int = 8, loops_per_second: float = 22.4) -> dict[str, Any]:
+    """Render two independent passes into a caller-owned staging directory, including both endpoints."""
+    if (type(start_loop) is not int or type(end_loop) is not int
+            or not 0 <= start_loop < end_loop <= MAX_CAPTURE_GAME_LOOP
+            or type(req.player_id) is not int or req.player_id <= 0
+            or type(fps) is not int or not 1 <= fps <= loops_per_second <= 32
+            or not 1 <= req.width <= 1920 or not 1 <= req.height <= 1080):
+        raise CaptureUnavailable("Invalid replay clip settings.")
+    from tempfile import TemporaryDirectory
+
+    req.output_dir.mkdir(parents=True, exist_ok=True)
+    with _CAPTURE_LOCK, TemporaryDirectory(dir=req.output_dir) as work:
+        with _replay_controller(req, clip=True, observer=False) as runtime:
+            controller, info, replay_data = runtime[:3]
+            enemies, sightings, cues = set(), {}, {}
+            losses = []
+            track = _camera_track(replay_data, req.player_id, enemies, losses)
+            # An event at loop N takes effect in the player observation at N+1.
+            first = max(start_loop, track[0][0] + 1)
+            last = min(end_loop, info.game_duration_loops)
+            if last <= first:
+                raise CaptureUnavailable("No recorded player camera in the requested replay interval.")
+            loops = [first]
+            while loops[-1] < last:
+                loops.append(min(last, first + round(len(loops) * loops_per_second / fps)))
+            samples = []
+            cursor = 0
+            for target in loops:
+                while cursor + 1 < len(track) and track[cursor + 1][0] < target:
+                    cursor += 1
+                _, x, y = track[cursor]
+                samples.append((target, x, y))
+            in_clip = [row for row in losses if first <= row[0] <= last]
+            loss = min(in_clip, default=None)
+            snapshots = _render_pass(controller, samples, False, req, Path(work), enemies,
+                                     sightings, cues, loss, loops_per_second)
+            warnings = _decision_windows(samples, sightings, in_clip, loops_per_second)
+            if warnings and snapshots:
+                types = {u.unit_id: u for u in controller.data_raw().units}
+                cameras = {t: (x, y) for t, x, y in samples}
+                for warning in warnings:
+                    t = warning["loop"]
+                    raw, grid = snapshots[t]
+                    warning["response"] = _spatial_response(
+                        raw, grid, types, loss, t, loops_per_second, req.player_id, cameras[t])
+                    if warning["response"]:
+                        warning["response"]["savings"] = _savings(
+                            raw, grid, types, in_clip, t, loops_per_second, req.player_id,
+                            cameras[t], warning["response"])
+                        response = warning["response"]
+                        response["battle"] = _battle(raw, grid, types, loss, loops_per_second,
+                                                     req.player_id, response)
+                        response.get("escape", {}).pop("world", None)
+                        for key in ("own", "ally"):
+                            response.get(key, {}).pop("tag", None)
+        with _replay_controller(req, clip=True, observer=True) as runtime:
+            controller, observer_info, observer_data = runtime[:3]
+            if observer_data != replay_data or observer_info.game_duration_loops != info.game_duration_loops:
+                raise CaptureUnavailable("Replay changed between capture passes.")
+            _render_pass(controller, samples, True, req, Path(work), enemies, sightings, cues)
+    return {
+        "loops": loops, "fps": fps, "loops_per_second": loops_per_second, "cues": cues,
+        "warnings": warnings,
+        "width": req.width * 2, "height": req.height, "player_id": req.player_id,
+        "camera": "Recorded player camera centers. Original HUD, pitch and zoom are not reproduced.",
+        "start_trimmed": first > start_loop, "end_trimmed": last < end_loop,
+        "actual_game_render": True,
+    }
+
+
+def _capture_locked(req: CaptureRequest) -> dict[str, Any]:
+    safe_key = _safe_name(req.moment_key)
+    stem = f"{safe_key}-{int(round(req.second * 10)):06d}-p{int(req.player_id)}"
+    if req.game_loop is not None:
+        stem = f"{stem}-g{req.game_loop}"
+    stem += "-bgr1"  # Earlier still caches had red and blue reversed.
+    player_path = req.output_dir / f"{stem}-player-pov.png"
+    truth_path = req.output_dir / f"{stem}-observer-truth.png"
+    player_minimap_path = req.output_dir / f"{stem}-player-minimap.png"
+    truth_minimap_path = req.output_dir / f"{stem}-truth-minimap.png"
+    metadata_path = req.output_dir / f"{stem}.json"
+
+    if player_path.is_file() and truth_path.is_file() and metadata_path.is_file():
+        return json.loads(metadata_path.read_text(encoding="utf-8"))
+
+    with _replay_controller(req) as runtime:
+        controller, info, _, replay_version, version_resolution, runtime_context, map_data_error = runtime
         loops_per_second = 22.4
         if getattr(info, "game_duration_seconds", 0) and getattr(info, "game_duration_loops", 0):
             loops_per_second = float(info.game_duration_loops) / float(info.game_duration_seconds)

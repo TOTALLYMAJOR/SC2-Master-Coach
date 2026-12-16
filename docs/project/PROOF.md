@@ -113,6 +113,249 @@ carry target-environment or real-replay visual proof.
   and independent human acceptance remain open. Windows permits only one
   Sandbox guest at a time in this environment.
 
+## TEAM-26 crash recovery
+
+2026-12-15. Local checkpoint on build 98745. 8 independent player-view matches yielded 159 eligible six-second forecasts. The frozen model got 126 correct (79.2%), with 8 missed losses and 25 false alarms. This includes the two earlier independent matches. Player Brier error was 0.133 versus 0.208 for hold alone. Sampling favored shorter matches from one player. Partial or misaligned captures were excluded. The target of 10 to 20 player-view matches remains open.
+
+Two additional matches completed as full-vision diagnostics with 150 and 293 snapshots. The hold model scored 24/29 and 14/18 respectively. These runs used the observer controller directly before the CLI integration. Their metadata was labeled explicitly before scoring. Native player-view access violations persist. Neither disabling score and selection updates nor using a teammate prevented them. The cause remains unknown.
+
+Use `python -m scripts.calibrate_battle REPLAY NEW_FOLDER --capture-player PID --independent --observer` to avoid the crashing player pass. Independent player runs also retry a disconnected session in observer mode. The validator rejects observer inputs. Only the offline audit changed. No desktop build, release or recommendation promotion. The full suite passed 393 tests with two skips before the final retry change. Both focused suites passed 26 tests after it.
+
+## TEAM-25 independent validation
+
+2026-12-15 | Local research, TESTED. The current audit reads the observed game loop after each step, advances only the remainder of a short step, and rejects terminal, stale, backward or overshooting observations. A synchronization error or PySC2 disconnect triggers one fresh rendered attempt in a separate directory. No frames are spliced. Rendering is the default for new captures.
+
+The original training replay completed 626 scheduled samples through loop 28045, including both previously failing offsets. All 367 overlapping snapshots matched the previous capture on visible owned unit tags, types and positions rounded to three decimals. The previously inspected loss at loop 22063 was present in the tracker and visible in the preceding sample. This replay was used only for synchronization and the original frozen fit. Its new samples did not enter independent scoring. The cause of the earlier clock mismatch remains uncertain.
+
+### Independent test results
+
+Two distinct 3v3 matches from the same Protoss player completed all eligible samples. One used raw capture and one used rendered capture. Two additional matches were excluded after repeated native SC2 access violations and socket disconnects. This creates a possible selection bias. No data from interrupted runs contributed to scores.
+
+| Test | Scheduled | Contact episodes | Predictions | Recorded losses | Correct | Missed | False alarms | Brier |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | 205 | 3 | 10 | 2 | 10 | 0 | 0 | 0.046 |
+| B | 445 | 9 | 20 | 9 | 18 | 1 | 1 | 0.143 |
+| Pooled | 650 | 12 | 30 | 11 | 28 | 1 | 1 | 0.110 |
+
+Of 650 snapshots, 538 lacked eligible contact, 55 overlapped a previous horizon and 27 were unsupported. Each prediction concerns one selected ground unit or structure within six seconds. Tracker owner, tag and death loop were checked for every label. No sampled visible owned unit persisted beyond its recorded death. Both errors involved Stalkers in B. Focused targeting caught the missed loss but raised additional false alarms.
+
+The training set stayed at 30 examples with six deaths. Frozen risks at a 0.5 threshold gave 90.9% precision and recall. Hold alone also got 28/30 with lower Brier error (0.067). Focused targeting got 26/30 (0.133). Predicting survival got 19/30 (0.367), and constant training prevalence scored 0.260. These are correlated observations within two matches. They do not establish counterfactual outcomes, general accuracy or improved recommendations.
+
+Run `python -m scripts.calibrate_battle REPLAY NEW_FOLDER --capture-player PID --independent` per test replay and `python -m scripts.validate_matches TRAIN TEST_A TEST_B` against the frozen training audit. The latter checks distinct replay digests, schedule coverage, original training risk arithmetic and absence of test fitting or filtering. Legacy training uses its metadata digest. Keep local files private. The Python suite passed 391 tests with two skips (filesystem links and optional replay fixture). Next research work is to isolate the native crashes and replicate on more players before changing advice.
+
+## TEAM-24 calibration
+
+2026-12-15. Research-only audit of a single local 3v3 replay. The initial SC2 pass stopped on a loop mismatch after 367 aligned two-second snapshots through loop 16442. The verified prefix included 208 snapshots without contact and 112 overlapping or too close to the preceding prediction. That left 47 forecasts across 10 contact episodes. No previously reviewed warning fell in this prefix.
+
+Each sample selects the closest completed, visible ground unit of the selected player within eight map units of a visible enemy with a ground attack or a flying Locust. Non-overlapping six-second windows predict a tracker death of that unit. A gap over 12 seconds starts a new episode. The two simulation policies retain the initial target or prefer the selected unit. Fit a death rate per pair of binary forecasts using only the first six episodes (30 forecasts, six deaths). Add two pseudo-observations at the training prevalence, also used for unseen pairs. A risk of at least 50% predicts death.
+
+### Chronological holdout
+
+A retry yielded loop 15846 instead of 16397 and was rejected before merging. Every forecast label was independently matched to the original tracker. Agreement on loop numbers alone cannot rule out simulation drift. The 370 passing tests (two skips, 100 warnings) include checks for target eligibility, scoring and partition isolation. The skips concern filesystem link permissions and an optional external replay fixture. No lifecycle promotion or change to the next proof event.
+
+Four later episodes, 17 predictions, seven deaths. Lower Brier scores indicate lower mean squared probability error. Hard predictions are scored as 0 or 1.
+
+| Model | Correct | Deaths caught | False alarms | Brier |
+| --- | ---: | ---: | ---: | ---: |
+| Always survives | 10/17 | 0/7 | 0 | 0.412 |
+| Training death rate (20%) | 10/17 | 0/7 | 0 | 0.287 |
+| Hold | 13/17 | 7/7 | 4 | 0.235 |
+| Focus fire | 11/17 | 7/7 | 6 | 0.353 |
+| Calibrated | 13/17 | 7/7 | 4 | 0.158 |
+
+Precision for the calibrated model was 7/11. The classification matched hold, with lower probability error on this small split. Twelve of 17 forecasts came from one episode and 15 selected buildings. These are correlated observations from one match and a single player. This measures factual loss prediction under model assumptions, not whether a different action would have saved a unit. No recommendation expansion or production calibration.
+
+### Reproduce locally
+
+Run `python -m scripts.calibrate_battle REPLAY PRIVATE_FOLDER --capture-player PID --rate 22.4` from the checkout with the compatible SC2 runtime. Supply the actual game rate and a fresh private folder outside source control. Pass `--exclude-loop LOOP` for each previously studied event. Rerun without the capture flag against the same folder to score recorded snapshots. The digest check binds each dataset to its replay. Keep telemetry and per-unit outputs local.
+
+## TEAM-23 battle simulation
+
+2026-12-15. Clip cache v7. Six-second local direct-fire scenarios use up to 48 visible units within 12 map units. Alternatives vary the selected unit's route, enemy target priority and eligible support. Ground pursuit stops at blocked terrain. Hits resolve together after targeting. Base damage, attribute bonuses, armor, shields and cooldowns are modeled. No spell, projectile, upgrade-damage, collision or spawning simulation. Flying Locusts attempt to land at 0.75 seconds.
+
+Reparsed a private replay against stored SC2 player observations, grid and build data. The earlier warning lacked a visible modeled attack. The later snapshot contained 35 participants. Standard targeting left the Probe intact against an observed loss at 1.12 seconds. Focus fire produced a loss at 1.16 seconds holding and 2.86 seconds pulling back. The close timing in one scenario is not forecast validation. Headless Edge checked both warnings, 350 frame bindings, toggle, playback and responsive widths. The suite passed 367 tests with 100 warnings and two skips for link permissions and an optional replay fixture. No fresh installer verification or owner acceptance. Existing lifecycle, blockers and NEXT proof unchanged.
+
+## TEAM-22 counterfactual combat
+
+2026-12-15. Clip cache v6. Compare unique personal enemy-attributed losses within 12 map units and 10 seconds of the first loss. Require a completed, visible owner, type and tag match for potential savings. Allow 0.5 seconds to react. Reject ground pullbacks ending inside visible ground attack range. Support requires an additional second to intervene against the same opponent within six units of the initial loss. Compare scenarios separately. These timing and exposure checks cannot prove a kill prevented, income recovered or a change to match outcome.
+
+Reparsed a local replay and used saved SC2 unit data, pathing and player observations. Eight Probes and one Gateway cost 550 minerals and zero gas. Eight of nine units matched each warning snapshot. Pullback ceilings were five and four Probes respectively. Both support options counted the same Gateway. Edge checked 350 frames, controls, both estimates and responsive layouts. Python suite passed 363 tests, with 100 warnings and two skips for filesystem link permission and an optional replay fixture. Fresh installation, actual counterfactual survival and owner acceptance remain unverified. Registered lifecycle, blockers and NEXT proof unchanged.
+
+## TEAM-21 spatial responses
+
+2026-12-15. Clip cache v5. At each warning jump, match the selected ground unit by owner and tracker tag. Search eight-way SC2 pathing cells with no blocked diagonal cuts. Compare a short pullback gaining four units of clearance from the visible enemy sample with direct air travel and ground travel within 32 pathing units. Base speed uses 16 simulation loops per second, converted to the clip clock. Support is a modeled arrival at the starting position. It does not establish attack range, readiness, reaction time, buffs, dynamic collisions, enemy response or survival.
+
+A local SC2 player pass sampled the map, units and build data at the warning loops. The earlier frame placed 163 of 167 mobile friendly ground units on walkable cells compared with 68 using reversed rows. The selected Probe matched both samples. With 3.12 seconds to its recorded loss, a 4.7-unit route took an estimated 1.19 seconds. With 1.12 seconds remaining the estimate was 1.30 seconds. Carrier and allied Zergling travel estimates were 6.24 and 7.61 seconds. Damage onset remains unknown.
+
+Python suite passed 359 tests with 100 warnings. Two skipped for filesystem link permission and the optional replay fixture. The local Edge viewer paired the new snapshot estimates with the previously captured 350 frames. Both jumps, route clearing, timing, keyboard controls and narrow layouts passed. The private replay and diagnostic files remain outside Git. No new installer run or owner acceptance. Lifecycle, registered blockers and NEXT proof unchanged.
+
+## TEAM-20 decision windows
+
+2026-12-15. Cache v4. Estimate scout, reposition and retreat windows using one-second bands ending 6, 3 and 1 seconds before the first personal enemy-attributed loss in a clip. Require an on-camera estimate within 12 world units of the loss and matching enemy owner. This is retrospective. The unit need not be the killer. Engagement onset, available routes and the last safe instant remain unknown.
+
+Local Ujari replay parse placed the first Probe loss at loop 22063. Saved team-visible observations supported reposition at 21993 and retreat at 22038. Scout withheld. Isolated Edge viewer using the production module and saved data checked 350 frame bindings, both jumps, keyboard stepping, toggle, playback and widths 320/390/1280. Synthetic tests cover all three leads and exclusions. Python suite 353 passed, 2 skipped (link privilege and optional real replay smoke fixture), 100 warnings. No fresh installed-app capture or owner acceptance. Registered blockers and NEXT proof unchanged.
+
+## TEAM-19 clip coaching
+
+2026-12-15. Local SC2 Ujari diagnostic captured 350 paired frames with separate player and observer observations at loops 21744 to 22720. Reprocessed saved JPEG channel bytes and raw unit samples through the updated render passes. This was a diagnostic replay of captured data, not a fresh in-app capture on the final code. Raw lossless player sample decoded identically via clip and still functions. BGR correction restored blue player markings. Old still and clip cache keys retired. Exact case and replay files stay outside Git.
+
+65 observer-only stationary cues, 47 visible moving cues and 117 visible stationary cues. At 22080 a burrowed Swarm Host near the upper left suggested a detection check. Movement while hidden covered synthetically only. Locations approximate at default camera settings. Visibility cannot establish attention. Headless Edge loaded the corrected local viewer, sought by keyboard, played, paused and jumped back. The overlay was still pending at that checkpoint. Python tests 347 passed, 2 skipped (filesystem link permission and optional replay fixture), 100 warnings. No installer or owner acceptance claim. Existing blockers and next proof remain unchanged.
+
+2026-12-15 SVG follow-up. The local Ujari viewer ran the production clip module with saved paired frames and cue JSON substituted for the capture API. Headless Edge checked all 350 image filenames, ring counts, coordinates and question text against loop keys. At 22080 the observer-only ring covers the burrowed Swarm Host group. Visible movement tracked across frames 81 and 90. The Locust area at 180 is approximate. Playback, seek, jump and toggle passed. Independent keyboard and layout checks at 320, 390 and 1280 CSS pixels found no horizontal overflow. This checks presentation against the stored data. Fresh capture via the installed app and owner acceptance remain unverified.
+
+## TEAM-18 independent passes
+
+Working tree on 44b4617, 2026-12-15. CAP-012 uses a selected-player replay with fog and a separate observer replay with fog disabled for TEAM-17 clips. Both follow the last recorded camera center strictly before the sampled game loop. The player pass stages lossless frames locally. The observer pass pairs them by exact loop. Cache version 2 prevents reuse of old single-pass clips. Standalone still capture remains separate.
+
+Python suite 344 passed, 100 warnings. Two skips required filesystem-link privileges and an optional smoke fixture. A local camera jump recorded at loop 1173 took effect in player telemetry at 1174. Prior capture telemetry matched the corrected rule for all 350 samples. On the authorized local replay, build 98745, the new renderer produced 350 pairs at 8 fps over loops 21744 through 22720. All 350 simulation loop IDs matched between passes. Player telemetry agreed with recorded coordinates for all samples, including 29 changes. Phase correlation of cropped luminance edges peaked at zero horizontal and vertical displacement in every pair. In a separate fixed-camera control at loop 1200 the observer revealed a Hatchery and workers hidden from the player. The control used a deliberately chosen position, outside the recorded player camera path.
+
+This evidence applies to the tested replay and runtime. It does not demonstrate original HUD or zoom reproduction, every replay build, installer behavior or owner acceptance. No change to the registered lifecycle state, blockers or NEXT proof.
+
+## TEAM-17 clips
+
+2026-12-15 on 44b4617, local working tree. Replay Autopsy requests each deduplicated qualifying 3v3 window in sequence. The server rechecks case identity and derives the interval. Local rendering samples at 8 fps and pairs two 640 by 360 RGB observations at the same simulation loop before publishing a JPEG sequence. Recorded camera centers do not recover original HUD, pitch, zoom or desktop footage. Tracker timestamps use whole seconds. Missing camera, build or map support may prevent capture. Replay edges can shorten the lead or tail.
+
+The authorized local replay yielded four windows and 2,072 recorded camera centers without starting SC2. Python suite 340 passed, 100 warnings, two skipped for filesystem link permissions and an unset optional replay fixture. Simulated controller tests covered timing drift and RGB pairing. Local route tests checked selection changes, cache reuse, frame retrieval and rendering failure. Edge used synthetic frames for keyboard expansion, playback, pause, scrubbing, event jump, mobile width and reload. The first browser probe used a blocked evaluation method. The rerun used accessible controls without changing security settings.
+
+Real SC2 visual output, camera alignment, fog differences, rendering cost, packaged operation and owner acceptance remain UNVERIFIED. Check the first completed pair on an installed exact build and compare the same loop against replay playback before relying on it.
+
+## TEAM-16 weekly training
+
+2026-12-15, working tree on 44b4617. Performance summarizes matching reports through the displayed case for the local Monday–Sunday week. The first weekly attempt anchors the check. Before that attempt, unresolved prior setbacks take precedence over the current recommendation. Two misses qualify a setback and two consecutive completions clear it. Only reports for that focus count. Missing or missed checks break the streak. Two consecutive completions suggest a different available priority or maintenance. Tracking stays explicit and saved objectives remain locked.
+
+Seven Node tests passed for attribution, local date boundaries, rollover, prior setbacks, missing reports, retries and advancement. Synthetic Edge flow used five games with a fixed clock. Changing an unknown report to completed yielded two consecutive completions, survived reload and allowed keyboard access and mobile navigation back to Replay Autopsy. The weekly goal measures reported checks. Actual practice, effectiveness and packaged behavior remain unverified.
+
+## TEAM-15 longitudinal report
+
+Local working tree on 44b4617. Performance pairs each tracked objective with the immediately following comparable replay through the dashboard game. Completed divided by completed plus missed gives the reported rate. Unknown responses break that objective's completion streak. Two misses flag a recurring setback. Two consecutive completed attempts on the same objective show sustained reported progress. Priorities favor unresolved repeated misses, then recent misses. Player reports cannot establish gameplay impact. Storage remains capped at 100 tracked objectives. The timeline shows the latest 20 follow-ups with all paired results in the table.
+
+Eleven focused API tests passed, including nine comparable games alongside an unchanged eight-game trend. Three Node tests passed for attribution, ordering, rates and streaks. Synthetic Edge checks showed 33% rising to 50% after a report, persistence after reload and a four-row table at 390 pixels. The first navigation check timed out on the latest row. After adding the dashboard case ID fallback, the rerun verified the latest link and opened the corresponding Replay Autopsy. Human and packaged acceptance remain open.
+
+## TEAM-14 scorecard
+
+Local working tree on 44b4617. Tracking saves up to 100 objective snapshots in browser storage. A later matching case can show an earlier tracked check, including retrospective comparisons. Matching uses the immediate prior compatible case, selected player and play time. This cannot establish that the objective was practiced before the game. A repeated measured cue initially retains the check. Reported misses retry, completion returns to ranked advice and uncertainty leaves accomplishment unconfirmed. Tracking the new objective locks its previous report.
+
+38 replay tests and eight focused API tests passed. Synthetic Edge flow checked tracking, missed and completed reports, persistence across Performance and Replay Autopsy, and narrow layout. A subsequent Node check exercised repeated economy and teamwork cues, changing answers, uncertainty and locking. Human benefit, installation and gameplay remain unverified.
+
+## TEAM-13 one objective
+
+Local working tree on 44b4617. The selected player's current recurring economic correction takes precedence over an actionable teamwork drill, then a composition review (one type accounts for at least 75% of four or more army losses in a ranked window), engagement review (three or more losses), a single opening correction and a baseline. This order is a heuristic. The success check is a prompt for the player. Loss composition cannot establish the full army mix or explain a defeat.
+
+Python suite 330 passed, two skipped, 100 warnings. Synthetic tests exercised all four domains, baseline, player selection and conflicting signals. Headless Edge at 1280 and 390 pixels confirmed one visible objective in each primary panel, the same economic title after keyboard navigation and reload, success checks and page width. Packaged behavior and player benefit remain unverified.
+
+## TEAM-12 adaptive teamwork
+
+Local working tree on 44b4617, 2026-12-14. Performance recomputes a suggested drill from up to eight comparable matches. The second occurrence starts a focus. Simultaneous qualifying cues prefer split, timing, then isolation. A missing opportunity interrupts the streak. Two consecutive eligible games without the cue trigger review. The next suggestion requires recurrence and a hit in the latest game.
+
+Independent eight-match API test covered start, interrupted progress, relapse and advancement. Headless Edge with five synthetic games at 1280 and 390 pixels showed the switch from isolation to attack timing, keyboard history expansion, missing evidence and correct replay navigation. Python suite 325 passed, two skipped, 100 warnings. These observations do not establish drill adherence, player improvement or packaged behavior.
+
+## TEAM-11 cross-game teamwork
+
+2026-12-14, local changes on 44b4617. Performance ranks repeated possible isolation, split fighting and delayed nearby allied kills by matching games in the last eight comparable reports. Split fighting requires possible isolation, a personal kill and an allied kill over 50 units from the first casualty. Timing review requires a personal loss and first nearby allied kill at least ten tracker seconds after the exchange starts. These are review thresholds, not validated measures of coordination.
+
+Python suite 324 passed, two skipped, 100 warnings. A synthetic case API test checked two matching games around one missing combat record. Headless Edge checked three recurring cues, keyboard expansion, width and links to both synthetic cases at 1280 and 390 pixels. Human benefit and packaged behavior remain unverified.
+
+## TEAM-10 team coordination
+
+2026-12-14, local changes on 44b4617. Replay Autopsy ranks exchanges by personal casualty events (kills and losses, minimum two) within 25 map units of the first casualty and 20 tracker seconds. Each personal event contributes to one ranked group. The same interval can contain nearby allied kills or losses and separate activity over 50 units away. The middle distance stays unclassified. Missing streams withhold analysis and missing positions in the interval suppress possible isolation. A reinforcement observation requires an army unit born since the start with a unique matching tag and owner credited for a nearby kill within 60 tracker seconds after the exchange.
+
+The local Python suite passed 323 tests with 100 warnings. Two skipped checks required filesystem link support and an optional genuine replay configuration. Synthetic API tests cover win, loss and unknown results, incomplete evidence, ambiguous tags and time and distance boundaries. Headless Edge exercised synthetic cases at 1280 and 390 pixels, keyboard focus, disclosure controls, reload and page width. The authorized local replay returned three windows. In tracker seconds 1380–1399 the selected player lost 22 units, with 11 allied kills and four allied losses elsewhere and no nearby allied casualties or credited kills. No reinforcement link was found in the three windows.
+
+Locations describe deaths. They do not establish ally presence, attack orders, vision, exact arrival, responsibility or the cause of a loss. Gameplay, packaged behavior and player benefit remain UNVERIFIED. CAP-001 retains its lifecycle state and existing next proof.
+
+## TEAM-09 postgame review
+
+2026-12-14, working tree based on 44b4617. The pinned suite returned 311 passed, 100 warnings and two skips (filesystem links unavailable and the separate optional replay smoke unset). Synthetic parser and API checks covered friendly fire, attribution, late events, recovery, unknown and conflicting outcomes, absent tracker data and short games. Headless Edge exercised the report jump, keyboard disclosure and reload at 1280 and 390 pixels. The synthetic confirmed defeat and neutral review were labeled separately.
+
+A fresh, isolated parse of the authorized private replay verified the neutral path and late-game tracker coverage. Its outcome was unknown. This is not confirmation of the defeat path on a real match. No replay file was added to the repository or installer.
+
+The report ranks up to three groups of at least two personal opponent-attributed losses in 20 tracker seconds by count, then earliest occurrence. It flags locations more than 25 map units from the first loss. Before and recovery readings must be within 15 tracker seconds of their reference points. Production uses up to 60 tracker seconds on each side. These are review heuristics. Unit births and casualties can miss morphs and unsupported types, concurrent fights can overlap, and match times derived from clock ratios are approximate. No trade valuation, team blame, causal diagnosis, deployment or player benefit is established. Existing blockers and the next proof event are unchanged.
+
+## TEAM-08 Performance dashboard
+
+2026-12-14, working tree based on 44b4617. Pinned suite returned 301 passed, 100 warnings and two skips (filesystem links unavailable and opt-in genuine replay unset). The API fixtures checked selection, play order, ties, missing observations and an eight-game chart with a longer underlying history. JavaScript syntax and whitespace checks passed.
+
+Headless Edge used isolated synthetic cases. The empty library offered import. Five games showed three worker plateaus followed by two absences, three mineral bank observations and no supply measurements. All three SVG text equivalents matched the table. The log contained the source and four follow-ups. Keyboard review returned to Practice and opened the suggested replay after reload. Desktop and phone captures were reviewed. The mobile table was adjusted to keep words intact. Page widths from 360 to 1440 pixels were sampled.
+
+Local screenshots are in output/personal-windows-candidate/team-qa/perf.png and perf-mobile.png. No installer rebuild, playtesting, genuine multi-game validation, owner visual acceptance or outcome claim. CAP-001 and CAP-016 remain TESTED. Blockers and the next proof event are unchanged.
+
+## TEAM-07 training plan
+
+2026-12-14, working tree based on 44b4617. The pinned suite returned 299 passed, 100 warnings and two skips (filesystem links unavailable and optional genuine replay smoke unset). Node assertions covered five stages, duplicates, invalid receipts and tied times. API checks confirmed a competing issue in 2/5 games did not trigger a switch, 3/5 qualified, and changing the selected player invalidated the suggestion.
+
+Headless Edge at 390px walked five synthetic games. A worker plateau prompted repetition and then a narrower drill. Two subsequent comparable games without a plateau opened review of a recurring mineral bank. Reload preserved the worker drill. Following the suggestion and explicitly selecting the new target started the mineral drill with fresh progress. No horizontal overflow was observed at this width.
+
+Two consecutive absences are a review heuristic. The plan uses evaluated follow-ups for this drill. Mastery, player benefit and packaged acceptance remain unverified. No lifecycle promotion, blocker change or next proof change.
+
+## TEAM-06 cross-game coaching
+
+2026-12-14, local working tree based on 44b4617. The pinned tests directory returned 296 passed, 100 warnings and two skips (filesystem link unavailable and optional real replay smoke unset). Four new API tests cover chronological selection, team swaps, incompatible cases, missing measurements, conflicting timestamps and priority changes. An earlier recurring plateau outranked a new mineral bank. When the plateau was absent and the bank repeated, the bank became the target.
+
+Headless Edge at 390px used three isolated synthetic cases after first-run dismissal. Keyboard navigation opened the timeline with no comparison, then a 2/2 plateau and then 2/3 with the plateau absent in the latest game. The second game's target persisted through Practice reload. The comparison fit the viewport. A single authorized local team analysis separately produced a calculated index. No private game was used to simulate a second observation.
+
+History searches the 100 recent cases for distinct, strictly earlier games. Each signal requires at least two appearances in at least half of its measurable games to count as recurring. Ambiguous previous observations are withheld. Display names are player reports and can collide across accounts. Genuine matched-history validation, packaged checks and coaching outcomes remain UNVERIFIED. No promotion or change to the next proof event.
+
+## TEAM-05 opening comparison
+
+2026-12-13, local working tree based on 44b4617. The pinned environment ran the tests directory with 292 passed, 100 warnings and two skips (filesystem link unavailable and opt-in replay unset). Independent fixtures cover ordered starts by player and race, same-side timing pairs, intervening shortfalls and missing readings. The replay route passed Node syntax checking.
+
+An isolated fresh 3v3 import in headless Edge showed a Forge at 0:58 followed by a Photon Cannon at 2:48, with opening structures 24 seconds apart on one side and 3 seconds on the other. The 30-second threshold is a display heuristic. The report shows observed starts only. Keyboard navigation opened the comparison at 390px without page overflow. At 780px the expanded report showed both teams and all six builders. The selected drill retained its recovery time and construction context after reload.
+
+The 3:40 sample left 265 minerals after a hypothetical 50-mineral reserve. The comparison used a later reading of 335 minerals at 4:10. This arithmetic assumes unchanged other spending and does not establish actual production availability, additional income or a better outcome.
+
+Separately, running the opt-in genuine replay smoke with this team game failed its 1v1, participant, dense stats and application identity checks. Parser, enrichment and case integrity checks passed. This is outside the 1v1 acceptance case. No change to that gate, packaged proof, live coaching authority or player acceptance.
+
+## TEAM-04 worker recovery
+
+On 2026-12-13 the working tree based on `44b4617` passed 289 tests with 100 warnings. The host filesystem link and optional genuine replay smoke test skipped. The independent Master Intel run passed 42 tests after reproducing and correcting a fallback that could offer a drill for an invalid roster or digest. Both changed route modules passed Node syntax checks.
+
+In a separate isolated fresh import of the consented 3v3 replay, automated Edge checks confirmed a selected-player loss, later training command and later birth on the tracker clock. The budget scenario matched the observed sample and showed the remaining minerals and supply. The construction summary separated the player, allies and opponents. Keyboard activation saved the timed drill, including its recovery explanation, through reload. Checked at 390 CSS pixels and inspected the expanded team summary at 780 CSS pixels. The replay and captures stayed outside Git.
+
+The events cannot link a particular order to a birth or prove idle time. Reserving resources does not simulate build feasibility, production queues or the match outcome. Team construction is retrospective evidence. The changed code has no new installer, playtest or owner acceptance.
+
+## TEAM-03 opening timeline
+
+On 2026-12-13 the working tree based on `44b4617` passed the focused parser and timeline checks and the full tests directory (284 passed, 2 skipped for the filesystem link and opt-in smoke check). The local check used a fresh isolated parse of the authorized 3v3 replay. Edge opened Event timeline by keyboard at 390 CSS pixels. The selected player's worker death appeared beside same-second economy samples. A simulated older response without the new records displayed the missing-evidence explanation. These checks do not establish the cause of a plateau or player improvement. The installer remains unchanged.
+
+## TEAM-02 comparison
+
+Opening context, 2026-12-13. The working tree passed 282 tests. The host filesystem link and opt-in real replay smoke checks skipped. Pytest covered worker count, mineral bank, fractional supply and gaps in observed data. A separate automated Edge check opened the authorized isolated case at 390 CSS pixels. The worker recommendation displayed the preceding and opening readings, and its explanation survived saving and reloading Practice. The test establishes display and persistence only. Gameplay, cause and effectiveness remain unverified.
+
+Recent recommendations, 2026-12-13. The working tree passed 281 tests with two skips (filesystem link and opt-in genuine replay smoke). Node under pytest checked the three-game limit, duplicate and unrelated observations, repeated and absent patterns, and mixed outcomes for the active drill. After a navigation timeout, an automated Edge check opened the isolated source case directly. One simulated follow-up showed timing details. After a second simulated observation and reload, Practice showed a plateau in one of two games and suggested comparing the openings. The card fit at 390 CSS pixels. No gameplay or real multi-game outcome was evaluated.
+
+Mismatch recovery, 2026-12-13. The regression test first returned a generic map warning. It now covers both values, mode, lineup differences, duplicate content, missing evidence, and the player and source actions. In Edge at 390 CSS pixels, a simulated later match with a different player selected produced zero practice observations. Keyboard activation opened the roster and focused the selected player. Correcting the selection restored the comparison in Practice after reload. After an initial navigation timeout, the isolated Edge check used the direct replay route. Keyboard activation of Open original replay returned to the source case after a simulated source selection mismatch. Practice still counted zero observations.
+
+Selection recovery, 2026-12-13. The saved comparison originally remained visible after changing players. The regression test now checks both replay selections, missing selections, reload and restoration. In headless Edge at 390 CSS pixels, keyboard selection of a different player in the simulated follow-up hid the result after reload. Returning to the original player restored it after reload. The browser uses its last known selections and refreshes them when opening the corresponding six-player reports. Changes made in another profile can remain unknown until the reports reopen.
+
+On 2026-12-13 the working tree based on `44b4617` passed 280 tests under `python -m pytest -q tests`. The host link check and opt-in real replay smoke test skipped. Node syntax checks passed for the three changed JavaScript modules. The regression test compares distinct windows and exercises player, chronology, digest, lineup and coverage guards.
+
+Headless Edge used an isolated authorized local case and a simulated later API response with team numbers reversed and roster order changed. Replay and Practice showed the same comparison after reload at 390 CSS pixels. This verifies the interface with simulated follow-up data only. Display names cannot authenticate accounts. No installer rebuild, genuine second match, owner acceptance or improvement claim.
+
+## Personal 3v3 economy review on 44b4617
+
+On 2026-12-13 the private Windows build checkout at `44b46175814817cba884daa1431a047e0e810d5e` passed JavaScript syntax checks and `python -m pytest -q` with the genuine replay opt-in enabled (281 passed, 100 warnings).
+
+The owner-authorized team replay and a private copy of its older saved case both returned a personal worker check at 3:40 and 4:50. Eight tracker samples in that interval showed 15 workers, followed by 16 at 5:00. This establishes a flat count. Production pauses, losses and intent require further evidence. No stored case migration is required.
+
+Local Edge displayed both team lineups and the selected player's tracker sample. Keyboard activation saved the drill. Practice retained it on reload and offered a later 3v3 import. At 390 CSS pixels the document fit the viewport. The navigation strip scrolls separately. The full team coaching experience, actual frames, strategic conclusions and better player outcomes remain outside this proof.
+
+### Installed 3v3 walkthrough
+
+The installer in `output/Windows-44b4617/` had SHA-256 `83ccfc5f399777dd549cba0970a8bcac9ff6645d0d66d5053c08d9109c853a0f`. The package manifest matched all three artifacts. The portable ZIP passed integrity testing. The separate opt-in 1v1 smoke passed with exact artifact identity.
+
+On 2026-12-13 a fresh offline Windows Sandbox 10.0.26100.0 with WebView2 present verified the installer hash, installed both shortcuts, launched the packaged parser and persisted the team replay with matching bytes. Windows UI Automation selected the player and checked the lineup, reconstruction label, 3:40 tracker sample, worker-growth drill and next 3v3 import action. The driver confirmed the normal close dialog and recorded exit 0. Practice retained the target and import action after relaunch. Local evidence lives in `output/personal-windows-candidate/guest-evidence-44b4617/` and `team-qa/duel.json` under the same candidate root. Owner installation, a second comparable team replay and human acceptance remain unverified. No lifecycle promotion.
+
+## Windows continuity on 306cc86
+
+On 2026-12-13 the isolated checkout at `306cc860aa7e93f5ecf31cea4a25a997089fdebd` produced a private Windows installer and portable ZIP. Installer SHA-256 was `46a4852a293b9ace0eba73142c72830676a6727c9b4e4a3677912bbf3a9028e2`. The manifest, hashes and dependency inventory are in local `output/Windows-306cc86/`.
+
+- Python 3.12.10 ran `python -m pytest -q --disable-warnings --junitxml=<local report>` with the consented replay enabled. All 264 tests passed with 100 warnings. All 105 ledger test references matched passing file and test names. These dates cover local tests only.
+- `scripts/real_replay_smoke.py` passed with the exact installer and manifest, pinned parser, observed patch 5.0.17.98745, five-minute sampling and case integrity.
+- A fresh offline Windows Sandbox 10.0.26100.0 with WebView2 present checked the installer hash, installed both shortcuts and persisted identical replay bytes. Master Intel showed reconstruction and the 0:40 tracker sample. The selected target was `Protect supply headroom for five minutes`.
+- The initial driver could not establish the exit code. A second check missed the confirmation dialog. Resolving the installed window's active popup identified its OK button. A repeat Guided Execution session recorded one manual intel report. Normal close with confirmation exited 0. After relaunch, Practice displayed the same drill and the same Dec 13, 2:35 AM receipt. The earlier 2:34 AM receipt was distinguishable.
+- Local evidence under `output/personal-windows-candidate/guest-evidence-306cc86/` includes `results.xml`, `exact-smoke.json`, `install-smoke.json`, `packaged-ui-acceptance.json`, `repeat.json` and `continuity.json`. Preserve the failed attempts alongside the successful repeat.
+- Voice readiness was reported. Microphone recognition, actual SC2 frames, missing-WebView2 installation and human comprehension remain unverified. BLK-001 stays open. No lifecycle promotion.
+
 ## Current Local Proof Record
 
 On 2026-12-09 the correction ranking used a direct practice cue to break a

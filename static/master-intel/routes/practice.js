@@ -1,6 +1,103 @@
-import { correctionDrill } from "./replay.js";
+import { correctionDrill, replayFollowup } from "./replay.js";
 
 let statusMessage = "";
+
+export const TEAM_REVIEW = {
+  WORKER_CONTINUITY_STALL: ["Worker count plateau", "Check for worker losses or a planned pause before changing worker production."],
+  SUPPLY_BLOCK_EXPOSURE: ["Supply block", "Check when you started the next supply provider relative to the production cycle."],
+  MINERAL_FLOAT_EXPOSURE: ["High mineral bank", "Identify what you were saving minerals for and what you could afford to start sooner."],
+};
+
+// Practice history already scopes the drill and player and sorts by game time.
+function teamGames(code, history) {
+  const games = new Map();
+  for (const row of history) {
+    if (row.teamComparisonVersion !== 1 || row.focusCode !== code || !row.targetDigest
+        || row.targetDigest === row.sourceDigest || games.has(row.targetDigest)
+        || !["needs-report", "not-observed"].includes(row.status)) continue;
+    games.set(row.targetDigest, row);
+  }
+  return [...games.values()];
+}
+
+export function teamPracticeAction(code, history) {
+  const review = TEAM_REVIEW[code];
+  if (!review) return null;
+  const recent = teamGames(code, history).slice(-3);
+  const latest = recent.at(-1);
+  if (!latest) return null;
+  if (recent.length === 1) return { title: latest.title, instruction: latest.detail };
+  const [label, check] = review;
+  const count = recent.filter(row => row.status === "needs-report").length;
+  const title = `${label} in ${count} of ${recent.length} recent follow-ups`;
+  if (!count) return { title, instruction: "No qualifying window appeared before 5:00. Review the openings, then decide whether to keep or replace this drill." };
+  const compare = count === recent.length
+    ? "Repeat the drill and watch the same opening window."
+    : latest.status === "not-observed"
+      ? "Compare the latest game with one where the pattern appeared."
+      : "Compare this opening with an earlier game where the pattern was absent.";
+  const recovery = code === "WORKER_CONTINUITY_STALL" && latest.status === "needs-report" && latest.recovery;
+  return { title, instruction: recovery
+    ? `${compare} ${recovery} Check the queue and spending before attributing the gap to idle production.`
+    : `${compare} ${check}` };
+}
+
+const smallerDrills = {
+  WORKER_CONTINUITY_STALL: "At the first plateau, check one base. If you lost a worker, review your next training command. Otherwise check whether the pause was intentional.",
+  SUPPLY_BLOCK_EXPOSURE: "Focus on the first block. Before the production cycle that filled your supply, check whether your next supply provider has started.",
+  MINERAL_FLOAT_EXPOSURE: "Focus on the first time your bank reaches 1,000 minerals. Name the purchase you are saving for or start one planned item.",
+};
+
+export function teamTrainingPlan(code, history) {
+  const games = teamGames(code, history).filter(row => Number.isFinite(Date.parse(row.targetPlayedAt)))
+    .sort((a, b) => Date.parse(a.targetPlayedAt) - Date.parse(b.targetPlayedAt));
+  const latest = games.at(-1);
+  const baseline = { stage: "baseline", streak: 0, title: "Try the drill in one 3v3",
+    instruction: "Import a later game and select yourself. Match the map, patch, race and team race lineups." };
+  if (!latest) return baseline;
+  const last = games.slice(-3);
+  if (last.some((row, i) => i && Date.parse(row.targetPlayedAt) === Date.parse(last[i-1].targetPlayedAt))) {
+    return { ...baseline, title: "Check the game order", instruction: "Recent games share a play time. Keep the drill until two later games have distinct times." };
+  }
+  const previous = games.at(-2);
+  if (latest.status === "needs-report") {
+    if (previous?.status === latest.status) return { stage: "adapt", streak: 0,
+      title: "Narrow the drill to one moment", instruction: smallerDrills[code] };
+    return { stage: "repeat", streak: 0, title: "Repeat the drill", instruction: TEAM_REVIEW[code][1] };
+  }
+  if (previous?.status !== latest.status) return { stage: "confirm", streak: 1,
+    title: "Repeat the same opening", instruction: "The issue was absent once. Check whether it stays absent through 5:00 in another comparable game." };
+  return { stage: "review", streak: 2, games: games.slice(-2) };
+}
+
+export async function nextTeamFocus(app, drill, plan, loadedId, loaded) {
+  const get = id => id === loadedId ? loaded : app.api.caseDetail(id);
+  const [origin, ...details] = await Promise.all([get(drill.sourceCaseId), ...plan.games.map(row => get(row.targetCaseId))]);
+  for (const [i, row] of plan.games.entries()) {
+    const data = details[i];
+    if (data?.selection_authority !== "player_report" || String(data.selected_player_pid) !== row.targetPlayerPid
+        || data.manifest?.case_id !== row.targetCaseId || data.analysis?.source?.digest_sha256 !== row.targetDigest
+        || Date.parse(data.analysis.replay?.date) !== Date.parse(row.targetPlayedAt)
+        || replayFollowup(data.analysis, row.targetCaseId, row.targetPlayerPid, data.learning, drill, data.manifest, origin)?.status !== "not-observed") {
+      return null;
+    }
+  }
+  const {analysis, manifest, learning, selected_player_pid} = details.at(-1);
+  const next = correctionDrill(analysis, manifest.case_id, selected_player_pid, learning, manifest);
+  const evidence = learning.team_history?.find(row => row.code === next?.focusCode && row.current && row.recurring);
+  return evidence && next.focusCode !== drill.focusCode
+    ? { ...plan, caseId: manifest.case_id, title: `Next focus · ${TEAM_REVIEW[next.focusCode][0]}`,
+        instruction: `Seen in ${evidence.games} of ${evidence.cohort_games} measurable games. ${next.target} Review the replay before replacing your drill.` }
+    : { ...plan, title: "Maintain your opening", instruction: "No other recurring target is supported in the latest game. Keep this drill as a check while playing your normal build." };
+}
+
+export async function resolveTeamPlan(app, drill, history, loadedId, loaded) {
+  if (!drill?.sourceMatchup?.startsWith("3v3") || !history.replayFollowupsAvailable) return null;
+  const plan = teamTrainingPlan(drill.focusCode, history.replayFollowups);
+  if (plan.stage !== "review") return plan;
+  return await nextTeamFocus(app, drill, plan, loadedId, loaded).catch(() => null)
+    || { title: "Keep your current drill", instruction: "Reopen the original and follow-up replays and confirm your player. The comparison could not be verified." };
+}
 
 const CORRECTION_DRILLS = {
   WORKER_CONTINUITY_STALL: {
@@ -220,6 +317,7 @@ export async function render({ root, route, app }) {
   const teamPractice = activeDrill?.sourceMatchup?.startsWith("3v3");
   const canExecuteActive = activeDrill && !teamPractice && activeDrill.type !== "review_task";
   const history = app.getPracticeHistory(activeDrill);
+  const plan = await resolveTeamPlan(app, activeDrill, history, requestedCaseId, replayDetail);
   const decision = app.getPracticeDecision();
   const focusSummary = activeDrill?.focusCode ? history.report?.focusSummary : null;
   const latestReceipt = history.receipts.at(-1) || null;
@@ -232,7 +330,9 @@ export async function render({ root, route, app }) {
   ).size;
   const receiptReports = Array.isArray(latestReceipt?.checkpointReports) ? latestReceipt.checkpointReports : [];
   const receiptFocusReports = receiptReports.filter((row) => row?.focusReport).length;
-  const replayFollowupAction = latestReplayFollowup && latestReplayFollowup.status === "met" && distinctMetReplayFollowups >= 2
+  const replayFollowupAction = teamPractice
+    ? teamPracticeAction(activeDrill.focusCode, history.replayFollowups)
+    : latestReplayFollowup && latestReplayFollowup.status === "met" && distinctMetReplayFollowups >= 2
     ? { title: "Review or replace this target", instruction: "At least two later comparable replays met the criterion. Review the latest observation, then choose whether to keep or replace the target." }
     : latestReplayFollowup ? ({
     met: { title: "One replay follow-up met the criterion", instruction: "Inspect the receipt, then repeat or deliberately replace the target. One replay is not durable improvement proof." },
@@ -242,7 +342,7 @@ export async function render({ root, route, app }) {
   })[latestReplayFollowup.status] : null;
   const nextFocusAction = replayFollowupAction || (teamPractice ? {
     title: "Try the target in your next 3v3",
-    instruction: "Import the later replay and select your player to check whether the same pattern appeared.",
+    instruction: "Use the same map, patch, race and team race lineups. Import a later 3v3 and select the same player name. Team numbers and player order can change.",
   } : focusSummary?.recommendation) || {
     title: activeDrill?.focusCode ? "Create the first comparable report" : "Report the first plan checkpoint",
     instruction: activeDrill?.focusCode ? "Run Guided Execution and answer the practice-focus prompt at one scheduled checkpoint." : "Run Guided Execution and report one scheduled checkpoint as on track, behind, or plan changed.",
@@ -282,6 +382,12 @@ export async function render({ root, route, app }) {
       </header>
       ${activeDrill ? `
         <details class="practice-details active-drill-details"><summary>Why this drill and how to measure it</summary><div class="list-stack"><div class="evidence-row"><div><strong>Measure</strong><small>${app.safe(activeDrill.measure)}</small></div></div><div class="evidence-row"><div><strong>Why this drill</strong><small>${app.safe(activeDrill.why)}</small></div></div><div class="evidence-row"><div><strong>Evidence source</strong><small>${app.safe(activeDrill.source)}</small></div></div><div class="evidence-row"><div><strong>Suggested scenario</strong><small>${app.safe(activeDrill.scenario)}</small></div></div></div></details>
+        ${plan ? `<section aria-labelledby="teamPlanTitle">
+          <h3 id="teamPlanTitle">${app.safe(plan.title)}</h3>
+          <p>${app.safe(plan.instruction)}</p>
+          ${plan.stage ? `<p class="evidence-note">Progress to review · ${plan.streak} of 2 consecutive comparable games without the issue through 5:00.</p>` : ""}
+          ${plan.caseId ? `<a class="button secondary" href="#/replay/${encodeURIComponent(plan.caseId)}">Review suggested drill</a>` : ""}
+        </section>` : ""}
         <div class="button-row" style="margin-top:16px">
           ${teamPractice ? '<button class="button primary" id="practiceTeamReplay">Import next 3v3 replay</button>' : canExecuteActive ? `<a class="button primary" href="/hud" aria-label="Start guided execution for ${app.safe(activeDrill.title)}">Start guided execution</a>` : `<a class="button primary" href="#/replay/${encodeURIComponent(activeDrill.sourceCaseId || "")}">Complete replay task</a>`}
         </div>
@@ -299,7 +405,7 @@ export async function render({ root, route, app }) {
               ${teamPractice ? "" : `<article><span>${activeDrill.focusCode ? "Latest focus report" : "Latest checkpoint report"}</span><strong>${activeDrill.focusCode ? app.safe(focusReportLabel(focusSummary?.latest?.value)) : app.safe(latestCheckpoint?.status ? String(latestCheckpoint.status).replaceAll("_", " ") : "No report yet")}</strong><small>${activeDrill.focusCode ? (focusSummary?.reported ? `${focusSummary.met} met · ${focusSummary.missed} missed · ${focusSummary.uncertain} uncertain for this target` : "Answer one scheduled focus prompt to establish a baseline") : (receiptReports.length ? `${receiptReports.length} checkpoint report${receiptReports.length === 1 ? "" : "s"} in the latest receipt` : "Report one scheduled checkpoint to establish a baseline")}</small></article>
               <article><span>Completed local sessions</span><strong>${history.receipts.length}</strong><small>${latestReceipt ? `Latest saved receipt: ${app.safe(app.formatDate(latestReceipt.endedAt))} · Up to 40 sessions retained` : "No completed Guided Execution receipt yet"}</small></article>`}
               <article><span>Comparable replay follow-ups</span><strong>${history.replayFollowups.length}</strong><small>${latestReplayFollowup ? `${app.safe(latestReplayFollowup.title)} · ${app.safe(app.formatDate(latestReplayFollowup.recordedAt))}` : "No later comparable replay receipt yet"}</small></article>
-              <article class="continuity-next"><span>Next best action</span><strong>${app.safe(nextFocusAction.title)}</strong><small>${app.safe(nextFocusAction.instruction)}</small></article>
+              <article class="continuity-next"><span>${teamPractice ? "Recent pattern" : "Next best action"}</span><strong>${app.safe(nextFocusAction.title)}</strong><small>${app.safe(teamPractice && latestReplayFollowup ? latestReplayFollowup.detail : nextFocusAction.instruction)}</small></article>
             </div>
             ${latestReceipt ? `<details class="practice-details session-receipt"><summary>Inspect latest local session receipt</summary><div class="receipt-grid"><div><span>Operation</span><strong>${app.safe(latestReceipt.plan?.title || "Practice operation")}</strong></div><div><span>Matchup</span><strong>${app.safe(latestReceipt.matchup || "Not recorded")}</strong></div><div><span>Elapsed</span><strong>${app.safe(app.formatDuration(latestReceipt.elapsedSeconds))}</strong></div><div><span>Reports</span><strong>${receiptReports.length} plan · ${receiptFocusReports} focus</strong></div></div>${latestReceipt.notes ? `<p class="receipt-notes"><strong>Session note:</strong> ${app.safe(latestReceipt.notes)}</p>` : '<p class="receipt-notes">No session note was saved.</p>'}</details>` : ""}
             ${latestReplayFollowup ? `<details class="practice-details session-receipt"><summary>Inspect latest replay follow-up receipt</summary><div class="receipt-grid"><div><span>Observed result</span><strong>${app.safe(latestReplayFollowup.title)}</strong></div><div><span>Target replay</span><strong>${app.safe(latestReplayFollowup.targetCaseId)}</strong></div><div><span>Criterion</span><strong>${app.safe(latestReplayFollowup.criterion)}</strong></div><div><span>Authority</span><strong>One replay observation</strong></div></div><p class="receipt-notes">${app.safe(latestReplayFollowup.detail)}</p></details>` : ""}

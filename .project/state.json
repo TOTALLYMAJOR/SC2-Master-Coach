@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "reconciledOn": "2026-12-09",
+  "reconciledOn": "2026-12-14",
   "verificationPolicy": {
     "maxVerificationAgeDays": 30,
     "semanticPromotionAuthority": "Project owner or explicitly authorized maintainer",
@@ -45,22 +45,56 @@
     {
       "id": "CAP-001",
       "name": "Master Intel local application shell",
-      "description": "Serves Master Intel as the primary improvement shell in browser and Windows desktop launch, consumes associated-replay launch context before onboarding, presents selected replay evidence and sampled player stats through Replay Autopsy, serves the bundled offline build-order library, and compares observed construction starts with a player-selected reference. Preserves Guided Execution at /hud.",
+      "description": "Plans weekly 3v3 sessions and recommends progression from recorded checks. Reports confirmed completion rates and recurring setbacks across comparable games. Compares tracked objectives with replay cues and local reports. Selects one personalized next-game 3v3 objective across four domains. Adapts teamwork drills after two consecutive eligible follow-ups. Ranks recurring teamwork cues across comparable games. Reviews nearby support, simultaneous combat, possible isolation and linked unit timing in 3v3. Ranks personal 3v3 loss windows with composition, economy and recovery evidence. Distinguishes recorded defeats from unknown results. Presents the personal 3v3 Performance dashboard with accessible trends, drill progress, history and review priorities. Serves Master Intel on browser and Windows desktop launch, handles associated replays before onboarding, and presents selected replay evidence and sampled player stats. Valid 3v3 rosters show both teams and support personal opening economy review and later comparisons by selected side. Worker loss, training input, birth and team construction timings inform a provisional drill with a hypothetical worker budget. Duel build references and live Guided Execution remain separate from 3v3 practice.",
       "lifecycle_state": "TESTED",
       "confidence": "HIGH",
       "evidence": [
         {"kind": "source", "path": "app.py", "symbol": "index"},
         {"kind": "source", "path": "static/master-intel/routes/build-orders.js", "symbol": "compareBuildStarts"},
         {"kind": "source", "path": "static/master-intel/routes/replay.js", "symbol": "replayStatsAt"},
-        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_replay_stats_respect_sample_timing_and_evidence", "outcome": "passed", "verified_at": "2026-12-09"},
-        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_bundled_build_orders_and_observed_start_comparison", "outcome": "passed", "verified_at": "2026-12-09"},
-        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_master_intel_is_default_and_legacy_hud_remains_explicit", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_windows_desktop.py", "symbol": "test_windows_desktop_opens_master_intel_as_primary_surface", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_replay_autopsy_is_progressive_interactive_and_evidence_bounded", "outcome": "passed", "verified_at": "2026-09-16"}
+        {"kind": "source", "path": "static/master-intel/routes/performance.js", "symbol": "function trend("},
+        {"kind": "source", "path": "replay_intelligence.py", "symbol": "_team_postgame"},
+        {"kind": "source", "path": "replay_engine.py", "symbol": "_combat_events"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_3v3_team_score_context_tracks_selected_observable_game", "outcome": "passed", "verified_at": "2026-12-14"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_3v3_team_objective_ranks_repeated_signals", "outcome": "passed", "verified_at": "2026-12-14"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_3v3_teamwork_drill_requires_consecutive_opportunities", "outcome": "passed", "verified_at": "2026-12-14"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_3v3_teamwork_tracks_distinct_games", "outcome": "passed", "verified_at": "2026-12-14"},
+        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_team_combat_retains_complete_unit_tags_for_reinforcement_timing", "outcome": "passed", "verified_at": "2026-12-14"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_3v3_coordination_separates_support_and_parallel_pressure", "outcome": "passed", "verified_at": "2026-12-14"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_3v3_coordination_reinforcement_needs_exact_owner_unit_and_temporal_link", "outcome": "passed", "verified_at": "2026-12-14"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_3v3_coordination_missing_position_prevents_isolation_claim", "outcome": "passed", "verified_at": "2026-12-14"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_3v3_loss_review_ranks_personal_windows_and_counts_only_later_army_births", "outcome": "passed", "verified_at": "2026-12-14"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_3v3_loss_review_requires_consistent_result_and_tracker", "outcome": "passed", "verified_at": "2026-12-14"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_team_postgame_preserves_unknown_outcome_and_late_tracker_time", "outcome": "passed", "verified_at": "2026-12-14"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_short_team_loss_does_not_unlock_opening_coaching", "outcome": "passed", "verified_at": "2026-12-14"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_3v3_recent_reports_game_time_and_explicit_selection", "outcome": "passed", "verified_at": "2026-12-14"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_3v3_team_trends_show_latest_eight_games_without_truncating_history", "outcome": "passed", "verified_at": "2026-12-14"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_replay_stats_respect_sample_timing_and_evidence", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_3v3_case_uses_team_rosters_and_requires_a_saved_player_report", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_team_followup_matches_selected_sides_and_personal_windows", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "source", "path": "static/master-intel/routes/replay.js", "symbol": "replayFollowup"},
+        {"kind": "source", "path": "static/master-intel/routes/practice.js", "symbol": "teamPracticeAction"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_team_practice_uses_recent_distinct_observations", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_team_opening_context_requires_adjacent_personal_samples", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "source", "path": "static/master-intel/routes/replay.js", "symbol": "teamEconomyTimeline"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_team_timeline_separates_deaths_from_samples", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_opening_worker_deaths_are_scoped_to_the_owner", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "source", "path": "static/master-intel/routes/replay.js", "symbol": "teamOpeningReview"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_3v3_opening_worker_events_resolve_command_owner_and_separate_births", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_team_worker_scenario_uses_first_affordable_sample_inside_plateau", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_team_opening_review_separates_player_events_and_team_construction", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_worker_budget_distinguishes_intervening_shortfall_from_deferred_sample", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_team_opening_patterns_require_ordered_starts_for_the_same_player_and_race", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_team_timing_pairs_distinct_players_first_starts_within_30_seconds", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_practice_decisions_survive_reload_and_count_only_distinct_finished_sessions", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_bundled_build_orders_and_observed_start_comparison", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_master_intel_is_default_and_legacy_hud_remains_explicit", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_windows_desktop.py", "symbol": "test_windows_desktop_opens_master_intel_as_primary_surface", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_replay_autopsy_is_progressive_interactive_and_evidence_bounded", "outcome": "passed", "verified_at": "2026-12-13"}
       ],
       "dependencies": [],
       "blockers": ["BLK-001", "BLK-004"],
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-13",
       "owner_or_authority": "Flask routes and Master Intel router",
       "unresolved_placeholders": [],
       "current": true
@@ -73,16 +107,16 @@
       "confidence": "HIGH",
       "evidence": [
         {"kind": "source", "path": "case_workspace.py", "symbol": "create_or_update_case"},
-        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_replay_case_persists_patch_matchup_and_survives_restart", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_case_workspace.py", "symbol": "test_case_workspace_repairs_same_size_replay_tampering_from_authorized_source", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_case_workspace.py", "symbol": "test_case_metadata_tampering_fails_closed_in_production_detail", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_case_workspace.py", "symbol": "test_interrupted_metadata_generation_is_invisible_until_authorized_retry", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_case_workspace.py", "symbol": "test_legacy_case_remains_visible_only_as_privacy_safe_recovery_placeholder", "outcome": "passed", "verified_at": "2026-08-28"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_replay_case_persists_patch_matchup_and_survives_restart", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_case_workspace.py", "symbol": "test_case_workspace_repairs_same_size_replay_tampering_from_authorized_source", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_case_workspace.py", "symbol": "test_case_metadata_tampering_fails_closed_in_production_detail", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_case_workspace.py", "symbol": "test_interrupted_metadata_generation_is_invisible_until_authorized_retry", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_case_workspace.py", "symbol": "test_legacy_case_remains_visible_only_as_privacy_safe_recovery_placeholder", "outcome": "passed", "verified_at": "2026-12-13"},
         {"kind": "source", "path": "scripts/real_replay_smoke.py", "symbol": "run_smoke"}
       ],
       "dependencies": ["CAP-001"],
       "blockers": ["BLK-001", "BLK-004"],
-      "last_verified": "2026-08-28",
+      "last_verified": "2026-12-13",
       "owner_or_authority": "Replay parser output and local case manifest",
       "unresolved_placeholders": ["No consented genuine SC2Replay has completed the opt-in smoke probe or clean-Windows journey."],
       "current": true
@@ -95,11 +129,11 @@
       "confidence": "HIGH",
       "evidence": [
         {"kind": "source", "path": "master_intel.py", "symbol": "validate_player_pack"},
-        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_player_pack_import_validates_integrity_identity_and_local_removal", "outcome": "passed", "verified_at": "2026-08-25"}
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_player_pack_import_validates_integrity_identity_and_local_removal", "outcome": "passed", "verified_at": "2026-12-13"}
       ],
       "dependencies": ["CAP-001"],
       "blockers": ["BLK-004"],
-      "last_verified": "2026-08-25",
+      "last_verified": "2026-12-13",
       "owner_or_authority": "Local player-pack store and declared provenance",
       "unresolved_placeholders": [],
       "current": true
@@ -112,13 +146,13 @@
       "confidence": "HIGH",
       "evidence": [
         {"kind": "source", "path": "replay_intelligence.py", "symbol": "build_player_hard_data"},
-        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_hard_data_normalizes_once_and_exposes_bounded_metrics", "outcome": "passed", "verified_at": "2026-08-26"},
+        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_hard_data_normalizes_once_and_exposes_bounded_metrics", "outcome": "passed", "verified_at": "2026-12-13"},
         {"kind": "source", "path": "static/master-intel/routes/compare.js", "symbol": "render"},
-        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_comparison_and_practice_routes_do_not_fabricate_future_intelligence", "outcome": "passed", "verified_at": "2026-08-26"}
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_comparison_and_practice_routes_do_not_fabricate_future_intelligence", "outcome": "passed", "verified_at": "2026-12-13"}
       ],
       "dependencies": ["CAP-002", "CAP-003"],
       "blockers": ["BLK-002", "BLK-004"],
-      "last_verified": "2026-08-26",
+      "last_verified": "2026-12-13",
       "owner_or_authority": "Replay fact envelope, evidence classes, and compatibility gate",
       "unresolved_placeholders": ["Replay-to-master calculation is not implemented.", "Real-replay production utilization remains withheld until explicit producer-cycle start and end facts are parsed."],
       "current": true
@@ -131,13 +165,13 @@
       "confidence": "HIGH",
       "evidence": [
         {"kind": "source", "path": "static/v110-hud.js", "symbol": "function render("},
-        {"kind": "test", "path": "tests/test_v110_hud.py", "symbol": "test_v110_command_shell_uses_truthful_sc2_status_and_original_navigation", "outcome": "passed", "verified_at": "2026-08-25"},
-        {"kind": "test", "path": "tests/test_v110_hud.py", "symbol": "test_v110_accessibility_and_live_focus_contracts", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_v110_hud.py", "symbol": "test_guided_execution_guards_sync_focus_and_1v1_replay_targets", "outcome": "passed", "verified_at": "2026-08-28"}
+        {"kind": "test", "path": "tests/test_v110_hud.py", "symbol": "test_v110_command_shell_uses_truthful_sc2_status_and_original_navigation", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_v110_hud.py", "symbol": "test_v110_accessibility_and_live_focus_contracts", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_v110_hud.py", "symbol": "test_guided_execution_guards_sync_focus_and_1v1_replay_targets", "outcome": "passed", "verified_at": "2026-12-13"}
       ],
       "dependencies": ["CAP-007", "CAP-008"],
       "blockers": ["BLK-003", "BLK-004"],
-      "last_verified": "2026-08-28",
+      "last_verified": "2026-12-13",
       "owner_or_authority": "Player reports plus Strategic OS decision state",
       "unresolved_placeholders": [],
       "current": true
@@ -151,19 +185,19 @@
       "evidence": [
         {"kind": "source", "path": "static/live-checkpoints.js", "symbol": "function buildCheckpoints("},
         {"kind": "source", "path": "static/coach-progression.js", "symbol": "function summarizeFocus("},
-        {"kind": "test", "path": "tests/test_live_checkpoints.py", "symbol": "test_live_checkpoint_contract_is_manual_report_driven_and_persisted_locally", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_live_checkpoints.py", "symbol": "test_active_replay_correction_becomes_a_player_reported_focus_checkpoint", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_coach_progression.py", "symbol": "test_focus_report_is_preserved_without_becoming_verified_outcome_evidence", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_coach_progression.py", "symbol": "test_progression_runtime_harness", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_coach_progression.py", "symbol": "test_focus_graduation_requires_met_reports_in_two_distinct_sessions", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_coach_progression.py", "symbol": "test_later_uncertain_report_blocks_focus_graduation", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_coach_progression.py", "symbol": "test_progression_discloses_retention_and_analysis_horizons", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_coach_progression.py", "symbol": "test_player_report_confidence_requires_distinct_sessions_not_checkpoint_volume", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_coach_progression.py", "symbol": "test_malformed_progression_status_fails_closed", "outcome": "passed", "verified_at": "2026-08-28"}
+        {"kind": "test", "path": "tests/test_live_checkpoints.py", "symbol": "test_live_checkpoint_contract_is_manual_report_driven_and_persisted_locally", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_live_checkpoints.py", "symbol": "test_active_replay_correction_becomes_a_player_reported_focus_checkpoint", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_coach_progression.py", "symbol": "test_focus_report_is_preserved_without_becoming_verified_outcome_evidence", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_coach_progression.py", "symbol": "test_progression_runtime_harness", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_coach_progression.py", "symbol": "test_focus_graduation_requires_met_reports_in_two_distinct_sessions", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_coach_progression.py", "symbol": "test_later_uncertain_report_blocks_focus_graduation", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_coach_progression.py", "symbol": "test_progression_discloses_retention_and_analysis_horizons", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_coach_progression.py", "symbol": "test_player_report_confidence_requires_distinct_sessions_not_checkpoint_volume", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_coach_progression.py", "symbol": "test_malformed_progression_status_fails_closed", "outcome": "passed", "verified_at": "2026-12-13"}
       ],
       "dependencies": ["CAP-005", "CAP-008"],
       "blockers": ["BLK-003", "BLK-004"],
-      "last_verified": "2026-08-28",
+      "last_verified": "2026-12-13",
       "owner_or_authority": "Selected plan plus player checkpoint reports",
       "unresolved_placeholders": [],
       "current": true
@@ -176,11 +210,11 @@
       "confidence": "HIGH",
       "evidence": [
         {"kind": "source", "path": "static/strategic-os-kernel.js", "symbol": "function snapshot("},
-        {"kind": "test", "path": "tests/test_strategic_os.py", "symbol": "test_kernel_exposes_six_canonical_objects_and_event_backing", "outcome": "passed", "verified_at": "2026-08-25"}
+        {"kind": "test", "path": "tests/test_strategic_os.py", "symbol": "test_kernel_exposes_six_canonical_objects_and_event_backing", "outcome": "passed", "verified_at": "2026-12-13"}
       ],
       "dependencies": ["CAP-008"],
       "blockers": ["BLK-003", "BLK-004"],
-      "last_verified": "2026-08-25",
+      "last_verified": "2026-12-13",
       "owner_or_authority": "Strategic OS event log and canonical browser state",
       "unresolved_placeholders": [],
       "current": true
@@ -193,11 +227,11 @@
       "confidence": "HIGH",
       "evidence": [
         {"kind": "source", "path": "static/strategy-compiler-engine.js", "symbol": "compile"},
-        {"kind": "test", "path": "tests/test_strategy_compiler.py", "symbol": "test_strategy_compiler_covers_ten_goals_and_nine_matchups", "outcome": "passed", "verified_at": "2026-08-25"}
+        {"kind": "test", "path": "tests/test_strategy_compiler.py", "symbol": "test_strategy_compiler_covers_ten_goals_and_nine_matchups", "outcome": "passed", "verified_at": "2026-12-13"}
       ],
       "dependencies": [],
       "blockers": ["BLK-003", "BLK-004"],
-      "last_verified": "2026-08-25",
+      "last_verified": "2026-12-13",
       "owner_or_authority": "Versioned strategy data and compiler event log",
       "unresolved_placeholders": [],
       "current": true
@@ -210,11 +244,11 @@
       "confidence": "HIGH",
       "evidence": [
         {"kind": "source", "path": "static/team-composer.js", "symbol": "function shell("},
-        {"kind": "test", "path": "tests/test_team_composer.py", "symbol": "test_team_composer_defines_exactly_ten_strategy_archetypes", "outcome": "passed", "verified_at": "2026-08-25"}
+        {"kind": "test", "path": "tests/test_team_composer.py", "symbol": "test_team_composer_defines_exactly_ten_strategy_archetypes", "outcome": "passed", "verified_at": "2026-12-13"}
       ],
       "dependencies": ["CAP-005"],
       "blockers": ["BLK-003", "BLK-004"],
-      "last_verified": "2026-08-25",
+      "last_verified": "2026-12-13",
       "owner_or_authority": "Team Composer data and player-selected races",
       "unresolved_placeholders": [],
       "current": true
@@ -227,11 +261,11 @@
       "confidence": "HIGH",
       "evidence": [
         {"kind": "source", "path": "python_strategy_science/service.py", "symbol": "ScienceRuntime"},
-        {"kind": "test", "path": "tests/test_strategy_science_runtime.py", "symbol": "test_digital_twin_returns_shadow_advisory_without_mutating_canonical_state", "outcome": "passed", "verified_at": "2026-08-25"}
+        {"kind": "test", "path": "tests/test_strategy_science_runtime.py", "symbol": "test_digital_twin_returns_shadow_advisory_without_mutating_canonical_state", "outcome": "passed", "verified_at": "2026-12-13"}
       ],
       "dependencies": ["CAP-007"],
       "blockers": ["BLK-003", "BLK-004"],
-      "last_verified": "2026-08-25",
+      "last_verified": "2026-12-13",
       "owner_or_authority": "Strategic OS accepts or rejects advisory output",
       "unresolved_placeholders": ["Twelve registered Strategy Science capabilities remain design-only; proof and invariant foundations are not independent user features."],
       "current": true
@@ -244,11 +278,11 @@
       "confidence": "MEDIUM",
       "evidence": [
         {"kind": "source", "path": "python_strategy_science/voice/offline.py", "symbol": "listen_once"},
-        {"kind": "test", "path": "tests/test_v111_offline_voice.py", "symbol": "test_voice_listen_endpoint_returns_transcript_without_requiring_real_ci_microphone", "outcome": "passed", "verified_at": "2026-08-25"}
+        {"kind": "test", "path": "tests/test_v111_offline_voice.py", "symbol": "test_voice_listen_endpoint_returns_transcript_without_requiring_real_ci_microphone", "outcome": "passed", "verified_at": "2026-12-13"}
       ],
       "dependencies": ["CAP-005", "CAP-010"],
       "blockers": ["BLK-001", "BLK-004"],
-      "last_verified": "2026-08-25",
+      "last_verified": "2026-12-13",
       "owner_or_authority": "Local Vosk result labeled with voice provenance",
       "unresolved_placeholders": ["Real Windows microphone and packaged-model acceptance are UNVERIFIED."],
       "current": true
@@ -256,19 +290,30 @@
     {
       "id": "CAP-012",
       "name": "SC2 replay frame-capture boundary",
-      "description": "Validates capture requests, resolves exact SC2 protocol builds, loads the legacy generated SC2 descriptors through the patched protobuf pure-Python compatibility path, progressively swaps cached local frames into Replay Autopsy without blocking its immediate labeled reconstruction, and returns explicit unavailable fallbacks.",
+      "description": "Isolates observer diagnostics after player capture failures. Checks observed replay clocks and scores independent matches against frozen calibration. Supports offline, episode-split calibration research. Simulates bounded direct-fire scenarios at replay warnings. Shows separate replacement-value ceilings for alternative responses. Compares terrain-based pullbacks and reinforcement travel with remaining time. Estimates scout, repositionEstimates scout, reposition and retreat windows before personal losses using team-visible sightings. Decodes BGR frames and displays loop-specific SVG enemy visibility and movement cues with optional coaching questions. Queues independent player and observer passes for synchronized clips around selected 3v3 review windows. Validates capture requests, resolves exact SC2 protocol builds, loads the legacy generated SC2 descriptors through the patched protobuf pure-Python compatibility path, progressively swaps cached local frames into Replay Autopsy without blocking its immediate labeled reconstruction, and returns explicit unavailable fallbacks.",
       "lifecycle_state": "TESTED",
       "confidence": "MEDIUM",
       "evidence": [
+        {"kind": "source", "path": "sc2_frame_capture.py", "symbol": "capture_replay_clip"},
+        {"kind": "source", "path": "replay_clip_moments.py", "symbol": "clip_moments"},
+        {"kind": "test", "path": "tests/test_validate_matches.py", "symbol": "test_frozen_independent_matches", "outcome": "passed", "verified_at": "2026-12-15"},
+        {"kind": "test", "path": "tests/test_battle_calibration.py", "symbol": "test_held_out_results_do_not_change_fitted_risk", "outcome": "passed", "verified_at": "2026-12-15"},
+        {"kind": "test", "path": "tests/test_spatial_response.py", "symbol": "test_battle_pursuit_focus_retarget_and_blocked_terrain", "outcome": "passed", "verified_at": "2026-12-15"},
+        {"kind": "test", "path": "tests/test_spatial_response.py", "symbol": "test_savings_distinguish_order_and_reinforcement_delays", "outcome": "passed", "verified_at": "2026-12-15"},
+        {"kind": "test", "path": "tests/test_spatial_response.py", "symbol": "test_route_uses_only_current_team_vision_and_compatible_support", "outcome": "passed", "verified_at": "2026-12-15"},
+        {"kind": "test", "path": "tests/test_sc2_frame_capture.py", "symbol": "test_decision_windows_use_latest_visible_sample_with_required_lead", "outcome": "passed", "verified_at": "2026-12-15"},
+        {"kind": "test", "path": "tests/test_sc2_frame_capture.py", "symbol": "test_clip_cue_requires_enemy_evidence_and_tracks_world_motion", "outcome": "passed", "verified_at": "2026-12-15"},
+        {"kind": "test", "path": "tests/test_sc2_frame_capture.py", "symbol": "test_clip_streams_independent_replays_at_matching_camera_and_loops", "outcome": "passed", "verified_at": "2026-12-15"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_3v3_clip_capture_uses_server_window_and_cached_pair", "outcome": "passed", "verified_at": "2026-12-15"},
         {"kind": "source", "path": "sc2_frame_capture.py", "symbol": "capture_replay_views"},
-        {"kind": "test", "path": "tests/test_sc2_frame_capture.py", "symbol": "test_capture_filename_is_safe", "outcome": "passed", "verified_at": "2026-08-25"}
-        ,{"kind": "test", "path": "tests/test_protocol_compat.py", "symbol": "test_sc2_protocol_runtime_imports_with_supported_protobuf", "outcome": "passed", "verified_at": "2026-08-28"}
-        ,{"kind": "test", "path": "tests/test_protocol_compat.py", "symbol": "test_frame_capture_sets_patched_protobuf_legacy_descriptor_compatibility", "outcome": "passed", "verified_at": "2026-08-28"}
-        ,{"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_replay_autopsy_is_progressive_interactive_and_evidence_bounded", "outcome": "passed", "verified_at": "2026-09-16"}
+        {"kind": "test", "path": "tests/test_sc2_frame_capture.py", "symbol": "test_capture_filename_is_safe", "outcome": "passed", "verified_at": "2026-12-13"}
+        ,{"kind": "test", "path": "tests/test_protocol_compat.py", "symbol": "test_sc2_protocol_runtime_imports_with_supported_protobuf", "outcome": "passed", "verified_at": "2026-12-13"}
+        ,{"kind": "test", "path": "tests/test_protocol_compat.py", "symbol": "test_frame_capture_sets_patched_protobuf_legacy_descriptor_compatibility", "outcome": "passed", "verified_at": "2026-12-13"}
+        ,{"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_replay_autopsy_is_progressive_interactive_and_evidence_bounded", "outcome": "passed", "verified_at": "2026-12-13"}
       ],
       "dependencies": ["CAP-002"],
       "blockers": ["BLK-001", "BLK-004"],
-      "last_verified": "2026-09-16",
+      "last_verified": "2026-12-13",
       "owner_or_authority": "Installed SC2 binary and exact replay base-build mapping",
       "unresolved_placeholders": ["Successful capture from a real replay on a clean Windows target is UNVERIFIED."],
       "current": true
@@ -281,20 +326,20 @@
       "confidence": "MEDIUM",
       "evidence": [
         {"kind": "workflow", "path": ".github/workflows/windows-release.yml", "symbol": "build-windows"},
-        {"kind": "test", "path": "tests/test_windows_desktop.py", "symbol": "test_windows_packaging_runs_for_relevant_pull_requests_without_publishing", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_windows_desktop.py", "symbol": "test_windows_artifacts_carry_exact_sha_provenance_and_checksums", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_windows_desktop.py", "symbol": "test_windows_release_checks_primary_master_intel_modules", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_v111_dev_ci_contract.py", "symbol": "test_v113_dev_ci_builds_without_publishing_and_marks_only_after_artifacts", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_real_replay_smoke.py", "symbol": "test_exact_manifest_artifact_binds_receipt_only_to_matching_clean_source", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_real_replay_smoke.py", "symbol": "test_artifact_cannot_bind_dirty_or_different_probe_source", "outcome": "passed", "verified_at": "2026-08-28"}
-        ,{"kind": "test", "path": "tests/test_windows_desktop.py", "symbol": "test_nsis_installer_uses_a_fixed_personal_app_directory_and_guarded_uninstall", "outcome": "passed", "verified_at": "2026-08-28"}
-        ,{"kind": "test", "path": "tests/test_windows_desktop.py", "symbol": "test_desktop_direct_dependencies_are_version_pinned_for_candidate_builds", "outcome": "passed", "verified_at": "2026-08-28"}
-        ,{"kind": "test", "path": "tests/test_protocol_compat.py", "symbol": "test_protobuf_pin_is_present_in_runtime_requirements", "outcome": "passed", "verified_at": "2026-08-28"}
+        {"kind": "test", "path": "tests/test_windows_desktop.py", "symbol": "test_windows_packaging_runs_for_relevant_pull_requests_without_publishing", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_windows_desktop.py", "symbol": "test_windows_artifacts_carry_exact_sha_provenance_and_checksums", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_windows_desktop.py", "symbol": "test_windows_release_checks_primary_master_intel_modules", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_v111_dev_ci_contract.py", "symbol": "test_v113_dev_ci_builds_without_publishing_and_marks_only_after_artifacts", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_real_replay_smoke.py", "symbol": "test_exact_manifest_artifact_binds_receipt_only_to_matching_clean_source", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_real_replay_smoke.py", "symbol": "test_artifact_cannot_bind_dirty_or_different_probe_source", "outcome": "passed", "verified_at": "2026-12-13"}
+        ,{"kind": "test", "path": "tests/test_windows_desktop.py", "symbol": "test_nsis_installer_uses_a_fixed_personal_app_directory_and_guarded_uninstall", "outcome": "passed", "verified_at": "2026-12-13"}
+        ,{"kind": "test", "path": "tests/test_windows_desktop.py", "symbol": "test_desktop_direct_dependencies_are_version_pinned_for_candidate_builds", "outcome": "passed", "verified_at": "2026-12-13"}
+        ,{"kind": "test", "path": "tests/test_protocol_compat.py", "symbol": "test_protobuf_pin_is_present_in_runtime_requirements", "outcome": "passed", "verified_at": "2026-12-13"}
         ,{"kind": "runtime", "outcome": "observed", "provider": "GitHub Actions", "workflow_run_id": "33228464055", "commit_sha": "38fa81b7e35556eb02830195b98742560aabfe21", "artifact": "SC2-Master-Coach-Windows", "manifest_sha256": "recorded in the downloaded build manifest"}
       ],
       "dependencies": ["CAP-001", "CAP-005", "CAP-010", "CAP-011"],
       "blockers": ["BLK-001", "BLK-004"],
-      "last_verified": "2026-08-28",
+      "last_verified": "2026-12-13",
       "owner_or_authority": "GitHub Actions workflow-dispatch artifacts and project owner",
       "unresolved_placeholders": ["The exact-SHA personal artifact has not completed clean-Windows installation, genuine-replay, microphone, or capture acceptance."],
       "current": true
@@ -308,12 +353,12 @@
       "evidence": [
         {"kind": "source", "path": "app.py", "symbol": "apply_offline_security_headers"},
         {"kind": "source", "path": "master_intel.py", "symbol": "enforce_loopback_browser_authority"},
-        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_offline_boundary_disables_background_update_and_external_connections", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_local_service_rejects_dns_rebinding_and_cross_origin_mutation", "outcome": "passed", "verified_at": "2026-08-28"}
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_offline_boundary_disables_background_update_and_external_connections", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_local_service_rejects_dns_rebinding_and_cross_origin_mutation", "outcome": "passed", "verified_at": "2026-12-13"}
       ],
       "dependencies": ["CAP-001"],
       "blockers": ["BLK-001"],
-      "last_verified": "2026-08-28",
+      "last_verified": "2026-12-13",
       "owner_or_authority": "Local Flask configuration and browser security policy",
       "unresolved_placeholders": [],
       "current": true
@@ -326,12 +371,12 @@
       "confidence": "MEDIUM",
       "evidence": [
         {"kind": "source", "path": "replay_intelligence.py", "symbol": "attach_decision_context"},
-        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_decision_context_separates_information_outcome_and_policy_judgment", "outcome": "passed", "verified_at": "2026-08-26"},
-        {"kind": "test", "path": "tests/test_strategy_narrative.py", "symbol": "test_observation_enrichment_attaches_bounded_decision_context", "outcome": "passed", "verified_at": "2026-08-26"}
+        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_decision_context_separates_information_outcome_and_policy_judgment", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_strategy_narrative.py", "symbol": "test_observation_enrichment_attaches_bounded_decision_context", "outcome": "passed", "verified_at": "2026-12-13"}
       ],
       "dependencies": ["CAP-002", "CAP-004"],
       "blockers": ["BLK-003", "BLK-004"],
-      "last_verified": "2026-08-26",
+      "last_verified": "2026-12-13",
       "owner_or_authority": "Replay observation model plus normalized fact envelope",
       "unresolved_placeholders": ["Exact fog-of-war and private knowledge are not reconstructed.", "Strategic expansion safety remains withheld without an applicable matchup policy.", "Cross-replay recurrence remains withheld without a compatible case cohort."],
       "current": true
@@ -339,28 +384,32 @@
     {
       "id": "CAP-016",
       "name": "Longitudinal replay learning fingerprints",
-      "description": "Persists one explicit player-reported identity beside each local case, compares only chronologically prior opening-compatible player-scoped indexes while retaining outcome-dependent total duration as descriptive metadata, counts recurrence only where that signal is observable, and ranks one provisional correction by a disclosed 95% Wilson recurrence lower bound, count, and current evidence timing while expert priority remains unverified.",
+      "description": "Compares 3v3 openings by selected name, race, team race compositions, map and patch with per-signal counts and previous measurable results. Persists one explicit player-reported identity beside each local case, compares only chronologically prior opening-compatible player-scoped indexes while retaining outcome-dependent total duration as descriptive metadata, counts recurrence only where that signal is observable, and ranks one provisional correction by a disclosed 95% Wilson recurrence lower bound, count, and current evidence timing while expert priority remains unverified.",
       "lifecycle_state": "TESTED",
       "confidence": "MEDIUM",
       "evidence": [
         {"kind": "source", "path": "replay_intelligence.py", "symbol": "build_case_learning_summary"},
         {"kind": "source", "path": "case_workspace.py", "symbol": "create_or_update_case"},
-        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_learning_summary_uses_strict_cohorts_and_returns_one_provisional_correction", "outcome": "passed", "verified_at": "2026-08-26"},
-        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_learning_summary_uses_the_explicit_replay_player_when_selected", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_synthetic_demo_never_masquerades_as_observed_replay", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_post_five_minute_signals_cannot_select_a_five_minute_correction", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_worker_stall_must_fully_qualify_before_five_minutes", "outcome": "passed", "verified_at": "2026-08-28"}
-        ,{"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_two_explicitly_owned_cases_unlock_personal_recurrence", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_signal_absence_is_withheld_when_required_fields_are_missing", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_sparse_single_samples_do_not_manufacture_exposure_windows", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_recurrence_denominator_excludes_games_without_signal_observability", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_total_game_duration_is_descriptive_not_a_first_five_cohort_gate", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_correction_prefers_observable_recurrence_rate_before_raw_game_count", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_larger_cohort_can_outrank_perfect_two_game_rate_on_conservative_strength", "outcome": "passed", "verified_at": "2026-08-28"}
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_3v3_team_history_uses_play_order_and_per_signal_observability", "outcome": "passed", "verified_at": "2026-12-14"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_3v3_team_history_prioritizes_repeated_current_signal", "outcome": "passed", "verified_at": "2026-12-14"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_3v3_team_history_excludes_unselected_incompatible_and_nonprior_cases", "outcome": "passed", "verified_at": "2026-12-14"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_3v3_team_history_withholds_only_conflicting_signals_on_tied_play_times", "outcome": "passed", "verified_at": "2026-12-14"},
+        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_learning_summary_uses_strict_cohorts_and_returns_one_provisional_correction", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_learning_summary_uses_the_explicit_replay_player_when_selected", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_synthetic_demo_never_masquerades_as_observed_replay", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_post_five_minute_signals_cannot_select_a_five_minute_correction", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_worker_stall_must_fully_qualify_before_five_minutes", "outcome": "passed", "verified_at": "2026-12-13"}
+        ,{"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_two_explicitly_owned_cases_unlock_personal_recurrence", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_signal_absence_is_withheld_when_required_fields_are_missing", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_sparse_single_samples_do_not_manufacture_exposure_windows", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_recurrence_denominator_excludes_games_without_signal_observability", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_total_game_duration_is_descriptive_not_a_first_five_cohort_gate", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_correction_prefers_observable_recurrence_rate_before_raw_game_count", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_larger_cohort_can_outrank_perfect_two_game_rate_on_conservative_strength", "outcome": "passed", "verified_at": "2026-12-13"}
       ],
       "dependencies": ["CAP-004", "CAP-015"],
       "blockers": ["BLK-001", "BLK-003", "BLK-004"],
-      "last_verified": "2026-08-28",
+      "last_verified": "2026-12-13",
       "owner_or_authority": "Content-addressed local learning indexes and strict compatibility contract",
       "unresolved_placeholders": ["Real multi-replay cohort behavior is not accepted on clean Windows.", "The one-correction mapping lacks expert and player outcome validation.", "Master-reference comparison remains outside this personal-history cohort."],
       "current": true
@@ -375,11 +424,11 @@
         {"kind": "documentation", "path": "docs/project/EVIDENCE_GRAPH.md", "symbol": "Evidence Graph"},
         {"kind": "documentation", "path": "docs/project/DEPENDENCIES.md", "symbol": "Dependency Register"},
         {"kind": "source", "path": "scripts/check_project_state.py", "symbol": "_validate_graph_edges"},
-        {"kind": "test", "path": "tests/test_project_state_control.py", "symbol": "test_checker_validates_evidence_and_dependency_graphs", "outcome": "passed", "verified_at": "2026-08-27"}
+        {"kind": "test", "path": "tests/test_project_state_control.py", "symbol": "test_checker_validates_evidence_and_dependency_graphs", "outcome": "passed", "verified_at": "2026-12-13"}
       ],
       "dependencies": ["CAP-004", "CAP-015", "CAP-016"],
       "blockers": [],
-      "last_verified": "2026-08-27",
+      "last_verified": "2026-12-13",
       "owner_or_authority": "Canonical Project State ledger, evidence graph, dependency register, and project-state checker",
       "unresolved_placeholders": [],
       "current": true
@@ -387,31 +436,35 @@
     {
       "id": "CAP-018",
       "name": "Persistent replay-to-execution improvement loop",
-      "description": "Persists exactly one versioned local active drill and the player's latest explicit keep or replace choice for the active drill. Counts distinct saved completions for that drill instance. Preserves bounded chronology- and observability-gated replay follow-ups, uses replay or manifest patch fallbacks consistently, and treats absent supply timing as unobserved. Player reports and later replay observations support a review decision while improvement remains unverified.",
+      "description": "Adapts 3v3 practice and suggests reviewing a different recurring target after two consecutive comparable absences. Persists exactly one versioned local active drill and the player's latest explicit keep or replace choice for the active drill. Counts distinct saved completions for that drill instance. Preserves bounded chronology- and observability-gated replay follow-ups, uses replay or manifest patch fallbacks consistently, and treats absent supply timing as unobserved. Player reports and later replay observations support a review decision while improvement remains unverified.",
       "lifecycle_state": "TESTED",
       "confidence": "HIGH",
       "evidence": [
-        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_practice_decisions_survive_reload_and_count_only_distinct_finished_sessions", "outcome": "passed", "verified_at": "2026-12-07"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_team_training_plan_requires_distinct_comparable_followups", "outcome": "passed", "verified_at": "2026-12-14"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_team_plan_rechecks_two_games_before_suggesting_a_switch", "outcome": "passed", "verified_at": "2026-12-14"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_practice_decisions_survive_reload_and_count_only_distinct_finished_sessions", "outcome": "passed", "verified_at": "2026-12-13"},
         {"kind": "source", "path": "static/master-intel/app.js", "symbol": "function setActiveDrill("},
         {"kind": "source", "path": "static/master-intel/routes/practice.js", "symbol": "Practice command center"},
         {"kind": "source", "path": "replay_intelligence.py", "symbol": "def _correction_evidence_anchor("},
         {"kind": "source", "path": "static/master-intel/routes/replay.js", "symbol": "function correctionDrill("},
         {"kind": "source", "path": "static/master-intel/routes/replay.js", "symbol": "function replayFollowup("},
+        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_3v3_coaches_only_the_selected_player_without_duel_or_cohort_inferences", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_3v3_withholds_wrong_player_or_unbound_evidence", "outcome": "passed", "verified_at": "2026-12-13"},
         {"kind": "source", "path": "static/live-checkpoints.js", "symbol": "const FOCUS_PROGRAMS"},
         {"kind": "source", "path": "static/v110-hud.js", "symbol": "function practiceFocusMarkup("},
-        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_master_intel_uses_one_persistent_active_drill_as_the_continuation_object", "outcome": "passed", "verified_at": "2026-08-27"},
-        {"kind": "test", "path": "tests/test_v110_hud.py", "symbol": "test_v110_mission_control_carries_the_active_master_intel_drill", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_replay_personal_coaching_requires_explicit_player_identity_and_feeds_practice", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_selected_correction_uses_its_own_evidence_anchor_not_a_different_earliest_signal", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_live_checkpoints.py", "symbol": "test_active_replay_correction_becomes_a_player_reported_focus_checkpoint", "outcome": "passed", "verified_at": "2026-08-28"}
-        ,{"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_five_minute_fingerprint_withholds_snapshot_when_replay_ends_at_four_minutes", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_replay_followup_withholds_unknown_or_unevaluable_evidence", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_replay_patch_fallbacks_feed_reference_and_drill_context", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_supply_followup_does_not_infer_provider_timing_from_signal_absence", "outcome": "passed", "verified_at": "2026-08-28"}
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_master_intel_uses_one_persistent_active_drill_as_the_continuation_object", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_v110_hud.py", "symbol": "test_v110_mission_control_carries_the_active_master_intel_drill", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_replay_personal_coaching_requires_explicit_player_identity_and_feeds_practice", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_selected_correction_uses_its_own_evidence_anchor_not_a_different_earliest_signal", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_live_checkpoints.py", "symbol": "test_active_replay_correction_becomes_a_player_reported_focus_checkpoint", "outcome": "passed", "verified_at": "2026-12-13"}
+        ,{"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_five_minute_fingerprint_withholds_snapshot_when_replay_ends_at_four_minutes", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_replay_followup_withholds_unknown_or_unevaluable_evidence", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_replay_patch_fallbacks_feed_reference_and_drill_context", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_supply_followup_does_not_infer_provider_timing_from_signal_absence", "outcome": "passed", "verified_at": "2026-12-13"}
       ],
       "dependencies": ["CAP-001", "CAP-005", "CAP-006", "CAP-016"],
       "blockers": ["BLK-001", "BLK-003", "BLK-004"],
-      "last_verified": "2026-08-28",
+      "last_verified": "2026-12-13",
       "owner_or_authority": "Versioned local active-drill envelope plus Master Intel and Strategic OS authority boundaries",
       "unresolved_placeholders": ["Real replay-to-drill comprehension is unverified.", "The drill-to-guided-execution loop lacks clean-Windows and player-outcome acceptance."],
       "current": true
@@ -425,11 +478,11 @@
       "evidence": [
         {"kind": "source", "path": "static/v110-hud.js", "symbol": "function executionSnapshot("},
         {"kind": "source", "path": "static/v110-hud.js", "symbol": "function restoreExecution("},
-        {"kind": "test", "path": "tests/test_v110_hud.py", "symbol": "test_guided_execution_persists_and_recovers_interrupted_sessions_truthfully", "outcome": "passed", "verified_at": "2026-08-28"}
+        {"kind": "test", "path": "tests/test_v110_hud.py", "symbol": "test_guided_execution_persists_and_recovers_interrupted_sessions_truthfully", "outcome": "passed", "verified_at": "2026-12-13"}
       ],
       "dependencies": ["CAP-005", "CAP-006", "CAP-007", "CAP-018"],
       "blockers": ["BLK-001", "BLK-003", "BLK-004"],
-      "last_verified": "2026-08-28",
+      "last_verified": "2026-12-13",
       "owner_or_authority": "Versioned loopback-browser storage under Strategic OS live-state authority",
       "unresolved_placeholders": ["Clean-Windows interruption and storage-failure recovery remain unverified.", "Session receipts are self-reported interaction records, not player-performance or outcome evidence."],
       "current": true
@@ -442,18 +495,18 @@
       "confidence": "HIGH",
       "evidence": [
         {"kind": "source", "path": "scripts/manual_replay_backup.py", "symbol": "def rehearse_restore("},
-        {"kind": "test", "path": "tests/test_manual_replay_backup.py", "symbol": "test_restored_snapshot_loads_a_content_addressed_case", "outcome": "passed", "verified_at": "2026-12-07"},
-        {"kind": "test", "path": "tests/test_manual_replay_backup.py", "symbol": "test_delete_case_requires_matching_backup_and_preserves_reimport", "outcome": "passed", "verified_at": "2026-12-07"},
+        {"kind": "test", "path": "tests/test_manual_replay_backup.py", "symbol": "test_restored_snapshot_loads_a_content_addressed_case", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_manual_replay_backup.py", "symbol": "test_delete_case_requires_matching_backup_and_preserves_reimport", "outcome": "passed", "verified_at": "2026-12-13"},
         {"kind": "source", "path": "static/master-intel/app.js", "symbol": "const SUMMARY_RESOURCES"},
         {"kind": "source", "path": "master_intel.py", "symbol": "def support_report("},
         {"kind": "source", "path": "master_intel.py", "symbol": "def open_storage("},
-        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_support_report_is_actionable_and_excludes_sensitive_local_data", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_master_intel_distinguishes_unavailable_from_confirmed_empty_and_exposes_recovery", "outcome": "passed", "verified_at": "2026-08-28"}
-        ,{"kind": "test", "path": "tests/test_case_workspace.py", "symbol": "test_legacy_case_remains_visible_only_as_privacy_safe_recovery_placeholder", "outcome": "passed", "verified_at": "2026-08-28"}
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_support_report_is_actionable_and_excludes_sensitive_local_data", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_master_intel_distinguishes_unavailable_from_confirmed_empty_and_exposes_recovery", "outcome": "passed", "verified_at": "2026-12-13"}
+        ,{"kind": "test", "path": "tests/test_case_workspace.py", "symbol": "test_legacy_case_remains_visible_only_as_privacy_safe_recovery_placeholder", "outcome": "passed", "verified_at": "2026-12-13"}
       ],
       "dependencies": ["CAP-001", "CAP-002", "CAP-003", "CAP-014"],
       "blockers": ["BLK-001", "BLK-004"],
-      "last_verified": "2026-08-28",
+      "last_verified": "2026-12-13",
       "owner_or_authority": "Loopback-only Master Intel resource state and privacy-bounded recovery endpoints",
       "unresolved_placeholders": ["Folder-opening behavior and support-report usefulness remain unverified on clean Windows.", "Automated archive restore is intentionally not claimed or implemented."],
       "current": true
@@ -478,10 +531,10 @@
       ],
       "evidence": [
         {"kind": "source", "path": "static/master-intel/app.js", "symbol": "function parseRoute("},
-        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_replay_case_persists_patch_matchup_and_survives_restart", "outcome": "passed", "verified_at": "2026-08-26"},
-        {"kind": "test", "path": "tests/test_strategy_narrative.py", "symbol": "test_observation_enrichment_attaches_bounded_decision_context", "outcome": "passed", "verified_at": "2026-08-26"},
-        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_master_intel_uses_one_persistent_active_drill_as_the_continuation_object", "outcome": "passed", "verified_at": "2026-08-27"},
-        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_master_intel_distinguishes_unavailable_from_confirmed_empty_and_exposes_recovery", "outcome": "passed", "verified_at": "2026-08-28"}
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_replay_case_persists_patch_matchup_and_survives_restart", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_strategy_narrative.py", "symbol": "test_observation_enrichment_attaches_bounded_decision_context", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_master_intel_uses_one_persistent_active_drill_as_the_continuation_object", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_master_intel_distinguishes_unavailable_from_confirmed_empty_and_exposes_recovery", "outcome": "passed", "verified_at": "2026-12-13"}
       ]
     },
     {
@@ -501,9 +554,9 @@
       ],
       "evidence": [
         {"kind": "source", "path": "static/strategic-os-kernel.js", "symbol": "function snapshot("},
-        {"kind": "test", "path": "tests/test_v110_hud.py", "symbol": "test_v110_player_reports_evidence_and_engine_selects_branch", "outcome": "passed", "verified_at": "2026-08-25"},
-        {"kind": "test", "path": "tests/test_v110_hud.py", "symbol": "test_v110_mission_control_carries_the_active_master_intel_drill", "outcome": "passed", "verified_at": "2026-08-27"},
-        {"kind": "test", "path": "tests/test_v110_hud.py", "symbol": "test_guided_execution_persists_and_recovers_interrupted_sessions_truthfully", "outcome": "passed", "verified_at": "2026-08-28"}
+        {"kind": "test", "path": "tests/test_v110_hud.py", "symbol": "test_v110_player_reports_evidence_and_engine_selects_branch", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_v110_hud.py", "symbol": "test_v110_mission_control_carries_the_active_master_intel_drill", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_v110_hud.py", "symbol": "test_guided_execution_persists_and_recovers_interrupted_sessions_truthfully", "outcome": "passed", "verified_at": "2026-12-13"}
       ]
     }
   ],
@@ -515,7 +568,7 @@
       "authority": "ADR-002 / MBMapps",
       "evidence": [
         {"kind": "documentation", "path": "docs/adr/ADR-002-python-strategy-science-runtime-boundary.md", "symbol": "Decision"},
-        {"kind": "test", "path": "tests/test_python_strategy_science_architecture.py", "symbol": "test_every_capability_preserves_strategic_os_authority_and_advisory_output", "outcome": "passed", "verified_at": "2026-08-25"}
+        {"kind": "test", "path": "tests/test_python_strategy_science_architecture.py", "symbol": "test_every_capability_preserves_strategic_os_authority_and_advisory_output", "outcome": "passed", "verified_at": "2026-12-13"}
       ]
     },
     {
@@ -525,7 +578,7 @@
       "authority": "Executable configuration and Master Intel implementation record",
       "evidence": [
         {"kind": "source", "path": "app.py", "symbol": "LOCAL_BROWSER_ORIGIN"},
-        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_offline_boundary_disables_background_update_and_external_connections", "outcome": "passed", "verified_at": "2026-08-25"}
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_offline_boundary_disables_background_update_and_external_connections", "outcome": "passed", "verified_at": "2026-12-13"}
       ]
     },
     {
@@ -537,7 +590,7 @@
         {"kind": "source", "path": "app.py", "symbol": "legacy_hud"},
         {"kind": "documentation", "path": "README.md", "symbol": "Local Replay-to-Execution Improvement Loop"},
         {"kind": "source", "path": "static/master-intel/routes/practice.js", "symbol": "Practice command center"},
-        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_master_intel_uses_one_persistent_active_drill_as_the_continuation_object", "outcome": "passed", "verified_at": "2026-08-27"}
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_master_intel_uses_one_persistent_active_drill_as_the_continuation_object", "outcome": "passed", "verified_at": "2026-12-13"}
       ]
     },
     {
@@ -547,7 +600,7 @@
       "authority": "User-directed Canonical Project State mission",
       "evidence": [
         {"kind": "source", "path": "scripts/check_project_state.py", "symbol": "validate_state"},
-        {"kind": "test", "path": "tests/test_project_state_control.py", "symbol": "test_valid_state_ledger_passes", "outcome": "passed", "verified_at": "2026-08-25"}
+        {"kind": "test", "path": "tests/test_project_state_control.py", "symbol": "test_valid_state_ledger_passes", "outcome": "passed", "verified_at": "2026-12-13"}
       ]
     },
     {
@@ -557,7 +610,7 @@
       "authority": "Replay parser output and normalized hard-data contract",
       "evidence": [
         {"kind": "source", "path": "replay_intelligence.py", "symbol": "build_player_hard_data"},
-        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_production_utilization_requires_explicit_cycles_and_calculates_idle_time", "outcome": "passed", "verified_at": "2026-08-26"}
+        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_production_utilization_requires_explicit_cycles_and_calculates_idle_time", "outcome": "passed", "verified_at": "2026-12-13"}
       ]
     },
     {
@@ -567,7 +620,7 @@
       "authority": "Observation-model evidence boundary and normalized decision-context contract",
       "evidence": [
         {"kind": "source", "path": "replay_intelligence.py", "symbol": "attach_decision_context"},
-        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_decision_context_separates_information_outcome_and_policy_judgment", "outcome": "passed", "verified_at": "2026-08-26"}
+        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_decision_context_separates_information_outcome_and_policy_judgment", "outcome": "passed", "verified_at": "2026-12-13"}
       ]
     },
     {
@@ -577,12 +630,12 @@
       "authority": "Normalized fingerprint contract and local case index",
       "evidence": [
         {"kind": "source", "path": "replay_intelligence.py", "symbol": "build_case_learning_summary"},
-        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_learning_summary_uses_strict_cohorts_and_returns_one_provisional_correction", "outcome": "passed", "verified_at": "2026-08-26"},
-        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_recurrence_denominator_excludes_games_without_signal_observability", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_replay_followup_withholds_unknown_or_unevaluable_evidence", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_total_game_duration_is_descriptive_not_a_first_five_cohort_gate", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_correction_prefers_observable_recurrence_rate_before_raw_game_count", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_coach_progression.py", "symbol": "test_focus_graduation_requires_met_reports_in_two_distinct_sessions", "outcome": "passed", "verified_at": "2026-08-28"}
+        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_learning_summary_uses_strict_cohorts_and_returns_one_provisional_correction", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_recurrence_denominator_excludes_games_without_signal_observability", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_replay_followup_withholds_unknown_or_unevaluable_evidence", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_total_game_duration_is_descriptive_not_a_first_five_cohort_gate", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_correction_prefers_observable_recurrence_rate_before_raw_game_count", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_coach_progression.py", "symbol": "test_focus_graduation_requires_met_reports_in_two_distinct_sessions", "outcome": "passed", "verified_at": "2026-12-13"}
       ]
     },
     {
@@ -594,7 +647,7 @@
         {"kind": "documentation", "path": "docs/project/quietpilot-architecture-adoption-report.md", "symbol": "Recommended Adoption Order"},
         {"kind": "documentation", "path": "docs/project/EVIDENCE_GRAPH.md", "symbol": "Current Graph Edges"},
         {"kind": "documentation", "path": "docs/project/DEPENDENCIES.md", "symbol": "Current Capability Dependency Graph"},
-        {"kind": "test", "path": "tests/test_project_state_control.py", "symbol": "test_checker_validates_evidence_and_dependency_graphs", "outcome": "passed", "verified_at": "2026-08-27"}
+        {"kind": "test", "path": "tests/test_project_state_control.py", "symbol": "test_checker_validates_evidence_and_dependency_graphs", "outcome": "passed", "verified_at": "2026-12-13"}
       ]
     },
     {
@@ -604,8 +657,8 @@
       "authority": "PROOF-NEXT-001 exact-SHA requirement and user-directed candidate preparation",
       "evidence": [
         {"kind": "workflow", "path": ".github/workflows/windows-release.yml", "symbol": "build-windows"},
-        {"kind": "test", "path": "tests/test_windows_desktop.py", "symbol": "test_windows_artifacts_carry_exact_sha_provenance_and_checksums", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_v111_dev_ci_contract.py", "symbol": "test_v113_dev_ci_builds_without_publishing_and_marks_only_after_artifacts", "outcome": "passed", "verified_at": "2026-08-28"}
+        {"kind": "test", "path": "tests/test_windows_desktop.py", "symbol": "test_windows_artifacts_carry_exact_sha_provenance_and_checksums", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_v111_dev_ci_contract.py", "symbol": "test_v113_dev_ci_builds_without_publishing_and_marks_only_after_artifacts", "outcome": "passed", "verified_at": "2026-12-13"}
       ]
     },
     {
@@ -616,8 +669,8 @@
       "evidence": [
         {"kind": "source", "path": "case_workspace.py", "symbol": "load_case_records"},
         {"kind": "source", "path": "master_intel.py", "symbol": "list_recent_cases"},
-        {"kind": "test", "path": "tests/test_case_workspace.py", "symbol": "test_legacy_case_remains_visible_only_as_privacy_safe_recovery_placeholder", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_case_workspace.py", "symbol": "test_case_metadata_tampering_fails_closed_in_production_detail", "outcome": "passed", "verified_at": "2026-08-28"}
+        {"kind": "test", "path": "tests/test_case_workspace.py", "symbol": "test_legacy_case_remains_visible_only_as_privacy_safe_recovery_placeholder", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_case_workspace.py", "symbol": "test_case_metadata_tampering_fails_closed_in_production_detail", "outcome": "passed", "verified_at": "2026-12-13"}
       ]
     },
     {
@@ -627,8 +680,8 @@
       "authority": "User-directed personal application packaging and destructive-action safety",
       "evidence": [
         {"kind": "source", "path": "installer/sc2-master-coach.nsi", "symbol": "Function un.onInit"},
-        {"kind": "test", "path": "tests/test_windows_desktop.py", "symbol": "test_nsis_installer_uses_a_fixed_personal_app_directory_and_guarded_uninstall", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_windows_desktop.py", "symbol": "test_desktop_direct_dependencies_are_version_pinned_for_candidate_builds", "outcome": "passed", "verified_at": "2026-08-28"}
+        {"kind": "test", "path": "tests/test_windows_desktop.py", "symbol": "test_nsis_installer_uses_a_fixed_personal_app_directory_and_guarded_uninstall", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_windows_desktop.py", "symbol": "test_desktop_direct_dependencies_are_version_pinned_for_candidate_builds", "outcome": "passed", "verified_at": "2026-12-13"}
       ]
     },
     {
@@ -638,8 +691,8 @@
       "authority": "Repository security alert review and executable SC2 protocol compatibility test",
       "evidence": [
         {"kind": "source", "path": "sc2_frame_capture.py", "symbol": "PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION"},
-        {"kind": "test", "path": "tests/test_protocol_compat.py", "symbol": "test_sc2_protocol_runtime_imports_with_supported_protobuf", "outcome": "passed", "verified_at": "2026-08-28"},
-        {"kind": "test", "path": "tests/test_protocol_compat.py", "symbol": "test_frame_capture_sets_patched_protobuf_legacy_descriptor_compatibility", "outcome": "passed", "verified_at": "2026-08-28"}
+        {"kind": "test", "path": "tests/test_protocol_compat.py", "symbol": "test_sc2_protocol_runtime_imports_with_supported_protobuf", "outcome": "passed", "verified_at": "2026-12-13"},
+        {"kind": "test", "path": "tests/test_protocol_compat.py", "symbol": "test_frame_capture_sets_patched_protobuf_legacy_descriptor_compatibility", "outcome": "passed", "verified_at": "2026-12-13"}
       ]
     },
     {
@@ -756,7 +809,7 @@
       "id": "BLK-001",
       "priority": "P1",
       "summary": "No current clean-Windows, real-replay end-to-end acceptance receipt is present.",
-      "evidence": "The private installer from 38fa81b7 passed manifest-bound smoke and clean Windows Sandbox install and import. On 2026-12-09 a manual report changed the HUD and produced a receipt, but the active drill was missing on confirmed relaunch. The 46b71c6 portable remediation candidate subsequently launched in an isolated profile in the same offline guest, owned the loopback listener, imported the genuine replay with matching stored bytes, and reported capture and voice fallback readiness. Packaged WebView2 relaunch, clean installation of the remediation, fallback interaction, and human acceptance remain unverified.",
+      "evidence": "On 2026-12-13 the private installer from 306cc86 passed clean offline Windows Sandbox install, genuine replay import, reconstruction fallback, manual reporting and normal close with exit 0. The same drill and receipt timestamp appeared on relaunch. The owner walkthrough remains open.",
       "affectedGoals": ["GOAL-001", "GOAL-003"],
       "affectedJourneys": ["JRN-001"],
       "affectedCapabilities": ["CAP-001", "CAP-002", "CAP-011", "CAP-012", "CAP-013", "CAP-014", "CAP-016", "CAP-018", "CAP-019", "CAP-020"],
@@ -807,7 +860,7 @@
       "command": ".venv/bin/python -m pytest -q --disable-warnings",
       "summary": "249 passed, 1 intentionally skipped genuine-replay test, 100 dependency deprecation warnings",
       "evidence": [
-        {"kind": "test", "path": "tests/test_project_state_control.py", "symbol": "test_valid_state_ledger_passes", "outcome": "passed", "verified_at": "2026-08-28"}
+        {"kind": "test", "path": "tests/test_project_state_control.py", "symbol": "test_valid_state_ledger_passes", "outcome": "passed", "verified_at": "2026-12-13"}
       ]
     },
     {
@@ -863,7 +916,7 @@
   ],
   "nextActions": [
     {"id": "ACT-002", "order": 1, "action": "Retain the private 1.14.0 exact-SHA Windows artifact, manifest, checksums, dependency inventory, and provider receipt; no tag or public release is required for personal use.", "proofEventId": "PROOF-NEXT-001"},
-    {"id": "ACT-003", "order": 2, "action": "Retest the confirmed active-drill relaunch failure using an exact-SHA private Windows candidate with a stable desktop origin. Verify the active drill and receipt, then complete capture and voice fallback checks.", "proofEventId": "PROOF-NEXT-001"},
+    {"id": "ACT-003", "order": 2, "action": "On 306cc86, have the player identify the replay evidence, explain the provisional target and distinguish reconstruction from actual frames and manual reports from replay observations.", "proofEventId": "PROOF-NEXT-001"},
     {"id": "ACT-004", "order": 3, "action": "Record human comprehension and acceptance against the bounded coaching outcome.", "proofEventId": "PROOF-NEXT-001"},
     {"id": "ACT-006", "order": 4, "action": "Prepare the replay acceptance rubric, labeled synthetic fixtures, and reviewed Git baseline in parallel with the existing walkthrough. Track stream status and evidence in the canonical backlog.", "proofEventId": "PROOF-AUTOPSY-001"},
     {"id": "ACT-005", "order": 5, "action": "After PROOF-NEXT-001 is reconciled and the bounded implementation packet is approved, establish the shared SC2API-002 and Autopsy evidence contract before parallel implementation.", "proofEventId": "PROOF-AUTOPSY-001"},

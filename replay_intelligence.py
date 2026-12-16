@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import math
+import re
+from collections import Counter
+from datetime import datetime, timezone
 from statistics import median
 from typing import Any, Callable
 
@@ -964,7 +967,145 @@ PRACTICE_FIT = {
 }
 
 
-def _team_practice_contract(code: str, anchor: dict[str, Any]) -> dict[str, str]:
+def _team_opening_context(code: str, start: int, samples: list[dict[str, Any]]) -> str:
+    """Describe adjacent tracker readings without inferring a cause."""
+    metric = {
+        "WORKER_CONTINUITY_STALL": ("workers", ("workers",)),
+        "MINERAL_FLOAT_EXPOSURE": ("minerals", ("minerals",)),
+        "SUPPLY_BLOCK_EXPOSURE": ("free supply", ("food_made", "food_used")),
+    }.get(code)
+    if not metric:
+        return ""
+    label, fields = metric
+    # Normalized samples are unique and ordered. Never skip a missing reading.
+    index = next((i for i, row in enumerate(samples) if row.get("second") == start), None)
+    if not index:
+        return ""
+    pair = samples[index - 1:index + 1]
+    second = pair[0].get("second")
+    if type(second) is not int or second < 0 or not 0 < start - second <= MAX_CORROBORATED_GAP_SECONDS:
+        return ""
+    values = []
+    for row in pair:
+        if row.get("evidence_class") != "observed_replay":
+            return ""
+        readings = [row.get(field) for field in fields]
+        if any(type(n) not in (int, float) or not math.isfinite(n) or n < 0 for n in readings):
+            return ""
+        value = readings[0] if len(readings) == 1 else max(0, readings[0] - readings[1])
+        values.append(f"{value:,.2f}".rstrip("0").rstrip("."))
+    return (f"Your replay showed {values[0]} {label} at {second // 60}:{second % 60:02d} "
+            f"and {values[1]} at {start // 60}:{start % 60:02d}. ")
+
+
+def _worker_budget(row: dict[str, Any]) -> tuple[float, float] | None:
+    minerals, used, cap = (row.get(field) for field in ("minerals", "food_used", "food_made"))
+    if row.get("evidence_class") != "observed_replay" or any(
+        type(n) not in (int, float) or not math.isfinite(n) or n < 0 for n in (minerals, used, cap)
+    ):
+        return None
+    return minerals, max(0, round(cap - used, 2))
+
+
+def _worker_timing_comparison(start: int, later: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compare with the first sample 30–45 seconds later, never interpolating a reading."""
+    previous = start
+    shortfall = None
+    for row in later:
+        second = row.get("second")
+        if (type(second) is not int or second > min(300, start + 45)
+                or not 0 < second - previous <= MAX_CORROBORATED_GAP_SECONDS):
+            break
+        budget = _worker_budget(row)
+        if budget is None:
+            break
+        minerals, free = budget
+        fits = minerals >= 50 and free >= 1
+        if second - start < 30:
+            if not fits and shortfall is None:
+                shortfall = {
+                    "second": second,
+                    "minerals_missing": max(0, 50 - minerals),
+                    "supply_missing": max(0, round(1 - free, 2)),
+                }
+            previous = second
+            continue
+        if shortfall:
+            at = shortfall["second"]
+            missing = []
+            if shortfall["minerals_missing"]:
+                missing.append(f"{shortfall['minerals_missing']:g} minerals")
+            if shortfall["supply_missing"]:
+                missing.append(f"{shortfall['supply_missing']:g} supply")
+            comparison = f"The first sampled shortfall was {' and '.join(missing)} at {at // 60}:{at % 60:02d}."
+        elif previous == start:
+            comparison = "There were no samples between these checkpoints."
+        else:
+            comparison = "The reserve fit at each intervening sample."
+        return {
+            "status": "calculated", "start_second": start, "deferred_second": second,
+            "deferred_minerals": minerals, "deferred_free_supply": free, "deferred_fits": fits,
+            "first_shortfall": shortfall,
+            "summary": (
+                f"Suppose you reserved 50 minerals and 1 supply at {start // 60}:{start % 60:02d} with spending unchanged. "
+                f"{comparison} If you waited until {second // 60}:{second % 60:02d}, "
+                f"the reserve would {'fit' if fits else 'fall short'} with {minerals:g} minerals and {free:g} free supply. "
+                "This checks sampled budgets only. No extra income or production is assumed."
+            ),
+        }
+    return {"status": "withheld", "summary": "The opening lacks complete readings for a check 30–45 seconds later."}
+
+
+def _worker_scenario(anchor: dict[str, Any], samples: list[dict[str, Any]]) -> dict[str, Any]:
+    """Check a hypothetical budget without simulating production."""
+    result = {
+        "status": "withheld", "second": None, "minerals_after": None,
+        "evidence_class": "hypothetical_budget",
+        "mineral_cost": 50, "supply_cost": 1,
+        "timing_comparison": {"status": "withheld", "summary": "A timing comparison needs a first sample that fits the reserve."},
+        "summary": "A worker budget check needs a supported practice window.",
+    }
+    if anchor.get("status") != "calculated":
+        return result
+    result["summary"] = "Missing mineral or supply readings prevent a worker budget check in this window."
+    start, end = anchor["start_second"], anchor["end_second"]
+    constraints = set()
+    for index, row in enumerate(samples):
+        second = row.get("second")
+        if type(second) is not int or not start <= second <= end:
+            continue
+        budget = _worker_budget(row)
+        if budget is None:
+            return result
+        minerals, free = budget
+        if minerals < 50:
+            constraints.add("minerals")
+        if free < 1:
+            constraints.add("supply")
+        if minerals >= 50 and free >= 1:
+            return {
+                **result, "status": "calculated", "second": second,
+                "timing_comparison": _worker_timing_comparison(second, samples[index + 1:]),
+                "minerals_before": minerals, "minerals_after": minerals - 50,
+                "free_supply_before": free, "free_supply_after": free - 1,
+                "summary": (
+                    f"At {second // 60}:{second % 60:02d} you had {minerals:g} minerals and {free:g} free supply. "
+                    f"Budgeting 50 minerals and 1 supply for one extra worker would leave {minerals - 50:g} minerals "
+                    f"and {free - 1:g} free supply, potentially delaying other spending. "
+                    "Race-specific requirements, queues and available larva are unknown. "
+                    "This cannot establish that a worker could start or that production was idle."
+                ),
+            }
+    if constraints:
+        result["status"] = "calculated"
+        result["summary"] = (
+            "No observed sample in this window had both 50 minerals and 1 free supply for an extra worker. "
+            f"Observed constraints included {' and '.join(sorted(constraints))}. Conditions between samples are unknown."
+        )
+    return result
+
+
+def _team_practice_contract(code: str, anchor: dict[str, Any], samples: list[dict[str, Any]]) -> dict[str, str]:
     """Use the selected player's own window for a manual checkpoint in the next team game."""
     focus, review, measure = {
         "WORKER_CONTINUITY_STALL": (
@@ -988,7 +1129,7 @@ def _team_practice_contract(code: str, anchor: dict[str, Any]) -> dict[str, str]
     action = f"Check {focus} at {start // 60}:{start % 60:02d} and {end // 60}:{end % 60:02d} in your next 3v3."
     return {
         **CORRECTION_CONTRACTS[code],
-        "action": f"{action} {review}",
+        "action": f"{action} {_team_opening_context(code, start, samples)}{review}",
         "target": action,
         "measure": measure,
         "guided_prompt": measure,
@@ -1144,8 +1285,64 @@ def _first_five_signal_observability(
     return {"signal_codes": signal_codes, "coverage": coverage, "evaluations": evaluations}
 
 
+def _team_facts_error(analysis: dict, pid: str | int, report: dict, macro: dict | None) -> str | None:
+    source = analysis.get("source") or {}
+    envelope = report.get("fact_envelope") or {}
+    samples = envelope.get("resource_samples") or []
+    digest = (envelope.get("source") or {}).get("digest_sha256")
+    if (
+        str((envelope.get("player") or {}).get("pid")) != str(pid)
+        or (report.get("evidence_boundary") or {}).get("facts") != "observed_replay"
+        or source.get("evidence_class") != "observed_replay"
+        or not digest or source.get("digest_sha256") != digest
+        or (envelope.get("compatibility_fingerprint") or {}).get("game_mode") not in {"3v3", "3vs3"}
+        or any(row.get("evidence_class") != "observed_replay" for row in samples)
+    ):
+        return "The selected player's facts could not be verified for this 3v3 replay."
+    if macro is not None and (macro["observation_window"]["first_five_minutes"] != "complete"
+                              or not samples or _int(samples[-1].get("second")) < 300):
+        return "3v3 coaching requires personal replay samples through 5:00."
+    return None
+
+
+def _team_history_identity(analysis: dict, pid: str | int, report: dict) -> tuple[str, dict] | None:
+    """Compare the selected side first. Team numbers and roster slots can change."""
+    players = analysis["players"]
+    selected = next((p for p in players if str(p["pid"]) == str(pid)), None)
+    if not selected:
+        return None
+
+    def normalized(value):
+        return " ".join(value.casefold().split()) if isinstance(value, str) else ""
+
+    name = normalized(selected.get("name"))
+    unknown = {"", "unknown", "none", "n/a", "?"}
+    if (name in unknown or re.fullmatch(r"player \d+", name)
+            or sum(normalized(p.get("name")) == name for p in players) != 1):
+        return None
+    races = {"Protoss": "P", "Terran": "T", "Zerg": "Z"}
+    if any(p.get("race") not in races for p in players):
+        return None
+    envelope = report["fact_envelope"]
+    fingerprint = envelope["compatibility_fingerprint"]
+    replay = analysis["replay"]
+    patch = replay.get("patch") or replay.get("game_version") or replay.get("release")
+    if (fingerprint.get("status") != "complete"
+            or fingerprint.get("race") != selected["race"]
+            or envelope["player"].get("race") != selected["race"]
+            or normalized(patch) in unknown or normalized(replay.get("map")) in unknown
+            or fingerprint.get("map") != replay["map"] or fingerprint.get("patch") != patch
+            or not re.fullmatch(r"[0-9a-f]{64}", str(analysis["source"]["digest_sha256"]))):
+        return None
+    sides = [
+        "".join(sorted(races[p["race"]] for p in players if (p["team"] == selected["team"]) == own))
+        for own in (True, False)
+    ]
+    return name, {**fingerprint, "matchup": " vs ".join(sides), "game_mode": "3v3"}
+
+
 def build_case_learning_index(
-    analysis: dict[str, Any], player_pid: str | int | None = None
+    analysis: dict[str, Any], player_pid: str | int | None = None, *, team_history: bool = False,
 ) -> dict[str, Any]:
     """Build a replay fingerprint for one explicitly identified player when supplied."""
     if player_pid is None:
@@ -1156,8 +1353,9 @@ def build_case_learning_index(
             "requires_player_selection": True,
         }
     eligibility = one_v_one_eligibility(analysis)
-    if not eligibility["eligible"]:
-        return {"schema_version": "1.0", "status": "withheld", "reason": "Cross-game learning requires an explicit two-player 1v1 replay.", "one_v_one_eligibility": eligibility}
+    team = team_history and three_v_three_eligibility(analysis)["eligible"]
+    if not eligibility["eligible"] and not team:
+        return {"schema_version": "1.0", "status": "withheld", "reason": "This replay is not eligible for this learning index.", "one_v_one_eligibility": eligibility}
     report = _hard_data_for_player(analysis, player_pid)
     if not report:
         return {"schema_version": "1.0", "status": "withheld", "reason": "Normalized hard data is unavailable."}
@@ -1165,13 +1363,24 @@ def build_case_learning_index(
     if not envelope.get("resource_samples") or not envelope.get("compatibility_fingerprint"):
         return {"schema_version": "1.0", "status": "withheld", "reason": "Normalized replay coverage is incomplete."}
     macro = macro_fingerprint(report)
+    if team:
+        error = _team_facts_error(analysis, player_pid, report, macro)
+        identity = None if error else _team_history_identity(analysis, player_pid, report)
+        if not identity:
+            return {"schema_version": "1.0", "status": "withheld", "reason": error or "3v3 comparison requires a unique player name and known teams, map and patch."}
+        team_player_name, macro["compatibility_fingerprint"] = identity
     target_window_complete = macro["observation_window"]["first_five_minutes"] == "complete"
     observability = _first_five_signal_observability(report, target_window_complete)
     return {
         "schema_version": "1.0",
         "status": "calculated",
         "digest_sha256": (envelope.get("source") or {}).get("digest_sha256"),
-        "compatibility_fingerprint": envelope.get("compatibility_fingerprint") or {},
+        "compatibility_fingerprint": macro["compatibility_fingerprint"],
+        **({"team_player_name": team_player_name,
+            **_teamwork(_team_coordination(
+                analysis, next(p for p in analysis["players"] if str(p["pid"]) == str(player_pid)),
+                analysis["replay"].get("tracker_duration_seconds", analysis["replay"].get("duration_seconds"))
+            ))} if team else {}),
         "macro_fingerprint": macro,
         "first_five_window_complete": target_window_complete,
         "opening_signal_codes": sorted(observability["signal_codes"]),
@@ -1180,6 +1389,379 @@ def build_case_learning_index(
         "evidence_class": (report.get("evidence_boundary") or {}).get("facts"),
         "selected_player_pid": str(player_pid) if player_pid is not None else None,
     }
+
+
+def _teamwork(review):
+    if review["status"] != "calculated":
+        return {"teamwork": None, "teamwork_eligible": []}
+    cues = {}
+    eligible = set()
+    for w in review["windows"]:
+        if w["personal_losses"]:
+            eligible.add("isolated")
+            if w["personal_kills"]:
+                eligible.add("split")
+            if w["first_ally_second"] is not None:
+                eligible.add("late")
+        if w["isolation_candidate"]:
+            cues.setdefault("isolated", w["start_second"])
+            if w["parallel_kills"] and w["personal_kills"]:
+                cues.setdefault("split", w["start_second"])
+        first = w["first_ally_second"]
+        if (w["personal_losses"] and first is not None and first - w["start_second"] >= 10
+                and w["complete"]):
+            cues.setdefault("late", w["start_second"])
+    return {
+        "teamwork": cues if any(w["complete"] for w in review["windows"]) else None,
+        "teamwork_eligible": sorted(eligible) if all(w["complete"] for w in review["windows"]) else [],
+    }
+
+
+def _teamwork_plan(games):
+    """Replay the same deduplicated, chronological history shown on Performance."""
+    counts = dict.fromkeys(("split", "late", "isolated"), 0)
+    focus = None
+    streak = 0
+    for game in games:
+        cues = game["teamwork"] or {}
+        for key in counts:
+            counts[key] += key in cues
+        recurring = [key for key in counts if key in cues and counts[key] >= 2]
+        if recurring and (focus is None or streak == 2):
+            focus = recurring[0]
+        if focus is None:
+            continue
+        if focus in cues:
+            streak = 0
+            stage = "practice" if counts[focus] == 2 else "retry"
+        elif focus not in game["teamwork_eligible"]:
+            streak = 0
+            stage = "hold"
+        else:
+            streak = min(2, streak + 1)
+            stage = "repeat" if streak == 1 else "review"
+    if focus is None:
+        return None
+    return {"key": focus, "stage": stage, "streak": streak,
+            "next_key": recurring[0] if streak == 2 and recurring else None}
+
+
+def _team_score_games(analysis: dict, cohort: list[dict], review) -> list[dict]:
+    """Order the digest-deduplicated cohort, excluding ambiguous play times."""
+    try:
+        current = datetime.fromisoformat(analysis["replay"]["date"])
+        if current.tzinfo is None:
+            current = current.replace(tzinfo=timezone.utc)
+        current = current.astimezone(timezone.utc)
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return []
+    prior = [row for row in cohort[1:] if row["played_at"] < current]
+    counts = Counter(row["played_at"] for row in prior)
+    ordered = sorted((row for row in prior if counts[row["played_at"]] == 1),
+                     key=lambda row: row["played_at"])
+    ordered.append({
+        "played_at": current, "case_id": (analysis.get("case") or {}).get("case_id"),
+        "digest_sha256": analysis["source"]["digest_sha256"],
+        "trend_signals": cohort[0]["trend_signals"],
+        **_teamwork(review),
+    })
+    return [{
+        "digest": row["digest_sha256"],
+        "case_id": row["case_id"],
+        "played_at": row["played_at"].astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "signals": row["trend_signals"],
+        "teamwork": row.get("teamwork"),
+        "teamwork_eligible": row.get("teamwork_eligible", []),
+    } for row in ordered]
+
+
+def _team_coordination(analysis, player, duration):
+    """Compare death locations, not player positions, vision or intent."""
+    unavailable = {"status": "withheld", "reason": "Re-import for full-team unit tracking."}
+    if type(duration) is not int or duration <= 0:
+        return unavailable
+    selected = player["pid"]
+    teams = {p["pid"]: p["team"] for p in analysis["players"]}
+    side = {pid for pid in teams if teams[pid] == player["team"]}
+    streams = analysis["analysis_by_player"]
+    births, deaths, gaps = {}, [], set()
+    complete = True
+    for owner in teams:
+        stream = streams.get(str(owner))
+        events = stream.get("combat_events") if isinstance(stream, dict) else None
+        if not isinstance(events, list):
+            return unavailable
+        for event in events:
+            if (not isinstance(event, dict) or type(event.get("owner_pid")) is not int
+                    or event["owner_pid"] != owner or type(event.get("second")) is not int
+                    or not 0 < event["second"] <= duration or event.get("category") not in ("army", "worker")
+                    or not isinstance(event.get("unit_type"), str) or not event["unit_type"].strip()):
+                complete = False
+                continue
+            if event.get("kind") == "born":
+                tag = event.get("unit_id")
+                if type(tag) is int and tag > 0:
+                    # A repeated tracker tag cannot identify a unique birth.
+                    births[tag] = None if tag in births else event
+                continue
+            killer = event.get("killer_pid")
+            if (event.get("kind") != "died" or type(killer) is not int or killer not in teams
+                    or teams[killer] == teams[owner]
+                    or not all(type(event.get(k)) in (int, float) and math.isfinite(event[k])
+                               for k in ("x", "y"))):
+                gaps.add(event["second"])
+                continue
+            deaths.append(event)
+
+    deaths.sort(key=lambda e: e["second"])
+    personal = [e for e in deaths if selected in (e["owner_pid"], e["killer_pid"])]
+    windows = []
+    # Bound dense or malformed inputs. Do not rank a partially searched timeline.
+    budget = 500_000
+    while len(personal) >= 2 and len(windows) < 3:
+        best = []
+        right = 0
+        for i, anchor in enumerate(personal):
+            while right < len(personal) and personal[right]["second"] <= anchor["second"] + 20:
+                right += 1
+            if right - i <= max(1, len(best)):
+                continue
+            budget -= right - i
+            if budget < 0:
+                return {"status": "withheld", "reason": "Too many events to compare reliably."}
+            group = [e for e in personal[i:right]
+                     if math.hypot(e["x"] - anchor["x"], e["y"] - anchor["y"]) <= 25]
+            if len(group) > len(best):
+                best = group
+        if len(best) < 2:
+            break
+        anchor = best[0]
+        start, end = anchor["second"], best[-1]["second"]
+        losses = sum(e["owner_pid"] == selected for e in best)
+        allies, parallel = set(), set()
+        first_ally_second = None
+        counts = {"ally_kills": 0, "ally_losses": 0, "parallel_kills": 0, "parallel_losses": 0}
+        reinforcement = None
+        for event in deaths:
+            second = event["second"]
+            if second < start:
+                continue
+            if second > end + 60:
+                break
+            distance = math.hypot(event["x"] - anchor["x"], event["y"] - anchor["y"])
+            loss = event["owner_pid"] in side
+            actor = event["owner_pid"] if loss else event["killer_pid"]
+            if second <= end:
+                if actor == selected:
+                    continue
+                role = "losses" if loss else "kills"
+                if distance <= 25:
+                    allies.add(actor)
+                    counts["ally_" + role] += 1
+                    if not loss and first_ally_second is None:
+                        first_ally_second = second
+                elif distance > 50:
+                    parallel.add(actor)
+                    counts["parallel_" + role] += 1
+            elif not loss and distance <= 25:
+                tag = event.get("killer_unit_id")
+                birth = births.get(tag) if type(tag) is int and tag > 0 else None
+                if (birth and birth["owner_pid"] == actor and birth["category"] == "army"
+                        and start <= birth["second"] <= second):
+                    reinforcement = {"pid": actor, "unit_type": birth["unit_type"],
+                                     "born_second": birth["second"], "second": second}
+                    break
+        measured = complete and not any(start <= t <= end for t in gaps)
+        windows.append({
+            "start_second": start, "end_second": end,
+            "personal_kills": len(best) - losses, "personal_losses": losses,
+            **counts, "ally_pids": sorted(allies),
+            "parallel_pids": sorted(parallel), "first_ally_second": first_ally_second,
+            "complete": measured,
+            "isolation_candidate": losses > 0 and not allies and measured,
+            "reinforcement": reinforcement,
+        })
+        used = {id(e) for e in best}
+        personal = [e for e in personal if id(e) not in used]
+    if not windows:
+        return {"status": "withheld", "reason": "Too few nearby, timestamped personal combat events."}
+    return {"status": "calculated", "tracker_duration": duration, "windows": windows}
+
+
+def _team_objective(correction, history, plan, windows):
+    """Prefer repeated evidence, then concentrated losses, then one opening cue."""
+    def goal(domain, title, action, measure, reason, code=None):
+        return dict(domain=domain, code=code or domain, title=title, action=action, measure=measure, reason=reason)
+
+    economy = None
+    if correction.get("status") == "provisional":
+        repeat = next((r for r in history if r["code"] == correction["code"] and r["recurring"]), None)
+        economy = goal("economy", correction["title"], correction["action"], correction["measure"],
+                       f"This opening cue appeared in {repeat['games']} of {repeat['cohort_games']} measured games."
+                       if repeat else "Your latest opening showed this cue in the first five minutes.",
+                       code=correction["code"])
+        if repeat:
+            return economy
+
+    if plan and plan["stage"] != "hold":
+        key = plan["next_key"] if plan["stage"] == "review" else plan["key"]
+        if key:
+            title, action, measure = {
+                "split": ("Coordinate the first push", "Ping one shared target before moving out.",
+                          "Did a teammate confirm the target before you committed?"),
+                "late": ("Synchronize first contact", "Wait for a ready call at a shared staging point.",
+                         "Did both armies move out on the same call?"),
+                "isolated": ("Regroup before committing", "Locate one supporting ally before the first fight.",
+                             "Was that ally in support range when you committed?"),
+            }[key]
+            reason = {"split": "Separate fights", "late": "Delayed nearby allied kills",
+                      "isolated": "Possible isolated engagements"}[key]
+            return goal("teamwork", title, action, measure, reason + " appeared in multiple matching games.", code=key)
+
+    for window in windows:
+        losses = window["army_lost"]
+        total = sum(losses.values())
+        if total >= 4:
+            unit = max(losses, key=losses.get)
+            if losses[unit] * 4 >= total * 3:
+                return goal("composition", f"Check the role of your {unit} units",
+                            "Scout the opposing army before repeating your main production cycle.",
+                            "Can you name one observed threat and the unit you chose to cover it?",
+                            f"{unit} accounted for {losses[unit]} of {total} army losses within 20 tracker seconds. Check the matchup before changing your mix.")
+    if windows and windows[0]["total_lost"] >= 3:
+        main = windows[0]
+        reason = f"You lost {main['total_lost']} units within 20 tracker seconds."
+        if main["workers_lost"] * 2 >= main["total_lost"]:
+            return goal("engagement", "Prepare a worker retreat", "Choose a safe rally point for your mineral line.",
+                        "Did you mark a fallback before the first raid?", reason)
+        return goal("engagement", "Plan your first disengagement", "Pick a retreat point before taking the first fight.",
+                    "Did you choose a fallback before contact?", reason)
+    return economy or goal("baseline", "Set a team baseline", "Call a rally point before your first push.",
+                           "Did a teammate acknowledge the rally point?", "No stronger personal cue qualified in this replay.")
+
+
+def _team_postgame(analysis, pid, samples, correction, history=(), cohort=None):
+    player = next(p for p in analysis["players"] if str(p["pid"]) == pid)
+    replay = analysis["replay"]
+    duration = replay.get("tracker_duration_seconds", replay.get("duration_seconds"))
+    coordination = _team_coordination(analysis, player, duration)
+    windows, review = _team_loss_review(analysis, player, duration, samples, correction)
+    if cohort:
+        history_rows = _team_score_games(analysis, cohort, coordination)
+        review["team_score_games"] = history_rows
+        games = [{key: value for key, value in row.items() if key != "digest"} for row in history_rows[-8:]]
+        review.update(team_trends=games, teamwork_plan=_teamwork_plan(games))
+    return {**review, "team_coordination": coordination,
+            "team_objective": _team_objective(correction, history, review.get("teamwork_plan"), windows)}
+
+
+def _team_loss_review(analysis, player, duration, samples, correction):
+    """Rank personal loss windows. Tracker timestamps stay independent of wall time."""
+    roster = analysis["players"]
+    pid = str(player["pid"])
+    enemies = {p["pid"] for p in roster if p["team"] != player["team"]}
+    results = {p["pid"]: str(p.get("result") or "unknown").strip().lower() for p in roster}
+    loss = all(result == ("win" if owner in enemies else "loss") for owner, result in results.items())
+    unknown = all(result in {"unknown", "none", ""} for result in results.values())
+    withheld = {"status": "withheld", "reason": "No consistent 3v3 defeat recorded."}
+    events = analysis["analysis_by_player"][pid].get("combat_events")
+    if not isinstance(events, list) or type(duration) is not int or duration <= 0:
+        if not loss and not unknown:
+            return [], {"loss_review": withheld}
+        return [], {"loss_review": {"status": "withheld", "reason": "Re-import the replay for full-match unit tracking.",
+                                "needs_import": True}}
+
+    births, deaths = [], []
+    for event in events:
+        if (not isinstance(event, dict) or type(event.get("owner_pid")) is not int
+                or event["owner_pid"] != player["pid"] or type(event.get("second")) is not int
+                or not 0 < event["second"] <= duration or event.get("category") not in ("army", "worker")
+                or not isinstance(event.get("unit_type"), str) or not event["unit_type"].strip()):
+            continue
+        if event.get("kind") == "born":
+            births.append(event)
+        elif (event.get("kind") == "died" and type(event.get("killer_pid")) is int
+              and event["killer_pid"] in enemies):
+            deaths.append(event)
+
+    def army(rows):
+        return dict(Counter(e["unit_type"] for e in rows if e["category"] == "army").most_common())
+
+    def reading(second):
+        # Only use a preceding sample and never carry a reading across a coverage gap.
+        sample = max((s for s in samples if type(s.get("second")) is int and 0 <= second - s["second"] <= 15),
+                     key=lambda s: s["second"], default=None)
+        if not sample:
+            return None
+        return {k: sample[k] for k in ("second", "workers", "minerals", "gas", "army_minerals", "army_vespene")
+                if type(sample.get(k)) in (int, float) and math.isfinite(sample[k]) and sample[k] >= 0}
+
+    # Take the densest remaining 20-second interval, breaking ties by first loss.
+    army_lost = army(deaths)
+    windows = []
+    deaths.sort(key=lambda e: e["second"])
+    while len(deaths) >= 2 and len(windows) < 3:
+        left = first = size = 0
+        for i, death in enumerate(deaths):
+            while death["second"] - deaths[left]["second"] > 20:
+                left += 1
+            if i + 1 - left > size:
+                first, size = left, i + 1 - left
+        if size < 2:
+            break
+        group = deaths[first:first + size]
+        del deaths[first:first + size]
+        start, end = group[0]["second"], group[-1]["second"]
+        after = min(end + 60, duration)
+        replacements = [e for e in births if end < e["second"] <= after]
+        before = reading(start - 1)
+        later = reading(after)
+        positions = [e for e in group if all(type(e.get(k)) in (int, float) and math.isfinite(e[k]) for k in ("x", "y"))]
+        windows.append({
+            "start_second": start, "end_second": end, "total_lost": size,
+            "army_lost": army(group), "workers_lost": sum(e["category"] == "worker" for e in group),
+            "opponent_count": len({e["killer_pid"] for e in group}),
+            "spread_out": any(math.hypot(e["x"] - positions[0]["x"], e["y"] - positions[0]["y"]) > 25
+                              for e in positions),
+            "army_births_before": army(e for e in births if start - 60 <= e["second"] < start),
+            "before": before, "after": later if later and later["second"] > end else None,
+            "recovery_end": after, "reinforcements": army(replacements),
+            "worker_births": sum(e["category"] == "worker" for e in replacements),
+        })
+
+    if not loss and not unknown:
+        return windows, {"loss_review": withheld}
+    priorities = []
+    if windows:
+        main = windows[0]
+        workers = main["workers_lost"]
+        worker_focus = workers >= main["total_lost"] - workers
+        unit = next(iter(main["army_lost"]), None)
+        priorities.append({
+            "title": "Review worker safety" if worker_focus else f"Review the {unit} losses",
+            "action": ("Rewind to the first worker loss. Check whether an earlier warning or moving workers to another base was possible."
+                       if worker_focus else f"Check what supported your {unit} units at first contact. Compare regrouping with your allies against committing immediately."),
+            "second": main["start_second"],
+        })
+        bank = (main["before"] or {}).get("minerals")
+        response = ("Check which bases could resume worker training and whether they had a safe place to mine."
+                    if worker_focus else "Compare the units you lost with the next units produced. Check whether to rebuild the same mix or regroup first.")
+        if main["after"] and main["before"] and worker_focus:
+            before_count, after_count = main["before"].get("workers"), main["after"].get("workers")
+            if before_count is not None and after_count is not None:
+                response = f"Worker count went from {before_count} to {after_count} across the sampled window. " + response
+        if bank is not None and bank >= 1000:
+            response = f"You held {bank:,} minerals before the losses. Check how much you had set aside. " + response
+        if main["recovery_end"] > main["end_second"]:
+            priorities.append({"title": "Review the recovery", "action": response, "second": main["end_second"]})
+    if correction.get("status") == "provisional":
+        priorities.append({"title": correction["title"], "action": correction["action"],
+                           "second": correction["evidence_anchor"]["start_second"]})
+    report = {"status": "calculated", "outcome": "loss" if loss else "unknown",
+              "army_born": army(births),
+              "army_lost": army_lost,
+              "windows": windows, "priorities": priorities, "tracker_duration": duration}
+    return windows, ({"loss_review": report} if loss else {"loss_review": withheld, "postgame_review": report})
 
 
 def build_case_learning_summary(
@@ -1211,26 +1793,40 @@ def build_case_learning_summary(
     if not target_digest:
         return {"status": "withheld", "reason": "Target content-addressed digest is unavailable."}
     if matchup:
-        source = target_analysis.get("source") or {}
+        error = _team_facts_error(target_analysis, target_player_pid, target, target_macro)
         samples = target_envelope.get("resource_samples") or []
-        if (
-            str((target_envelope.get("player") or {}).get("pid")) != str(target_player_pid)
-            or target_fact_class != "observed_replay"
-            or source.get("evidence_class") != "observed_replay"
-            or source.get("digest_sha256") != target_digest
-            or target_fingerprint.get("game_mode") not in {"3v3", "3vs3"}
-            or any(row.get("evidence_class") != "observed_replay" for row in samples)
-        ):
-            return {"status": "withheld", "reason": "The selected player's facts could not be verified for this 3v3 replay."}
-        if not target_window_complete or not samples or _int(samples[-1].get("second")) < 300:
-            return {"status": "withheld", "reason": "3v3 coaching requires personal replay samples through 5:00."}
+        if error:
+            # Short games can support combat review without qualifying for opening coaching.
+            if not _team_facts_error(target_analysis, target_player_pid, target, None):
+                return {"status": "withheld", "reason": error,
+                        **_team_postgame(target_analysis, str(target_player_pid), samples, {})}
+            return {"status": "withheld", "reason": error}
         # Stored cases may carry a duel label from the first two roster slots.
         target_macro["compatibility_fingerprint"] = {**target_fingerprint, "matchup": matchup}
-        candidate_analyses = []
+        identity = _team_history_identity(target_analysis, target_player_pid, target)
+        if identity:
+            team_player_name, target_fingerprint = identity
+        else:
+            candidate_analyses = []
     compatible_entries = []
     rejected = []
     seen_digests = {target_digest} if target_digest else set()
     for analysis in candidate_analyses:
+        if matchup:
+            # Only on-demand indexes for explicitly selected, strictly earlier cases.
+            if (analysis.get("status") != "calculated" or not analysis.get("selected_player_pid")
+                    or analysis.get("team_player_name") != team_player_name
+                    or not re.fullmatch(r"[0-9a-f]{64}", str(analysis.get("digest_sha256")))
+                    or analysis.get("first_five_window_complete") is not True
+                    or not isinstance(analysis.get("compatibility_fingerprint"), dict)):
+                continue
+            try:
+                played_at = datetime.fromisoformat(analysis["played_at"])
+                if played_at.tzinfo is None:
+                    continue
+                played_at = played_at.astimezone(timezone.utc)
+            except (KeyError, TypeError, ValueError, OverflowError):
+                continue
         if analysis.get("compatibility_fingerprint") is not None:
             fingerprint = analysis.get("compatibility_fingerprint") or {}
             digest = analysis.get("digest_sha256")
@@ -1267,6 +1863,12 @@ def build_case_learning_summary(
                 "digest_sha256": digest,
                 "signal_codes": signal_codes,
                 "signal_evaluations": candidate_evaluations,
+                **({
+                    "played_at": played_at, "case_id": analysis.get("case_id"),
+                    "coverage": analysis.get("signal_coverage") or {},
+                    "teamwork": analysis.get("teamwork"),
+                    "teamwork_eligible": analysis.get("teamwork_eligible", []),
+                } if matchup else {}),
             })
             if digest:
                 seen_digests.add(digest)
@@ -1277,20 +1879,50 @@ def build_case_learning_summary(
     target_signal_codes = target_observability["signal_codes"]
     signal_coverage = target_observability["coverage"]
     signal_evaluations = target_observability["evaluations"]
+    if matchup and target_window_complete:
+        # A saved team drill may differ from this game's highest-priority signal.
+        for code in target_signal_codes:
+            signal_evaluations[code]["evidence_anchor"] = _correction_evidence_anchor(target, code)
     cohort_entries = [
         {"signal_codes": target_signal_codes, "signal_evaluations": signal_evaluations},
         *compatible_entries,
     ]
     recurring = []
+    team_history = []
+    if matchup:
+        for row in cohort_entries:
+            row["trend_signals"] = dict.fromkeys((
+                "WORKER_CONTINUITY_STALL", "MINERAL_FLOAT_EXPOSURE", "SUPPLY_BLOCK_EXPOSURE",
+            ))
     observable_counts: dict[str, int] = {}
     for code in CORRECTION_CONTRACTS:
         observable = [
             row for row in cohort_entries
             if (row.get("signal_evaluations") or {}).get(code, {}).get("status") == "calculated"
         ]
+        if matchup:
+            observable = [
+                row for row in observable
+                if row.get("coverage", signal_coverage).get(code, {}).get("status") == "complete"
+                and row["signal_evaluations"][code].get("signal_present") is (code in row["signal_codes"])
+            ]
+            for row in observable:
+                if code in row["trend_signals"]:
+                    row["trend_signals"][code] = code in row["signal_codes"]
+            if not observable or observable[0] is not cohort_entries[0]:
+                continue
         observable_counts[code] = len(observable)
         present = sum(code in row["signal_codes"] for row in observable)
         minimum = max(2, (len(observable) + 1) // 2)
+        if matchup and len(observable) >= 2:
+            latest = max(row["played_at"] for row in observable[1:])
+            prior = {code in row["signal_codes"] for row in observable[1:] if row["played_at"] == latest}
+            if len(prior) == 1:
+                team_history.append({
+                    "code": code, "games": present, "cohort_games": len(observable),
+                    "current": code in target_signal_codes, "previous": prior.pop(),
+                    "recurring": present >= minimum,
+                })
         if len(observable) >= 2 and present >= minimum:
             recurrence_rate = present / len(observable)
             z = 1.96
@@ -1334,10 +1966,11 @@ def build_case_learning_summary(
     correction_code = selected_recurrence["code"] if selected_recurrence else (target.get("earliest_signal") or {}).get("code")
     if matchup and signal_coverage.get(correction_code, {}).get("status") != "complete":
         correction_code = None
+    team_history.sort(key=lambda row: (row["code"] != correction_code, not row["recurring"]))
     contract = CORRECTION_CONTRACTS.get(correction_code)
     anchor = _correction_evidence_anchor(target, correction_code)
     if matchup and contract and anchor.get("status") == "calculated":
-        contract = _team_practice_contract(correction_code, anchor)
+        contract = _team_practice_contract(correction_code, anchor, samples)
     correction = (
         {
             "status": "provisional" if target_fact_class == "observed_replay" else target_fact_class,
@@ -1402,11 +2035,28 @@ def build_case_learning_summary(
         ),
         None,
     )
+    if matchup:
+        postgame = _team_postgame(target_analysis, target_pid, samples, correction, team_history,
+                                  cohort_entries if identity else None)
+        if target_fact_class == "observed_replay" and target_window_complete and postgame.get("team_trends"):
+            current = postgame["team_trends"][-1]
+            postgame["team_score_context"] = {
+                "player": team_player_name, "fingerprint": target_fingerprint,
+                "played_at": current["played_at"], "digest": target_digest, "signals": current["signals"],
+            }
+        else:
+            postgame.pop("team_score_games", None)
     return {
         "status": "calculated",
         "schema_version": "1.0",
         "selected_player_pid": target_pid,
-        **({"team_matchup": matchup, "three_v_three_eligibility": three_v_three_eligibility(target_analysis)} if matchup else {}),
+        **({
+            "team_matchup": matchup,
+            **postgame,
+            "team_history": team_history,
+            "three_v_three_eligibility": three_v_three_eligibility(target_analysis),
+            "worker_scenario": _worker_scenario(anchor, samples),
+        } if matchup else {}),
         "source_evidence_class": target_fact_class,
         "personal_macro_fingerprint": target_macro,
         "opponent_behavior_fingerprint": (
@@ -1418,7 +2068,8 @@ def build_case_learning_summary(
             "compatible_prior_games": len(compatible_entries),
             "cohort_games_including_target": len(cohort_entries),
             "rejected_candidates": rejected,
-            "required_dimensions": ["race", "matchup", "patch", "map", "game_mode", "complete_first_five_window"],
+            "required_dimensions": ["race", "matchup", "patch", "map", "game_mode", "complete_first_five_window"]
+            + (["team_player_name"] if matchup else []),
             "descriptive_dimensions_not_used_for_compatibility": ["duration_bucket"],
         },
         "recurring_first_five_signature": {
@@ -1436,7 +2087,7 @@ def build_case_learning_summary(
         },
         "one_priority_correction": correction,
         "evidence_boundary": (
-            "Only your economy in this 3v3 is assessed. Check team plans, pressure and losses before changing your opening. Causes and team performance are unknown."
+            "Your 3v3 review uses personal economy and available unit records. Check team plans and pressure before changing your opening. Causes and team performance are unknown."
             if matchup else "Win/loss and opponent intent are excluded. Cross-game recurrence uses only strict compatible fingerprints; the correction is provisional until expert and player validation."
         ),
     }

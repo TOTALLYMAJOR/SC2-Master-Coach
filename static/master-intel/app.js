@@ -22,6 +22,7 @@ const ROUTES = {
   replay: { module: "./routes/replay.js", label: "Replay analysis" },
   compare: { module: "./routes/compare.js", label: "Compare" },
   practice: { module: "./routes/practice.js", label: "Practice" },
+  performance: { module: "./routes/performance.js", label: "Performance" },
   "build-orders": { module: "./routes/build-orders.js", label: "Build orders" },
   settings: { module: "./routes/settings.js", label: "Settings" },
 };
@@ -360,16 +361,22 @@ function getReplayPlayer(caseId) {
   return typeof value === "string" && value ? value : null;
 }
 
-async function setReplayPlayer(caseId, playerPid) {
-  await api.selectCasePlayer(caseId, playerPid);
+function rememberReplayPlayer(caseId, playerPid) {
   const players = replayPlayerSelections();
-  players[String(caseId)] = String(playerPid);
-  const saved = storageWrite(localStorage, REPLAY_PLAYER_KEY, JSON.stringify({
+  const pid = playerPid ? String(playerPid) : null;
+  if ((players[caseId] ?? null) === pid) return true;
+  if (pid) players[caseId] = pid;
+  else delete players[caseId];
+  return storageWrite(localStorage, REPLAY_PLAYER_KEY, JSON.stringify({
     schemaVersion: 1,
     storedAt: new Date().toISOString(),
     players,
   }));
-  if (!saved) throw new Error("Replay-player selection could not be saved in browser storage.");
+}
+
+async function setReplayPlayer(caseId, playerPid) {
+  await api.selectCasePlayer(caseId, playerPid);
+  if (!rememberReplayPlayer(caseId, playerPid)) throw new Error("Replay-player selection could not be saved in browser storage.");
   return String(playerPid);
 }
 
@@ -487,6 +494,7 @@ function getPracticeHistory(drill = null) {
   const progression = readLocalCollection(PROGRESSION_KEY);
   const receipts = readLocalCollection(SESSION_RECEIPTS_KEY);
   const replayFollowups = readLocalCollection(REPLAY_FOLLOWUP_RECEIPTS_KEY);
+  const selections = replayPlayerSelections();
   const engine = window.SC2CoachProgression;
   const progressionAvailable = progression.available && Boolean(engine?.analyze && engine?.normalizeEvents);
   const normalized = progressionAvailable ? engine.normalizeEvents(progression.rows) : [];
@@ -513,7 +521,10 @@ function getPracticeHistory(drill = null) {
     }).map((row) => [row.id, row])).values()].slice(-40),
     replayFollowups: [...new Map(replayFollowups.rows.filter((row) => {
       if (row?.schemaVersion !== 1 || row.evaluatorSchema !== "replay-followup-v2" || !validReplayFollowup(row)) return false;
+      if (row.teamComparisonVersion === 1 && (selections[row.sourceCaseId] !== row.sourcePlayerPid
+          || selections[row.targetCaseId] !== row.targetPlayerPid)) return false;
       if (!drill || typeof drill === "string") return true;
+      if (drill.sourceMatchup?.startsWith("3v3") && (row.teamComparisonVersion !== 1 || row.sourceDigest !== drill.sourceDigest)) return false;
       if (focusCode && row.focusCode !== focusCode) return false;
       if (drill.sourceCaseId && row.sourceCaseId !== drill.sourceCaseId) return false;
       if (drill.playerPid && row.sourcePlayerPid !== drill.playerPid) return false;
@@ -529,7 +540,8 @@ function recordReplayFollowup(candidate) {
   const stored = readLocalCollection(REPLAY_FOLLOWUP_RECEIPTS_KEY);
   if (!stored.available) return null;
   const existing = stored.rows.find((row) => row?.schemaVersion === 1 && row.evaluatorSchema === "replay-followup-v2"
-    && row.id === candidate.id && validReplayFollowup(row));
+    && row.id === candidate.id && (!candidate.teamComparisonVersion || row.teamComparisonVersion === candidate.teamComparisonVersion)
+    && validReplayFollowup(row));
   if (existing) return existing;
   const receipt = {
     ...candidate,
@@ -616,6 +628,7 @@ const app = {
   toast,
   getStoredReplay,
   getReplayPlayer,
+  rememberReplayPlayer,
   setReplayPlayer,
   getActiveDrill,
   getActiveExecution,

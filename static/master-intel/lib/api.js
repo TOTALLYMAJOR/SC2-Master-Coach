@@ -27,6 +27,12 @@ export const api = {
     return request(`/api/intel/cases/${encodeURIComponent(caseId)}${query}`);
   },
   captureStatus() { return request("/api/replay/capture/status"); },
+  captureClip(caseId, pid, key) {
+    return request(`/api/intel/cases/${encodeURIComponent(caseId)}/clips/${encodeURIComponent(key)}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({player_pid: String(pid)}),
+    });
+  },
   captureReplayMoment(payload) {
     return request("/api/replay/capture", {
       method: "POST",
