@@ -44,5 +44,7 @@ def test_windows_packaging_runs_for_relevant_pull_requests_without_publishing():
     assert "pull_request:" in workflow
     assert "- 'desktop_app.py'" in workflow
     assert "- 'static/**'" in workflow
-    assert "if: startsWith(github.ref, 'refs/tags/v')" in workflow
-    assert "if: github.ref == 'refs/heads/main'" in workflow
+    assert "- main" in workflow
+    assert "permissions:\n  contents: read" in workflow
+    assert "persist-credentials: false" in workflow
+    assert "gh release" not in workflow.split("\n  publish-windows:\n")[0]
