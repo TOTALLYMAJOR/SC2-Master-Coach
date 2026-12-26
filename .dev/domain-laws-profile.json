@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "repository": "TOTALLYMAJOR/SC2-Master-Coach",
+  "laws": {
+    "SC2/LOOPBACK": "Bind Flask and the desktop server to 127.0.0.1 with Flask debugging off.",
+    "SC2/OFFLINE": "Keep offline mode enabled and restrict browser connections to the local origin.",
+    "SC2/REPLAY": "Keep the 40 MiB request limit and check saved replay size before analysis.",
+    "SC2/AUTHORITY": "Keep Strategic OS authoritative and prevent the Python shadow adapter from writing live state.",
+    "SC2/EVIDENCE": "Reject recommendations that cite unknown evidence and retain the canonical live decision limits."
+  }
+}

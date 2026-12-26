@@ -54,6 +54,51 @@ checks run, evidence limits, and any changed dependencies. Apply these fields
 when creating or materially revising work so historical delivery records stay
 intact. This is a backlog and review requirement.
 
+## GOV-01 - Native Domain Laws enrollment
+
+Codex owns implementation and verification on recovery base `9111d553`. Use a
+separate branch from `bbc2b8f8` for public changes to exclude private recovery work.
+
+| ID | Acceptance | Evidence |
+| --- | --- | --- |
+| GOV-01a | Loopback servers, offline connections, bounded replays and advisory Python remain intact. | Check both launcher variants and reject a mutation per boundary. |
+| GOV-01b | Local hooks check the staged tree and outgoing revisions. | Test index drift, tampering and failing and passing snapshots. |
+| GOV-01c | Only reviewed Windows checkouts route SC2 laws and approval-only specialists. | Repeat the original diagnostic and test denied targets and missing controls. |
+| GOV-01d | Mandatory CI blocks a violating PR and accepts a correction. | Read back required checks, exact SHAs, job results and merge state. |
+
+Use Python for source contracts and Git for exact snapshots. Integration needs
+reviewed control hashes and authorization for Windows hook registration.
+Acceptance needs GitHub administration and approved publication for hosted proof.
+Use native tests for authority and evidence and GitHub Actions for PR checks.
+Record local results separately if hosted access is blocked. Keep the current
+player acceptance event unchanged.
+
+### GOV-01 verification on 2026-12-26
+
+**TESTED locally. Enrollment remains open.** The isolated public-base tree
+`dc549eee7d28` contains the enforcement files and instructions only. The recovery
+branch keeps the canonical records. No application files changed.
+
+- **GOV-01a/b.** On both bases, `python -I -B tests/test_domain_laws.py` passed
+  eight tests under native Windows, including real Git hooks in disposable repos.
+  `python -I -B scripts/domain_laws.py --staged` accepted the candidate, rejected
+  six independent temporary-index changes (debug mode, desktop binding, browser
+  connections, upload budget, shadow write and unknown evidence) and accepted
+  the restored tree. The sandbox could not start Git Bash. Native runs supplied
+  the hook evidence. The two coaching test files listed in AGENTS.md passed
+  23 cases on the public base. Those files plus the state tests passed 30 cases
+  on recovery. The canonical checker retained one NEXT event.
+- **GOV-01c.** Both inactive Windows candidates preserved the existing 27
+  registry entries and passed 30 guard tests each. With hook configuration
+  modeled, the accessibility review matched a specialist requiring approval.
+  Missing configuration withheld both routes. Activation needs owner approval,
+  a fresh review of both index trees and live hook readback.
+- **GOV-01d.** Local metadata checks accepted unchanged controls and ordinary
+  application changes. They rejected an altered workflow, incomplete tree and
+  missing checker. Hosted failure, repair and merge protection are UNVERIFIED.
+  The existing Windows workflow can replace public assets on main. Hold that
+  integration for an explicit release decision.
+
 ## 3. Delivery lanes
 
 | Lane | Scope |

@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+if command -v python3 >/dev/null 2>&1 && python3 -I -B -c "import sys; sys.exit(sys.version_info < (3, 10))" 2>/dev/null; then
+    exec python3 -I -B scripts/domain_laws.py "$@"
+fi
+exec python -I -B scripts/domain_laws.py "$@"

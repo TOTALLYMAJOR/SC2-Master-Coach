@@ -219,3 +219,11 @@ This register adopts existing decisions; it does not rewrite history. `DEC-003` 
 - **Decision** Qualify one synchronized, evidence-labeled moment from a supported real replay and carry one provisional drill into Practice. Use one shared contract, isolated topic worktrees, and a single integration queue.
 - **Consequence** `PROOF-NEXT-001` stays the sole next proof. `PROOF-AUTOPSY-001` is planned for the integrated artifact. The existing Master Intel, Strategic OS, loopback, and local capture authority decisions still apply.
 - **Evidence** The [delivery program](../python-strategy-science-backlog.md#replay-autopsy-delivery-program) defines acceptance and branch workflow. The [proof sequence](PROOF.md#replay-autopsy-proof-sequence) records the planned acceptance event.
+
+## DEC-016 — Native Domain Laws
+
+- **Status** ACTIVE as an engineering decision. See GOV-01 for implementation evidence.
+- **Authority** Owner request on 2026-12-26 to enroll SC2 while preserving global safeguards.
+- **Decision** Enforce loopback binding, offline browser connections, the replay limit, Strategic OS authority and evidence contracts. Require native Git checks and unfiltered CI with independent control review. Keep specialist selection separate from execution.
+- **Consequence** A recognized checkout still needs fresh checks. Local results do not promote product state or change `PROOF-NEXT-001`.
+- **Evidence** [Profile](../../.dev/domain-laws-profile.json) and [GOV-01](../python-strategy-science-backlog.md#gov-01---native-domain-laws-enrollment).

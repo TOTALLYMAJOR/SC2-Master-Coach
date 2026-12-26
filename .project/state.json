@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "reconciledOn": "2026-12-14",
+  "reconciledOn": "2026-12-26",
   "verificationPolicy": {
     "maxVerificationAgeDays": 30,
     "semanticPromotionAuthority": "Project owner or explicitly authorized maintainer",
@@ -561,6 +561,17 @@
     }
   ],
   "decisions": [
+    {
+      "id": "DEC-016",
+      "name": "Native Domain Laws",
+      "status": "ACTIVE",
+      "authority": "Owner request on 2026-12-26 to enroll SC2, preserve global safeguards and require demonstrated CI enforcement.",
+      "evidence": [
+        {"kind": "source", "path": ".dev/domain-laws-profile.json", "symbol": "SC2/LOOPBACK"},
+        {"kind": "source", "path": "scripts/domain_laws.py", "symbol": "def validate("},
+        {"kind": "source", "path": "docs/python-strategy-science-backlog.md", "symbol": "GOV-01"}
+      ]
+    },
     {
       "id": "DEC-001",
       "name": "Strategic OS retains live state authority",
