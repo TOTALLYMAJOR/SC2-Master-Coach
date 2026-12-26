@@ -569,7 +569,7 @@
       "evidence": [
         {"kind": "source", "path": ".dev/domain-laws-profile.json", "symbol": "SC2/LOOPBACK"},
         {"kind": "source", "path": "scripts/domain_laws.py", "symbol": "def validate("},
-        {"kind": "source", "path": "docs/python-strategy-science-backlog.md", "symbol": "GOV-01"}
+        {"kind": "source", "path": "docs/python-strategy-science-backlog.md", "symbol": "GOV-01 Windows activation and hosted qualification"}
       ]
     },
     {

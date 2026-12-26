@@ -75,7 +75,7 @@ player acceptance event unchanged.
 
 ### GOV-01 verification on 2026-12-26
 
-**TESTED locally. Enrollment remains open.** The isolated public-base tree
+**Initial local qualification.** The isolated public-base tree
 `dc549eee7d28` contains the enforcement files and instructions only. The recovery
 branch keeps the canonical records. No application files changed.
 
@@ -98,6 +98,35 @@ branch keeps the canonical records. No application files changed.
   missing checker. Hosted failure, repair and merge protection are UNVERIFIED.
   The existing Windows workflow can replace public assets on main. Hold that
   integration for an explicit release decision.
+
+### GOV-01 Windows activation and hosted qualification on 2026-12-26
+
+The owner approved Windows enrollment and GitHub verification, reserving the
+merge decision. This entry supersedes the pending activation and publication
+items above. Default-branch adoption remains open.
+
+- **GOV-01a/b.** The actual pre-commit hooks accepted `789ad987` on recovery
+  and `f421294e` on the isolated public branch. The public pre-push hook passed.
+  Both revisions and indexes passed the native checker. Recovery stays local.
+- **GOV-01c.** The installed Windows handler retained all 27 earlier routes and
+  added two checkout bindings. All 30 existing guard tests passed. Replaying
+  the accessibility review through the installed handler selected five laws
+  and one approval-only specialist on both reviewed checkouts. The detached
+  candidate at `46b71c6a` selected no laws or specialist. No skill executed.
+- **GOV-01d.** [Draft PR #5](https://github.com/TOTALLYMAJOR/SC2-Master-Coach/pull/5)
+  passed [SC2 Domain Laws](https://github.com/TOTALLYMAJOR/SC2-Master-Coach/actions/runs/52008880204/job/160806305425).
+  Ruleset `30584066` requires that check from GitHub Actions, app `15368`, on
+  `codex/sc2-domain-laws-bbc2b8f8` only. [Proof PR #6](https://github.com/TOTALLYMAJOR/SC2-Master-Coach/pull/6)
+  had no merge conflicts. Misclassifying `PSS-AC-01-SAFETY` at `fdb96c10`
+  passed the lightweight local guard but [failed the required category test](https://github.com/TOTALLYMAJOR/SC2-Master-Coach/actions/runs/52009176983/job/160807254844).
+  GitHub reported `blocked`. Restoring the exact original tree at `688142a1`
+  [passed the required job](https://github.com/TOTALLYMAJOR/SC2-Master-Coach/actions/runs/52009276631/job/160807568697)
+  and changed the merge state to `clean`. The proof PR was closed unmerged.
+
+**Pending** — `main` remains at `bbc2b8f8` without required checks. The trusted
+base integrity status still needs a base containing its workflow, followed by
+failure and recovery evidence. Recheck the Windows release effect, outstanding
+PRs and job availability before changing main. Player acceptance is unchanged.
 
 ## 3. Delivery lanes
 
