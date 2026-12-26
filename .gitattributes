@@ -1,0 +1,7 @@
+.githooks/* text eol=lf
+.dev/domain-laws-profile.json text eol=lf
+.github/workflows/domain-laws.yml text eol=lf
+.github/workflows/control-integrity.yml text eol=lf
+scripts/domain_laws.py text eol=lf
+tests/test_domain_laws.py text eol=lf
+.gitattributes text eol=lf
