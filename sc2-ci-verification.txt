@@ -1,0 +1,1 @@
+Disposable SC2 branch protection check. Do not merge.
