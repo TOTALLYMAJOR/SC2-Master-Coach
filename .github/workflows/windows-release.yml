@@ -23,7 +23,7 @@ on:
       - 'v*'
 
 permissions:
-  contents: write
+  contents: read
 
 # Rapid UI work can produce several pushes in a few minutes. Only the newest
 # state for each branch should consume a full Windows/PyInstaller/NSIS run.
@@ -36,6 +36,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@v5
         with:
@@ -159,42 +161,38 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: SC2-Master-Coach-Windows
+          if-no-files-found: error
           path: |
             installer/out/SC2-Master-Coach-Setup.exe
             dist/SC2-Master-Coach-Portable.zip
 
+  # Only the development marker and explicit version tags can write to the repo.
+  mark-validated:
+    needs: build-windows
+    if: github.event_name == 'push' && github.ref == 'refs/heads/v1.13-dev' && !github.event.deleted
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Mark validated v1.13 development commit
-        if: github.ref == 'refs/heads/v1.13-dev'
-        shell: pwsh
-        run: |
-          # This non-release ref is our durable acceptance marker. Reaching this
-          # step means protocol, JS syntax, pytest, PyInstaller, model packaging,
-          # NSIS, and artifact upload all succeeded for the current SHA.
-          git push origin "HEAD:refs/heads/v1.13-ci-green" --force
-          Write-Host "Validated dev SHA: $env:GITHUB_SHA"
+        run: git push origin "HEAD:refs/heads/v1.13-ci-green" --force
 
+  publish-windows:
+    needs: build-windows
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !github.event.deleted
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: SC2-Master-Coach-Windows
       - name: Publish tagged GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "${{ github.ref_name }}" "installer\out\SC2-Master-Coach-Setup.exe" "dist\SC2-Master-Coach-Portable.zip" --title "SC2 Master Coach ${{ github.ref_name }}" --generate-notes
-
-      - name: Publish or refresh current version from main
-        if: github.ref == 'refs/heads/main'
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $match = Select-String -Path app.py -Pattern 'CURRENT_VERSION = "([^"]+)"'
-          if (-not $match) { throw "CURRENT_VERSION was not found in app.py" }
-          $version = $match.Matches[0].Groups[1].Value
-          $tag = "v$version"
-          gh release view $tag *> $null
-          if ($LASTEXITCODE -eq 0) {
-            gh release upload $tag "installer\out\SC2-Master-Coach-Setup.exe" "dist\SC2-Master-Coach-Portable.zip" --clobber
-            Write-Host "$tag release assets refreshed from validated main build $env:GITHUB_SHA."
-            exit 0
-          }
-          gh release create $tag "installer\out\SC2-Master-Coach-Setup.exe" "dist\SC2-Master-Coach-Portable.zip" --target main --title "SC2 Master Coach $tag" --generate-notes
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            installer/out/SC2-Master-Coach-Setup.exe dist/SC2-Master-Coach-Portable.zip \
+            --title "SC2 Master Coach $GITHUB_REF_NAME" --generate-notes
