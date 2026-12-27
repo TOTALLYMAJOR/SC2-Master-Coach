@@ -146,6 +146,15 @@
       "confidence": "HIGH",
       "evidence": [
         {"kind": "source", "path": "replay_intelligence.py", "symbol": "build_player_hard_data"},
+        {"kind": "source", "path": "scripts/build_terran_benchmarks.py", "symbol": "race_history"},
+        {"kind": "source", "path": "scripts/build_terran_benchmarks.py", "symbol": "phase_reference"},
+        {"kind": "source", "path": "static/master-intel/routes/league-coach.js", "symbol": "timedComparison"},
+        {"kind": "source", "path": "static/master-intel/routes/opening.js", "symbol": "laterWindows"},
+        {"kind": "source", "path": "static/master-intel/routes/opening.js", "symbol": "openingModel"},
+        {"kind": "source", "path": "static/master-intel/routes/opening.js", "symbol": "openingNote"},
+        {"kind": "source", "path": "static/master-intel/routes/league-coach.js", "symbol": "checkpoint"},
+        {"kind": "source", "path": "scripts/build_terran_benchmarks.py", "symbol": "build"},
+        {"kind": "source", "path": "scripts/build_terran_benchmarks.py", "symbol": "reviewed"},
         {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_hard_data_normalizes_once_and_exposes_bounded_metrics", "outcome": "passed", "verified_at": "2026-12-13"},
         {"kind": "source", "path": "static/master-intel/routes/compare.js", "symbol": "render"},
         {"kind": "test", "path": "tests/test_master_intel_m0.py", "symbol": "test_comparison_and_practice_routes_do_not_fabricate_future_intelligence", "outcome": "passed", "verified_at": "2026-12-13"}

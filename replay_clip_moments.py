@@ -1,5 +1,6 @@
 """Observed, player-specific review windows in SC2 simulation loops."""
 
+from league_gaps import add_reviews
 from replay_intelligence import (
     _hard_data_for_player, _qualifying_first_five_signals, _team_facts_error,
     _team_loss_review, _teamwork, three_v_three_eligibility,
@@ -86,6 +87,7 @@ def clip_moments(analysis, learning, pid):
             if "late" in cues:
                 add(window, "Attack timing")
 
+    add_reviews(analysis, learning, pid, fps, limit, moments)
     return [
         {"label": " · ".join(labels), "loops_per_second": fps,
          "start_loop": max(0, start - padding), "end_loop": min(limit, end + padding),

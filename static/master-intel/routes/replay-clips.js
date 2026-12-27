@@ -1,3 +1,5 @@
+import { connectOpening } from "./opening.js";
+
 const clock = (loop, rate) => {
   const seconds = Math.floor(loop / rate);
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
@@ -128,7 +130,7 @@ function player(row, moment, clip) {
     </div>
     <input type="range" style="width:100%" min="0" max="${loops.length-1}" value="0" aria-label="Replay frame">
     <div class="button-row"><button class="button primary">Play</button>
-    <button class="button secondary">Jump to event</button>
+    <button class="button secondary" data-event-jump>Jump to event</button>
     <button class="button secondary" aria-pressed="true">Coaching markers <span aria-hidden="true">on</span></button><output></output></div>
     <div data-coaching style="min-height:4.5em;margin-top:12px">
       <strong></strong><div></div>
@@ -143,6 +145,12 @@ function player(row, moment, clip) {
   const [play, jump, toggle] = body.querySelectorAll("button");
   const slider = body.querySelector("input");
   const image = body.querySelector("img");
+  if (clip.observer_only) {
+    body.firstElementChild.textContent = "Observer view / Recorded camera, fog removed";
+    body.firstElementChild.style.display = "block";
+    image.width = clip.width;
+    image.alt = "Observer view following your camera with fog removed";
+  }
   const note = body.querySelector("p");
   const overlay = body.querySelector("svg");
   const coaching = body.querySelector("[data-coaching]");
@@ -257,21 +265,45 @@ function player(row, moment, clip) {
   slider.oninput = () => { pause(); show(slider.valueAsNumber); };
   jump.onclick = () => { pause(); show(Math.max(0, loops.findIndex(loop => loop >= moment.event_start_loop))); };
   row.ontoggle = () => { if (!row.open) pause(); };
-  show(0);
+  if (row.dataset.pendingJump && row.open) jump.click();
+  else show(0);
+  if (row.dataset.pendingLead && row.open) play.click();
+  delete row.dataset.pendingLead;
+  delete row.dataset.pendingJump;
 }
 
 export async function captureClips(root, app, caseId, pid, moments) {
   const rows = root.querySelectorAll("[data-clip]");
-  for (const [index,row] of rows.entries()) {
+  const priority = i => Number(moments[i].label.includes("sustained gap"));
+  for (const [index,row] of [...rows.entries()].sort(([a],[b]) => priority(b)-priority(a))) {
     if (!row.isConnected) break;
     const moment = moments[index];
     const status = row.querySelector("small");
+    const links = root.querySelectorAll('.lc-gaps [data-watch="' + index + '"]');
+    const notice = text => {
+      for (const link of links) link.nextElementSibling.textContent = text;
+    };
     status.textContent = "Rendering locally…";
+    notice("Rendering locally. Replay samples are available now.");
     try {
       const clip = await app.api.captureClip(caseId, pid, moment.key);
-      if (row.isConnected) player(row, moment, clip);
+      if (links.length && (!clip.actual_game_render || String(clip.player_id) !== String(pid)
+          || clip.loops_per_second !== moment.loops_per_second || !Array.isArray(clip.loops)
+          || clip.loops.length < 2 || clip.loops[0] > moment.event_start_loop || clip.loops.at(-1) < moment.event_end_loop
+          || !clip.loops.every((v,i,a) => Number.isInteger(v) && v >= moment.start_loop &&
+            v <= moment.end_loop && (!i || v > a[i-1]))
+          || clip.base_url !== "/api/cases/" + caseId + "/frames/clip-" + moment.key + "/")) {
+        throw new Error("Clip identity or timing mismatch.");
+      }
+      if (row.isConnected) {
+        player(row, moment, clip);
+        notice(clip.observer_only ? "Ready / Observer view at your camera position, fog removed." : "Ready / Your camera on the left, observer on the right.");
+        if (!clip.observer_only) connectOpening(root, row, clip, pid);
+      }
     } catch (error) {
       status.textContent = "Capture unavailable";
+      notice("Video unavailable. Inspect the replay samples above.");
+      for (const link of links) link.hidden = true;
       row.querySelector(".replay-disclosure-body").textContent = error.message;
       if (error.status === 409) break;
     }

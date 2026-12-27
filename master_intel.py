@@ -662,7 +662,11 @@ def render_clip(case_id, key):
                     out.mkdir()
                     req = renderer.CaptureRequest(case / "replay.SC2Replay", out, start / rate,
                                                   int(pid), width=640, height=360, moment_key=key)
-                    result = renderer.capture_replay_clip(req, start_loop=start, end_loop=end,
+                    if "sustained gap" in moment["label"]:
+                        result = renderer.capture_gap_clip(req, start_loop=start, end_loop=end,
+                                                           loops_per_second=rate)
+                    else:
+                        result = renderer.capture_replay_clip(req, start_loop=start, end_loop=end,
                                                           fps=8, loops_per_second=rate)
                     loops = result["loops"]
                     if (len(loops) < 2 or loops[0] > moment["event_start_loop"]

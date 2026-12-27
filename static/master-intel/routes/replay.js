@@ -1,3 +1,4 @@
+import { mountCheckpoint } from "./checkpoint-view.js";
 import { captureClips, clipMarkup } from "./replay-clips.js";
 import { summarizeProgress, weeklyPlan } from "./team-progress.js";
 import { mountBuildOrders } from "./build-orders.js";
@@ -1217,6 +1218,7 @@ export async function render({ root, route, app }) {
     ${synthetic ? '<section class="notice warn" role="status"><strong>Synthetic demo · tutorial authority only.</strong> Generated values remain labeled synthetic. Import a real .SC2Replay before activating replay-derived personal coaching.</section>' : !observed ? '<section class="notice warn" role="status"><strong>Evidence authority unresolved.</strong> Personal coaching remains withheld until this case can be identified as observed replay evidence.</section>' : ""}
     ${sessionFallback ? '<section class="notice warn" role="status"><strong>Showing session-only analysis.</strong> The saved case could not be refreshed. Saved learning and personal coaching are withheld until the case loads again.</section>' : ""}
 
+    ${selectedPid && observed && !sessionFallback && !selectionRecoveryRequired ? '<section id="leagueReview" aria-label="Performance checkpoint"></section>' : ""}
     ${selectedPid ? replayAutopsyMarkup(analysis, learning, autopsyDrill, app, observed && !sessionFallback ? economy?.fact_envelope?.resource_samples || [] : null) : `<section class="panel"><header class="panel-head"><div><h2>Which player are you?</h2><p>Choose your player to review their replay evidence.</p></div></header>${playerRows(players, selectedPid, app)}</section>`}
     ${selectedPid && observed && !sessionFallback ? clipMarkup(learning?.clip_moments, app) + postgameMarkup(analysis, learning, app) : ""}
     ${economy ? economyTimingMarkup(economy) : ""}
@@ -1279,6 +1281,7 @@ export async function render({ root, route, app }) {
   root.querySelector("#activateCorrection")?.addEventListener("click", activateDrill);
   root.querySelector("#autopsyDrill")?.addEventListener("click", activateDrill);
   mountScorecard(root, app, learning, caseId);
+  mountCheckpoint(root, analysis, selectedPlayer, learning?.clip_moments, learning?.first_gaps);
   if (learning?.clip_moments?.length) void captureClips(root, app, caseId, selectedPid, learning.clip_moments);
   root.querySelector("#autopsyPostgame")?.addEventListener("click", () => {
     const heading = root.querySelector("#postgameTitle");

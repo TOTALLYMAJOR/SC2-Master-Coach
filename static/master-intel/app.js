@@ -678,7 +678,8 @@ async function boot() {
   if (launchCaseId) history.replaceState(null, "", routePath("replay", launchCaseId));
   else if (!location.hash) history.replaceState(null, "", "#/home");
   await renderRoute();
-  if (!launchCaseId) maybeShowOnboarding();
+  const direct = parseRoute();
+  if (!launchCaseId && !(direct.name === "replay" && direct.params[0])) maybeShowOnboarding();
 }
 
 boot();

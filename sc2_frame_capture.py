@@ -1031,3 +1031,40 @@ def capture_replay_views(req: CaptureRequest) -> dict[str, Any]:
             ):
                 raise CaptureUnavailable(message) from exc
             raise RuntimeError(message) from exc
+
+
+def capture_gap_clip(req: CaptureRequest, *, start_loop: int, end_loop: int,
+                     loops_per_second: float) -> dict[str, Any]:
+    """One observer pass following the selected player's recorded camera."""
+    if (type(start_loop) is not int or type(end_loop) is not int
+            or not 0 <= start_loop < end_loop <= MAX_CAPTURE_GAME_LOOP
+            or type(req.player_id) is not int or req.player_id <= 0
+            or loops_per_second != 22.4 or end_loop - start_loop > 1152
+            or not 1 <= req.width <= 1920 or not 1 <= req.height <= 1080):
+        raise CaptureUnavailable("Invalid comparison window.")
+    fps = 4
+    with _CAPTURE_LOCK, _replay_controller(req, clip=True, observer=True) as runtime:
+        controller, info, replay_data = runtime[:3]
+        track = _camera_track(replay_data, req.player_id)
+        first = max(start_loop, track[0][0] + 1)
+        last = min(end_loop, info.game_duration_loops)
+        current = controller.observe().observation.game_loop
+        if first <= current or first >= last:
+            raise CaptureUnavailable("No camera coverage.")
+        loops, cursor = [], 0
+        while current < last:
+            target = min(first + round(len(loops) * loops_per_second / fps), last)
+            while cursor + 1 < len(track) and track[cursor + 1][0] < target:
+                cursor += 1
+            if current < target - 1:
+                controller.step(target - current - 1)
+            controller.observer_act(_camera_action(*track[cursor][1:]))
+            controller.step(1)
+            image = _clip_image(req, controller, target, True, set(), {})
+            image.save(req.output_dir / f"{len(loops):06}.jpg", quality=90)
+            loops.append(target)
+            current = target
+    return dict(loops=loops, fps=fps, loops_per_second=loops_per_second, cues={}, warnings=[],
+                width=req.width, height=req.height, player_id=req.player_id, observer_only=True,
+                camera="Observer view at recorded camera centers. Fog removed. HUD and zoom may differ.",
+                start_trimmed=first > start_loop, end_trimmed=last < end_loop, actual_game_render=True)
