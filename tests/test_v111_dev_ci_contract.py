@@ -6,25 +6,26 @@ WORKFLOW = ROOT / ".github" / "workflows" / "windows-release.yml"
 
 def test_v113_dev_ci_builds_without_publishing_and_marks_only_after_artifacts():
     text = WORKFLOW.read_text(encoding="utf-8")
-    assert "- v1.13-dev" in text
-    assert "v1.13-ci-green" in text
-    assert "git push origin \"HEAD:refs/heads/v1.13-ci-green\" --force" in text
+    build, writes = text.split("\n  mark-validated:\n")
+    marker, publish = writes.split("\n  publish-windows:\n")
 
-    artifact = text.index("- name: Upload Windows artifacts")
-    marker = text.index("- name: Mark validated v1.13 development commit")
-    tagged_release = text.index("- name: Publish tagged GitHub Release")
-    assert artifact < marker < tagged_release
+    assert "- v1.13-dev" in build
+    assert "- name: Upload Windows artifacts" in build
+    assert "contents: write" not in build
+    assert "git push" not in build
+    assert "needs: build-windows" in marker
+    assert "if: github.event_name == 'push' && github.ref == 'refs/heads/v1.13-dev' && !github.event.deleted\n" in marker
+    assert 'git push origin "HEAD:refs/heads/v1.13-ci-green" --force' in marker
 
-    marker_block = text[marker:tagged_release]
-    assert "github.ref == 'refs/heads/v1.13-dev'" in marker_block
-
-    tag_block = text[tagged_release:]
-    assert "startsWith(github.ref, 'refs/tags/v')" in tag_block
-    assert "--verify-tag" in tag_block
-    assert "--draft" in tag_block
+    assert "needs: build-windows" in publish
+    assert "if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !github.event.deleted\n" in publish
+    assert "name: SC2-Master-Coach-Windows" in publish
+    assert text.count("gh release ") == 1
+    assert 'gh release create "$GITHUB_REF_NAME" --verify-tag' in publish
+    assert "--clobber" not in text
+    assert "--draft" in publish
     assert "Publish or refresh current version from main" not in text
     assert "gh release upload" not in text
-    assert "--clobber" not in text
 
 
 def test_next_release_versions_are_consistent():

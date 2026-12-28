@@ -23,7 +23,7 @@ on:
       - 'v*'
 
 permissions:
-  contents: write
+  contents: read
 
 # Rapid UI work can produce several pushes in a few minutes. Only the newest
 # state for each branch should consume a full Windows/PyInstaller/NSIS run.
@@ -36,6 +36,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@v5
         with:
@@ -85,6 +87,17 @@ jobs:
             Write-Host "Checking module $($_.FullName)"
             Get-Content -Raw $_.FullName | node --check --input-type=module
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Check release tag against the checked-out application
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !github.event.deleted
+        shell: pwsh
+        run: |
+          $match = Select-String -Path app.py -Pattern '^CURRENT_VERSION = "([^"]+)"'
+          if (@($match).Count -ne 1) { throw "Expected a single CURRENT_VERSION in app.py" }
+          $expectedTag = "v$($match.Matches[0].Groups[1].Value)"
+          if ($env:GITHUB_REF_NAME -cne $expectedTag) {
+            throw "Release tag $env:GITHUB_REF_NAME does not match application version $expectedTag."
           }
 
       - name: Run unit tests
@@ -168,17 +181,14 @@ jobs:
         shell: pwsh
         run: |
           python -m pip freeze --all | Set-Content -Path "dist\SC2-Master-Coach-Python-Dependencies.txt" -Encoding ascii
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $artifactPaths = @(
             "installer\out\SC2-Master-Coach-Setup.exe",
             "dist\SC2-Master-Coach-Portable.zip",
             "dist\SC2-Master-Coach-Python-Dependencies.txt"
           )
-          foreach ($path in $artifactPaths) {
-            if (-not (Test-Path $path -PathType Leaf)) {
-              throw "Required Windows artifact missing before provenance capture: $path"
-            }
-          }
           $artifacts = @($artifactPaths | ForEach-Object {
+            if (-not (Test-Path $_ -PathType Leaf)) { throw "Missing Windows artifact: $_" }
             $item = Get-Item $_
             $hash = Get-FileHash -Path $_ -Algorithm SHA256
             [ordered]@{
@@ -199,50 +209,48 @@ jobs:
           }
           $manifest | ConvertTo-Json -Depth 5 | Set-Content -Path "dist\SC2-Master-Coach-Build-Manifest.json" -Encoding utf8NoBOM
           $artifacts | ForEach-Object { "$($_.sha256) *$($_.file)" } | Set-Content -Path "dist\SC2-Master-Coach-SHA256SUMS.txt" -Encoding ascii
-          Get-Content "dist\SC2-Master-Coach-Build-Manifest.json"
-          Get-Content "dist\SC2-Master-Coach-SHA256SUMS.txt"
 
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
         with:
           name: SC2-Master-Coach-Windows
+          if-no-files-found: error
           path: |
             installer/out/SC2-Master-Coach-Setup.exe
             dist/SC2-Master-Coach-Portable.zip
             dist/SC2-Master-Coach-Build-Manifest.json
             dist/SC2-Master-Coach-SHA256SUMS.txt
             dist/SC2-Master-Coach-Python-Dependencies.txt
-          if-no-files-found: error
 
+  # Only the development marker and explicit version tags can write to the repo.
+  mark-validated:
+    needs: build-windows
+    if: github.event_name == 'push' && github.ref == 'refs/heads/v1.13-dev' && !github.event.deleted
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Mark validated v1.13 development commit
-        if: github.ref == 'refs/heads/v1.13-dev'
-        shell: pwsh
-        run: |
-          # This non-release ref is our durable acceptance marker. Reaching this
-          # step means protocol, JS syntax, pytest, PyInstaller, model packaging,
-          # NSIS, and artifact upload all succeeded for the current SHA.
-          git push origin "HEAD:refs/heads/v1.13-ci-green" --force
-          Write-Host "Validated dev SHA: $env:GITHUB_SHA"
+        run: git push origin "HEAD:refs/heads/v1.13-ci-green" --force
 
-      - name: Publish tagged GitHub Release draft
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: pwsh
+  publish-windows:
+    needs: build-windows
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !github.event.deleted
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: SC2-Master-Coach-Windows
+      - name: Publish tagged GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          $match = Select-String -Path app.py -Pattern 'CURRENT_VERSION = "([^"]+)"'
-          if (-not $match) { throw "CURRENT_VERSION was not found in app.py" }
-          $expectedTag = "v$($match.Matches[0].Groups[1].Value)"
-          if ("${{ github.ref_name }}" -ne $expectedTag) {
-            throw "Release tag ${{ github.ref_name }} does not match application version $expectedTag."
-          }
-          gh release create "${{ github.ref_name }}" `
-            "installer\out\SC2-Master-Coach-Setup.exe" `
-            "dist\SC2-Master-Coach-Portable.zip" `
-            "dist\SC2-Master-Coach-Build-Manifest.json" `
-            "dist\SC2-Master-Coach-SHA256SUMS.txt" `
-            "dist\SC2-Master-Coach-Python-Dependencies.txt" `
-            --verify-tag `
-            --draft `
-            --title "SC2 Master Coach ${{ github.ref_name }}" `
-            --generate-notes
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft \
+            installer/out/SC2-Master-Coach-Setup.exe dist/SC2-Master-Coach-Portable.zip \
+            dist/SC2-Master-Coach-Build-Manifest.json dist/SC2-Master-Coach-SHA256SUMS.txt \
+            dist/SC2-Master-Coach-Python-Dependencies.txt \
+            --title "SC2 Master Coach $GITHUB_REF_NAME" --generate-notes
