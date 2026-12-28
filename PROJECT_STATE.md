@@ -14,7 +14,7 @@ Problem Solved: Turn local replay evidence or explicit player reports into one u
 Current Product Stage: Private Windows candidate tested in an offline guest. Owner acceptance remains UNVERIFIED.
 Primary Deployment Target: Unsigned per-user Windows desktop app with a loopback-only Flask service
 Last Evidence Reconciliation: 2026-12-15 for [TEAM-26 crash recovery](docs/project/PROOF.md#team-26-crash-recovery), [TEAM-25 independent validation](docs/project/PROOF.md#team-25-independent-validation), [TEAM-24 calibration](docs/project/PROOF.md#team-24-calibration), [TEAM-23 battle simulation](docs/project/PROOF.md#team-23-battle-simulation), [TEAM-22 counterfactual combat](docs/project/PROOF.md#team-22-counterfactual-combat), [TEAM-21 spatial responses](docs/project/PROOF.md#team-21-spatial-responses), [TEAM-20 decision windows](docs/project/PROOF.md#team-20-decision-windows), [TEAM-19 SVG clip coaching](docs/project/PROOF.md#team-19-clip-coaching), [TEAM-18 independent passes](docs/project/PROOF.md#team-18-independent-passes), [TEAM-17 clips](docs/project/PROOF.md#team-17-clips), [TEAM-16 weekly training](docs/project/PROOF.md#team-16-weekly-training), [TEAM-15 longitudinal report](docs/project/PROOF.md#team-15-longitudinal-report), [TEAM-14 scorecard](docs/project/PROOF.md#team-14-scorecard), [TEAM-13 one objective](docs/project/PROOF.md#team-13-one-objective), [TEAM-12 adaptive teamwork](docs/project/PROOF.md#team-12-adaptive-teamwork), [TEAM-11 cross-game teamwork](docs/project/PROOF.md#team-11-cross-game-teamwork), [TEAM-10 team coordination](docs/project/PROOF.md#team-10-team-coordination), [TEAM-09 postgame review](docs/project/PROOF.md#team-09-postgame-review), [TEAM-08 Performance dashboard](docs/project/PROOF.md#team-08-performance-dashboard), [TEAM-07 training plan](docs/project/PROOF.md#team-07-training-plan), [TEAM-06 cross-game coaching](docs/project/PROOF.md#team-06-cross-game-coaching), [TEAM-05 opening comparison](docs/project/PROOF.md#team-05-opening-comparison), [TEAM-04 worker recovery](docs/project/PROOF.md#team-04-worker-recovery), [TEAM-03 opening timeline](docs/project/PROOF.md#team-03-opening-timeline), [TEAM-02 working tree checks](docs/project/PROOF.md#team-02-comparison) and [3v3 personal practice on 44b4617](docs/project/PROOF.md#personal-3v3-economy-review-on-44b4617). Earlier [Windows continuity evidence](docs/project/PROOF.md#windows-continuity-on-306cc86) remains scoped to 306cc86.
-Last Governance Reconciliation: 2026-12-26 for [GOV-01](docs/python-strategy-science-backlog.md#gov-01-windows-activation-and-hosted-qualification-on-2026-12-26). Windows enrollment is active on two checkouts. Mandatory CI was demonstrated on the isolated enrollment branch. Main adoption remains open under [DEC-016](docs/project/DECISIONS.md#dec-016--native-domain-laws). Player acceptance and release status remain unchanged.
+Last Governance Reconciliation: 2026-12-28 UTC for [GOV-01](docs/project/PROOF.md#main-and-recovery-release-controls). Main requires both checks under ruleset 30618686. Local recovery integration is separate from publishing. Player acceptance remains open.
 ```
 
 Portfolio membership is `UNVERIFIED`; no `.project/portfolio.json` is created without a stable interoperability contract.
@@ -31,7 +31,7 @@ SC2 Master Coach succeeds when a player can install the local Windows app, suppl
 ## Current Product Priority
 
 Replay Autopsy is the next Master Intel delivery priority under `DEC-015`.
-On 2026-12-13 the private installer from 306cc86 passed clean offline Windows Sandbox install, genuine replay import, reconstruction fallback, manual reporting and normal close with exit 0. The same drill and receipt timestamp appeared on relaunch. The owner walkthrough remains open.
+On 2026-12-13 the private installer from 306cc86 passed clean offline Windows Sandbox install, genuine replay import, reconstruction fallback, manual reporting and normal close with exit 0. The same drill and receipt timestamp appeared on relaunch. On 2026-12-27 the owner tried the same build on the Windows host. The drill and 11:43 AM receipt survived restart. The owner identified the manual report, was unsure they saw the change from reconstruction to rendered frames and requested a simpler screen. Human acceptance remains open.
 The first milestone is one short window from a supported real 1v1 replay. The
 player can compare the recorded camera and player visibility with an observer
 view at the same game time, inspect the evidence behind one coaching judgment,
@@ -45,6 +45,11 @@ owns acceptance criteria, parallel streams, and the branch workflow. The existin
 real-replay Windows walkthrough remains the sole `NEXT` proof. The integrated
 Autopsy milestone is queued as `PROOF-AUTOPSY-001`.
 Resume the paused acceptance run from the [next session checkpoint](docs/python-strategy-science-backlog.md#next-session-checkpoint).
+
+The [private lesson review](docs/project/PROOF.md#per-replay-video-lessons) now
+uses the imported case and the chosen player. The installed Windows app
+rendered three distinct lessons across two real replays in an isolated
+profile. The unaided player retest remains open under PROOF-NEXT-001.
 
 ## Evidence Semantics
 
@@ -183,7 +188,7 @@ test, clean-Windows, genuine-replay, usage, or outcome evidence. The current
 ## Next Actions
 
 1. Retain the private `1.14.0` exact-SHA artifact, manifest, checksums, dependency inventory, and provider receipt; do not require a tag or public release for personal use.
-2. On 306cc86, have the player identify the replay evidence, explain the provisional target and distinguish reconstruction from actual frames and manual reports from replay observations.
+2. Retest the 306cc86 replay scenario with a simpler review. Have the player explain the drill and distinguish reconstruction, engine frames and manual reports without coaching.
 3. Record human comprehension and acceptance.
 4. In parallel with the walkthrough, prepare the replay acceptance rubric, labeled synthetic fixtures, and reviewed Git baseline for the Autopsy streams.
 5. After `PROOF-NEXT-001` is reconciled and the bounded implementation packet is approved, land the shared contract and run the [parallel Autopsy streams](docs/python-strategy-science-backlog.md#parallel-streams-and-ownership). Integrate and qualify one exact-SHA candidate against `PROOF-AUTOPSY-001`.

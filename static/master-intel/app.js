@@ -16,6 +16,7 @@ const REPLAY_FOCUS_CODES = new Set([
   "PRODUCTION_IDLE_EXPOSURE",
 ]);
 const ROUTES = {
+  video: { module: "./routes/video.js", label: "Video lesson" },
   home: { module: "./routes/home.js", label: "Home" },
   players: { module: "./routes/players.js", label: "Players" },
   player: { module: "./routes/player.js", label: "Player dossier" },
@@ -121,6 +122,8 @@ async function renderRoute() {
   const token = ++state.routeToken;
   state.activeRoute = route;
   updateNavigation(route);
+  document.body.classList.toggle("video-review", route.name === "video");
+  if (route.name === "video") toastRegion.replaceChildren();
   setBusy(true);
   loading();
   try {
@@ -306,7 +309,7 @@ async function handleReplayFile(file) {
     const preferenceSaved = storageWrite(sessionStorage, LAST_REPLAY_KEY, JSON.stringify(analysis));
     completeOnboarding();
     toast(preferenceSaved ? "Replay analyzed and stored locally." : "Replay stored locally; temporary browser preferences are unavailable.");
-    navigate("replay", caseId);
+    navigate("video", caseId);
     return analysis;
   } catch (error) {
     const detail = error.body?.detail ? `<p class="notice warn">${safe(error.body.detail)}</p>` : "";
@@ -675,7 +678,7 @@ document.addEventListener("keydown", (event) => { if (event.key === "Escape" && 
 
 async function boot() {
   const launchCaseId = await handleLaunchContext();
-  if (launchCaseId) history.replaceState(null, "", routePath("replay", launchCaseId));
+  if (launchCaseId) history.replaceState(null, "", routePath("video", launchCaseId));
   else if (!location.hash) history.replaceState(null, "", "#/home");
   await renderRoute();
   const direct = parseRoute();

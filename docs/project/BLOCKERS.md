@@ -5,7 +5,7 @@ Authority: [`.project/state.json`](../../.project/state.json). Priority means im
 ## BLK-001 — Clean-Windows real-replay acceptance missing
 
 - Priority: P1
-- Evidence: On 2026-12-13 the private installer from 306cc86 passed clean offline Windows Sandbox install, genuine replay import, reconstruction fallback, manual reporting and normal close with exit 0. The same drill and receipt timestamp appeared on relaunch. The owner walkthrough remains open.
+- Evidence: On 2026-12-13 the private installer from 306cc86 passed clean offline Windows Sandbox install, genuine replay import, reconstruction fallback, manual reporting and normal close with exit 0. The same drill and receipt timestamp appeared on relaunch. On 2026-12-27 the owner tried the same build on the Windows host. The drill and 11:43 AM receipt survived restart. The owner identified the manual report, was unsure they saw the change from reconstruction to rendered frames and requested a simpler screen. Human acceptance remains open.
 - Affected goals: GOAL-001, GOAL-003
 - Affected journey: JRN-001
 - Dependencies: none

@@ -4,7 +4,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Lock
-from typing import Any
+from typing import Any, Callable
 import json
 import os
 import re
@@ -282,6 +282,18 @@ def _step_to_loop(controller: Any, target_loop: int) -> int:
     return current
 
 
+@dataclass(frozen=True)
+class _ReplaySession:
+    controller: Any
+    info: Any
+    replay_data: bytes
+    replay_version: Any
+    version_resolution: dict
+    runtime_context: dict | None
+    map_data_error: str | None
+    restart_as_observer: Callable[[], None]
+
+
 @contextmanager
 def _replay_controller(req: CaptureRequest, *, clip=False, observer=False, render=True):
     from absl import flags
@@ -342,7 +354,21 @@ def _replay_controller(req: CaptureRequest, *, clip=False, observer=False, rende
         )
         controller.start_replay(start)
 
-        yield controller, info, replay_data, replay_version, version_resolution, runtime_context, map_data_error
+        def restart_as_observer():
+            # StartReplay accepts an active replay. Reload it at loop zero in
+            # the same engine, with a separate perspective and fog settings.
+            if base_run_config.replay_data(str(replay_path)) != replay_data:
+                raise CaptureUnavailable("Replay changed between capture passes.")
+            if controller.replay_info(replay_data).game_duration_loops != info.game_duration_loops:
+                raise CaptureUnavailable("Replay duration changed between capture passes.")
+            second = sc_pb.RequestStartReplay()
+            second.CopyFrom(start)
+            second.observed_player_id = 0
+            second.disable_fog = True
+            controller.start_replay(second)
+
+        yield _ReplaySession(controller, info, replay_data, replay_version, version_resolution,
+                             runtime_context, map_data_error, restart_as_observer)
 
 
 def _camera_track(replay_data: bytes, player_id: int, enemies=None, losses=None) -> list[tuple[int, float, float]]:
@@ -862,7 +888,7 @@ def capture_replay_clip(req: CaptureRequest, *, start_loop: int, end_loop: int,
     req.output_dir.mkdir(parents=True, exist_ok=True)
     with _CAPTURE_LOCK, TemporaryDirectory(dir=req.output_dir) as work:
         with _replay_controller(req, clip=True, observer=False) as runtime:
-            controller, info, replay_data = runtime[:3]
+            controller, info, replay_data = runtime.controller, runtime.info, runtime.replay_data
             enemies, sightings, cues = set(), {}, {}
             losses = []
             track = _camera_track(replay_data, req.player_id, enemies, losses)
@@ -904,10 +930,7 @@ def capture_replay_clip(req: CaptureRequest, *, start_loop: int, end_loop: int,
                         response.get("escape", {}).pop("world", None)
                         for key in ("own", "ally"):
                             response.get(key, {}).pop("tag", None)
-        with _replay_controller(req, clip=True, observer=True) as runtime:
-            controller, observer_info, observer_data = runtime[:3]
-            if observer_data != replay_data or observer_info.game_duration_loops != info.game_duration_loops:
-                raise CaptureUnavailable("Replay changed between capture passes.")
+            runtime.restart_as_observer()
             _render_pass(controller, samples, True, req, Path(work), enemies, sightings, cues)
     return {
         "loops": loops, "fps": fps, "loops_per_second": loops_per_second, "cues": cues,
@@ -935,7 +958,9 @@ def _capture_locked(req: CaptureRequest) -> dict[str, Any]:
         return json.loads(metadata_path.read_text(encoding="utf-8"))
 
     with _replay_controller(req) as runtime:
-        controller, info, _, replay_version, version_resolution, runtime_context, map_data_error = runtime
+        controller, info = runtime.controller, runtime.info
+        replay_version, version_resolution = runtime.replay_version, runtime.version_resolution
+        runtime_context, map_data_error = runtime.runtime_context, runtime.map_data_error
         loops_per_second = 22.4
         if getattr(info, "game_duration_seconds", 0) and getattr(info, "game_duration_loops", 0):
             loops_per_second = float(info.game_duration_loops) / float(info.game_duration_seconds)
@@ -1044,7 +1069,7 @@ def capture_gap_clip(req: CaptureRequest, *, start_loop: int, end_loop: int,
         raise CaptureUnavailable("Invalid comparison window.")
     fps = 4
     with _CAPTURE_LOCK, _replay_controller(req, clip=True, observer=True) as runtime:
-        controller, info, replay_data = runtime[:3]
+        controller, info, replay_data = runtime.controller, runtime.info, runtime.replay_data
         track = _camera_track(replay_data, req.player_id)
         first = max(start_loop, track[0][0] + 1)
         last = min(end_loop, info.game_duration_loops)

@@ -829,7 +829,7 @@
       "id": "BLK-001",
       "priority": "P1",
       "summary": "No current clean-Windows, real-replay end-to-end acceptance receipt is present.",
-      "evidence": "On 2026-12-13 the private installer from 306cc86 passed clean offline Windows Sandbox install, genuine replay import, reconstruction fallback, manual reporting and normal close with exit 0. The same drill and receipt timestamp appeared on relaunch. The owner walkthrough remains open.",
+      "evidence": "On 2026-12-13 the private installer from 306cc86 passed clean offline Windows Sandbox install, genuine replay import, reconstruction fallback, manual reporting and normal close with exit 0. The same drill and receipt timestamp appeared on relaunch. On 2026-12-27 the owner tried the same build on the Windows host. The drill and 11:43 AM receipt survived restart. The owner identified the manual report, was unsure they saw the change from reconstruction to rendered frames and requested a simpler screen. Human acceptance remains open.",
       "affectedGoals": ["GOAL-001", "GOAL-003"],
       "affectedJourneys": ["JRN-001"],
       "affectedCapabilities": ["CAP-001", "CAP-002", "CAP-011", "CAP-012", "CAP-013", "CAP-014", "CAP-016", "CAP-018", "CAP-019", "CAP-020"],
@@ -936,7 +936,7 @@
   ],
   "nextActions": [
     {"id": "ACT-002", "order": 1, "action": "Retain the private 1.14.0 exact-SHA Windows artifact, manifest, checksums, dependency inventory, and provider receipt; no tag or public release is required for personal use.", "proofEventId": "PROOF-NEXT-001"},
-    {"id": "ACT-003", "order": 2, "action": "On 306cc86, have the player identify the replay evidence, explain the provisional target and distinguish reconstruction from actual frames and manual reports from replay observations.", "proofEventId": "PROOF-NEXT-001"},
+    {"id": "ACT-003", "order": 2, "action": "Retest the 306cc86 replay scenario and a second import with the one-screen video lesson. Check case, player, practice persistence and view timing. Have the player explain the drill and distinguish reconstruction, engine frames and manual reports without coaching.", "proofEventId": "PROOF-NEXT-001"},
     {"id": "ACT-004", "order": 3, "action": "Record human comprehension and acceptance against the bounded coaching outcome.", "proofEventId": "PROOF-NEXT-001"},
     {"id": "ACT-006", "order": 4, "action": "Prepare the replay acceptance rubric, labeled synthetic fixtures, and reviewed Git baseline in parallel with the existing walkthrough. Track stream status and evidence in the canonical backlog.", "proofEventId": "PROOF-AUTOPSY-001"},
     {"id": "ACT-005", "order": 5, "action": "After PROOF-NEXT-001 is reconciled and the bounded implementation packet is approved, establish the shared SC2API-002 and Autopsy evidence contract before parallel implementation.", "proofEventId": "PROOF-AUTOPSY-001"},

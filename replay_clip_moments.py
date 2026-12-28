@@ -31,6 +31,58 @@ def _clock(replay):
     return clocks[0] if len(clocks) == 1 else None
 
 
+def lesson_moment(analysis, learning, pid):
+    """One short window per player. Tracker seconds are 16 loops, even on Faster."""
+    source = analysis.get("source") or {}
+    digest = source.get("digest_sha256")
+    if (not pid or source.get("evidence_class") != "observed_replay"
+            or not isinstance(digest, str) or len(digest) != 64
+            or str(learning.get("selected_player_pid", pid)) != str(pid)
+            or not any(str(p.get("pid")) == str(pid) for p in analysis.get("players", []))):
+        return None
+    report = (analysis.get("analysis_by_player") or {}).get(str(pid)) or {}
+    facts = (report.get("hard_data") or {}).get("fact_envelope") or {}
+    if (str((facts.get("player") or {}).get("pid")) != str(pid)
+            or (facts.get("source") or {}).get("digest_sha256") != digest):
+        return None
+    replay = analysis.get("replay") or {}
+    if "tracker_duration_seconds" in replay:
+        clock = _clock(replay)
+        if not clock:
+            return None
+        rate, limit = clock
+    else:
+        # Older solo reports omit tracker_duration_seconds. The game build
+        # determines the same speed as _clock. Capture checks the true last loop.
+        seconds, build = replay.get("duration_seconds"), replay.get("build")
+        if type(seconds) is not int or not 0 < seconds <= 28800 or type(build) is not int or build <= 0:
+            return None
+        rate = 22.4 if build >= 34784 else 16.0
+        limit = int(seconds * rate)
+
+    correction = learning.get("one_priority_correction") or {}
+    anchor = correction.get("evidence_anchor") or {}
+    start, stop = anchor.get("start_second"), anchor.get("end_second")
+    label = OPENING_LABELS.get(correction.get("code"))
+    if (not label or correction.get("status") != "provisional" or anchor.get("status") != "calculated"
+            or type(start) is not int or type(stop) is not int or not 0 < start <= stop <= 300
+            or start * 16 > limit):
+        # A neutral review uses a real observation, never an invented mistake.
+        stamps = [row["second"] for key in ("resource_samples", "events")
+                  for row in facts.get(key) or [] if isinstance(row, dict)
+                  and row.get("evidence_class") == "observed_replay"
+                  and type(row.get("second")) is int and 0 < row["second"] * 16 <= limit]
+        if not stamps:
+            return None
+        start = min(stamps, key=lambda t: (abs(t - 40), t))
+        label = "Opening review"
+    loop = start * 16
+    return {"label": label, "loops_per_second": rate,
+            "start_loop": max(0, loop - round(10 * rate)),
+            "end_loop": min(limit, loop + round(12 * rate)),
+            "event_start_loop": loop, "event_end_loop": loop}
+
+
 def clip_moments(analysis, learning, pid):
     """Use only the persisted selection, never a roster default or a demo."""
     if not three_v_three_eligibility(analysis)["eligible"] or pid is None:

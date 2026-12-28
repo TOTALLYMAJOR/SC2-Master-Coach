@@ -1,0 +1,64 @@
+.video-review .intel-footer { display:none }
+.video-review .intel-topbar { min-height:58px; padding-block:5px }
+.video-review .intel-shell { grid-template-rows:auto 1fr }
+.video-review .intel-route:has(.vl) { width:min(1120px,96%); padding:12px 0 20px; margin:auto }
+.intel-shell .intel-nav a[data-route] { padding-inline:9px }
+.vl { display:grid; gap:10px; font-size:15px; line-height:1.35; min-width:0 }
+.vl button:not(.button), .vl select, .vl-top a {
+  min-height:36px; border:1px solid var(--line-strong); border-radius:7px; padding:6px 13px;
+  background:#0b202c; color:var(--text); font-weight:600; text-decoration:none
+}
+.vl button:hover:not(.button), .vl-top a:hover, .vl button[aria-pressed=true] { border-color:var(--cyan); color:var(--cyan) }
+.vl-top, .vl header, .vl-strip, .vl-controls, .vl-status, .vl-legend { display:flex; align-items:center; gap:10px }
+.vl-top strong { color:var(--cyan); font-weight:700; font-size:16px; overflow-wrap:anywhere }
+.vl-top select { max-width:30%; margin-right:auto }
+.vl header { justify-content:space-between; gap:22px }
+.vl header .button { flex:none }
+.vl h1 { font-size:clamp(23px,2.1vw,32px); margin:0; letter-spacing:-.03em; line-height:1.12 }
+.vl header p { font-size:16px; margin:5px 0 0; color:var(--soft); max-width:84ch }
+.vl-stage { position:relative; overflow:hidden; height:clamp(270px,calc(100dvh - 373px),560px); border:1px solid var(--line); border-radius:12px; background:#02070b }
+.vl-media { position:relative; margin:auto; overflow:hidden; aspect-ratio:16/9; height:100%; max-width:100% }
+.vl-media img { position:absolute; top:0; left:0; width:200%; height:100%; max-width:none }
+.vl-media.observer img { left:-100% }
+.vl-strip { position:absolute; top:0; width:100%; padding:10px 14px; background:linear-gradient(#02070bf2, #02070b00) }
+.vl-strip b { color:var(--cyan); padding:5px 8px; background:#07121ae3; border-radius:5px }
+.vl output { font-weight:700; font-variant-numeric:tabular-nums; font-size:19px; margin-right:auto }
+.vl [data-tip] { position:absolute; bottom:9px; left:50%; transform:translateX(-50%); background:#101b23f7; border:1px solid var(--amber); color:var(--amber); padding:9px 14px; width:max-content; max-width:94%; border-radius:7px }
+.vl-graph { background:#0b1c27; height:100%; display:flex; flex-direction:column; justify-content:center; padding:55px 8% 15px; gap:12px }
+.vl [data-measures] { display:grid; grid-template-columns:repeat(3,1fr); text-align:center; color:var(--muted) }
+.vl [data-measures] strong { display:block; font-size:clamp(25px,3vw,44px); color:var(--text); font-variant-numeric:tabular-nums }
+.vl-graph svg { width:100%; min-height:45px; max-height:44%; fill:none; stroke-width:2 }
+.vl-legend { color:var(--muted); font-size:14px }
+.vl-legend span:first-child { color:var(--cyan) }
+.vl-legend span:nth-child(2) { color:var(--amber) }
+.vl-legend span:last-child { margin-left:auto }
+.vl-controls input { flex:1; min-width:60px; cursor:pointer; accent-color:var(--cyan); padding:0; height:26px }
+.vl [data-play] { min-width:82px }
+.vl-jumps { display:grid; grid-template-columns:repeat(3,1fr); gap:10px }
+.vl-jumps button:nth-child(2) { border-color:var(--amber); color:var(--amber) }
+.vl-status { font-size:14px; color:var(--muted); justify-content:space-between }
+@media(min-width:951px) and (max-width:1470px) {
+  .video-review .intel-shell .intel-topbar { grid-template-columns:auto 1fr auto; gap:10px; padding-inline:16px }
+  .video-review .intel-brand { grid-column:1; grid-row:1 }
+  .video-review .intel-brand small { display:none }
+  .video-review .intel-topbar .intel-nav { grid-column:2; grid-row:1; order:0; gap:0; justify-content:center }
+  .video-review .intel-nav a[data-route] { font-size:14px; white-space:nowrap; padding-inline:8px }
+  .video-review .intel-status { grid-column:3; grid-row:1; font-size:13px }
+}
+@media(min-width:951px) and (max-width:1160px) {
+  .video-review .intel-status { display:none }
+  .video-review .intel-shell .intel-topbar { grid-template-columns:auto 1fr; gap:8px; padding-inline:12px }
+  .video-review .intel-topbar .intel-nav { grid-column:2; grid-row:1; order:0; gap:0; font-size:14px }
+  .video-review .intel-brand small { display:none }
+}
+@media(max-width:760px) {
+  .vl { font-size:13px }
+  .vl-top, .vl header, .vl-strip, .vl-status { flex-wrap:wrap; gap:5px }
+  .vl-top select { max-width:50% }
+  .vl-stage { height:auto; min-height:250px }
+  .vl-media { height:auto; width:100%; margin-top:50px }
+  .vl-graph { min-height:265px; padding:86px 4% 12px }
+  .vl-jumps { gap:4px }
+  .vl button:not(.button), .vl-top a { padding:5px 7px }
+  .vl-legend { font-size:12px }
+}

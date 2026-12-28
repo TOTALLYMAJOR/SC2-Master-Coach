@@ -356,6 +356,132 @@ On 2026-12-13 the isolated checkout at `306cc860aa7e93f5ecf31cea4a25a997089fdebd
 - Local evidence under `output/personal-windows-candidate/guest-evidence-306cc86/` includes `results.xml`, `exact-smoke.json`, `install-smoke.json`, `packaged-ui-acceptance.json`, `repeat.json` and `continuity.json`. Preserve the failed attempts alongside the successful repeat.
 - Voice readiness was reported. Microphone recognition, actual SC2 frames, missing-WebView2 installation and human comprehension remain unverified. BLK-001 stays open. No lifecycle promotion.
 
+## Main and recovery release controls
+
+GitHub readback on 2026-12-27 UTC supersedes the earlier pending main status
+for GOV-01. PR #7 merged at da586c3 before #5 at cebf856. Main's strict
+ruleset 30618686 requires SC2 Domain Laws and SC2 control integrity. On closed
+proof PR #8, 264e9de and 4ff53fa failed integrity, 31dc1ad failed Domain Laws,
+and both passed at ee631bd. The classic protection endpoint alone missed
+the ruleset. This evidence does not certify a later workflow change.
+
+The local integration of cebf856 into 9e56021 initially lost the
+draft, provenance and module checks. Three contract failures reproduced this.
+Two additional failures came from missing pywebview in the default interpreter.
+The reconciled working workflow retains main's read-only build, isolated
+write jobs and push-only version-tag condition. It restores the application
+version check, JS parsing, manifest, checksums and draft creation. All 42
+release, desktop, architecture, shadow and project tests passed locally in
+the Windows build environment. No publication or hosted qualification of
+the changed workflow is claimed. The four-file staged tree
+`58a294cd9325e3c170f18909289e214ec32bc467` also passed those 42 tests
+in an isolated export. The checker from main accepted its own control
+objects and rejected the candidate's changed windows-release.yml.
+
+The owner separately approved that local repair and a temporary review.
+Merge `1b0d0d1` has the tested tree and the two expected parents. The
+temporary review was restored. The owner then approved requalification of
+this recovery checkout and branch for the merged workflows. Only its
+registered control fingerprint and the corresponding registry digest in
+the Windows handler changed. The matching checkout reached the native
+gate. Nine negative checks rejected another checkout, another branch,
+old or altered workflows, a staged control edit, a failed index check,
+detached HEAD, an unrecognized target and a mismatched hook. The eight
+native rejection and hook tests passed. No push or publication followed.
+
+## Per-replay video lessons
+
+2026-12-28 UTC. Previously, the desktop Video route always loaded the private
+Ujari example. Two imports named acceptance.SC2Replay now open distinct
+lessons. In isolated Windows Edge, Sanctuary III LE player 2 had a supply
+cue at loop 640 and Ujari player 2 a worker cue at loop 3520. Selecting
+another player requested a third clip. A deliberately saved Sanctuary
+practice target survived the Ujari review and reload. Zero external browser
+requests and no JavaScript errors were observed. Both desktop test sizes
+kept playback controls and the retry action visible after the layout fix.
+
+StarCraft II was open. These checks exercised the labeled replay-data
+fallback. No fresh engine frames or human acceptance are inferred.
+The UI uses game time for playback and converts tracker timestamps at 16
+loops per tracker second. Only case-bound observed records can request
+a lesson. The player perspective is a player report, and a practice cue is
+a suggestion. BLK-001 remains open and PROOF-NEXT-001 remains NEXT.
+
+The private Windows build (backend SHA-256 prefix `8c7f01abd2ece004`,
+desktop launcher `291b6d71abb4ad3b`) was copied alongside the previous
+installation. All 1,301 files matched. In a local browser test using the
+packaged HTML and modules with an isolated source backend, the separate
+Ujari example loaded. Synthetic paired frames exercised scrubbing and
+switching views without advancing time on both real imports. This does
+not prove engine capture or a clean Windows install. The previous launcher,
+build and profile were retained. These files are not public release assets.
+
+2026-12-28 UTC, live follow-up. The gold MC launcher opened the installed
+1.14.0 Windows app with the hashes above and an isolated profile. Edge
+exercised its packaged UI and loopback service. Local SC2 rendered 177
+paired frames at 8 fps per selection. Each source replay matched the
+digest in its case. All 531 JPEGs decoded at 1280 × 360, with distinct
+halves and strictly increasing loop numbers within each clip.
+
+| Replay | Player | Game loops | Coaching moment |
+| --- | --- | --- | --- |
+| Sanctuary III LE | 2 | 416–909 | Supply at 0:28.5 |
+| Ujari | 2 | 3296–3789 | Worker count at 2:37.1 |
+| Ujari | 1 | 2656–3149 | Separate player clip |
+
+The second Ujari selection initially reported a busy game. Reopening it
+produced the third clip. The unattended retry timer was not isolated in
+this run. First captures took minutes. In one local repeat, cached
+Sanctuary and Ujari opened in 1.97 and 1.90 seconds respectively, with
+unchanged clip metadata timestamps. Playback advanced and switching
+views held the time. The saved Sanctuary target survived Ujari and reload.
+These results apply to this PC, build and inputs. Clean-machine operation
+and unaided player comprehension remain open under PROOF-NEXT-001.
+
+### Automatic retry and first render on Windows
+
+2026-12-28 UTC. On this host the two-process renderer took 152 seconds
+for Sanctuary III LE player 2, loops 416–909, from an empty output
+directory to clip metadata. The revised renderer starts the observer
+replay from the beginning inside the existing SC2 process. It checks
+the replay bytes and duration again. The player and observer keep
+separate fog settings and identical sample loops. Two new renders took
+99.65 and 96.75 seconds. Each produced 177 distinct pairs at 8 fps.
+All loop numbers, dimensions, camera metadata, warnings and cues matched
+the baseline. Individual pixels varied. These source timings cover one
+workload and do not include import or guarantee a particular wait time.
+
+The earlier app retried a simulated busy response after 30.06 seconds.
+With a real SC2 process running, its Ujari player 3 request retried but
+eventually returned HTTP 422. The cause of that response is unknown.
+The new private package (backend SHA-256 prefix `713a6d215f868785`)
+repeated the same test while a separate SC2 capture ran. The open
+lesson received three busy responses and then HTTP 200 for the same
+clip without a click, reload or navigation. Ujari remained at 0:14.2
+for player 3. The entire wait including the competing render took
+203 seconds. The test used a real local render as the busy process.
+It did not exercise a live match. All four saved clips decoded, 708
+paired images in total. Cached Sanctuary and Ujari each reopened in
+1.38 seconds in a separate browser run. Playback advanced and switching
+views preserved the time. Clip timestamps stayed unchanged.
+This is technical evidence only.
+The owner still needs to explain the lesson unaided for PROOF-NEXT-001.
+
+## Private Windows Coach integration
+
+The gold MC desktop executable previously opened only the Ujari lesson. The private Windows launcher (SHA-256 prefix `872392e46e07c1be`) now starts a separate local copy of Master Coach 1.14.0 with an integrated Video route. The backend executable matches the original installation. All 1,300 copied files matched the tested build. The running desktop window exposed Home, Video, Players, Practice, Performance, Build orders and Settings. The local status endpoint reported offline mode and the existing Coach data root. Home offered to continue the active drill.
+
+Playwright tested the local app in an isolated profile. A real replay imported from Video opened its own report and appeared on Home. After player selection, the report's practice target survived a timed Ujari attempt and a page reload. Guided Execution opened. The test withheld engine capture while StarCraft II was running. Fresh game rendering, migration of standalone lesson scores, player acceptance and public distribution are unverified. The local integration files and private frames are outside the tracked release. The original installation and lesson-only executable were retained. No lifecycle change or closure of PROOF-NEXT-001.
+
+## Player walkthrough on 306cc86
+
+On 2026-12-27 the owner reviewed a real 4:17 PvP replay on the Windows host using the retained private 1.14.0 bundle in an isolated profile. The build manifest matched the December 13 installer manifest. This was a separate host run. The two new Sandbox attempts produced no install receipt.
+
+- The tracker showed 15/15 supply at 0:40. After an explanation, the owner suggested an earlier Pylon. The inferred interval does not establish production delay.
+- The app first showed tactical reconstruction, then local SC2 engine frames at game loop 640. The renderer used its default camera. The two final 1280 × 720 views differed at only two pixels. This sample cannot demonstrate a meaningful fog difference.
+- The owner attributed the instruction to hold the expansion to their manual report. The 17-second study session recorded one intel report. After closing and reopening without the replay argument, Practice still showed the same supply drill and one receipt at 11:43 AM. Microphone recognition was not tested.
+- The owner was unsure they saw the change of scenes and found the UI complicated. Human acceptance is outstanding. BLK-001 remains open and PROOF-NEXT-001 remains NEXT. Retain the player's responses and case artifacts privately under the local walkthrough output.
+
 ## Current Local Proof Record
 
 On 2026-12-09 the correction ranking used a direct practice cue to break a

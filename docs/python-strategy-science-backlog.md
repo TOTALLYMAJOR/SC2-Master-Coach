@@ -501,9 +501,59 @@ remain unverified under `PROOF-NEXT-001`.
 
 ### Next session checkpoint
 
-On 2026-12-13 the private installer from 306cc86 passed clean offline Windows Sandbox install, genuine replay import, reconstruction fallback, manual reporting and normal close with exit 0. The same drill and receipt timestamp appeared on relaunch. The owner walkthrough remains open. See the [Windows proof record](project/PROOF.md#windows-continuity-on-306cc86).
+On 2026-12-13 the private installer from 306cc86 passed clean offline Windows Sandbox install, genuine replay import, reconstruction fallback, manual reporting and normal close with exit 0. The same drill and receipt timestamp appeared on relaunch. On 2026-12-27 the owner tried the same build on the Windows host. The drill and 11:43 AM receipt survived restart. The owner identified the manual report, was unsure they saw the change from reconstruction to rendered frames and requested a simpler screen. Human acceptance remains open. See the [Windows proof record](project/PROOF.md#windows-continuity-on-306cc86).
 
-On 306cc86, have the player identify the replay evidence, explain the provisional target and distinguish reconstruction from actual frames and manual reports from replay observations. Record the player's own explanation and any confusion before reconciling PROOF-NEXT-001. Keep the Autopsy implementation gate in place.
+Retest the 306cc86 replay scenario with a simpler review. Have the player explain the drill and distinguish reconstruction, engine frames and manual reports without coaching. Record the player's own explanation and any confusion before reconciling PROOF-NEXT-001. Keep the Autopsy implementation gate in place.
+
+#### PROOF-NEXT-001 player review
+
+The [27 December walkthrough](project/PROOF.md#player-walkthrough-on-306cc86) exposed a clarity problem. The player could choose a drill after a prompt but was unsure they saw the image source change. The owner requested a simpler interface with minimal navigation and a Meshy 3D illustration. Review a labeled synthetic example first, keeping the illustration distinct from replay evidence. Keep the next action and its reason visible together. Let the player inspect the source without leaving the review.
+
+Use a local browser to check keyboard access and the number of steps. Use the packaged Windows app with a consented replay for the human retest. Check that the player can explain the source and action unaided, that a manual report is still attributed to the player, and that the same drill and receipt survive restart. The example alone cannot clear BLK-001.
+
+The owner chose one screen with the action and reason first, then a short interactive timeline. The offline preview embeds a still of one original Meshy supply beacon to avoid a live 3D renderer and a picture change. Startup time and battery use were not measured. All four times and supply counts are illustrative. Selecting a time updates the count and explanation. One click opens a timing exercise in place, with no saved practice plan.
+
+Local preview `Supply-review/index.html` (SHA-256 `6c73aadc083096f14cbf8579cf37c822f0faeec3178ccd319aab9ce9731c8c42`) is separate from the Windows build. In offline Edge, Playwright checked ten viewport sizes, including 320 × 640 and 1280 × 768. The action and timeline fit on screen. Moving from 0:40 to 0:20 changed 15/15 to 13/15 and updated the explanation while the labeled illustration stayed fixed. Keyboard selection, touch input, source disclosure and return to the selected time passed. No external requests were observed. If the player still needs help to identify the action or mistakes the illustration for replay evidence, the clarity problem remains open.
+
+For the next private preview, the owner chose one large replay with the action above and event jumps below. Switching between player and observer keeps the same moment. The suggested route is optional and estimated. `Video-review/index.html` reviews the existing [TEAM-18 capture](project/PROOF.md#team-18-independent-passes) at 8 fps using exact paired frames. This avoids conversion and requires the adjacent local frame folder (41.7 MB). Keep the capture and practice data private. The browser saves only the drill and last valid response for this clip.
+
+Offline Edge checks with Playwright on the private preview (review.js SHA-256 prefix `b58e8abeb05624ca`) covered ten viewport sizes, all 350 frame decodes, normal and half speed, keyboard and touch input, missing-frame recovery and trial comparison. At loop 22080, switching views revealed the observer-only Swarm Host without advancing time. The drill returned to the selected frame. These are checks of a standalone 3v3 review. Timing differences between attempts do not establish match improvement or a prevented loss. The 1v1 Windows retest and player acceptance remain open.
+
+The owner requested access to the full feature set from the gold MC icon. The [private Windows integration](project/PROOF.md#private-windows-coach-integration) starts at Home, keeps the Ujari lesson under Video and shows its last timing separately in Practice and Performance. The acceptance check is to import a different real replay, select its drill, try the video lesson and confirm the original target remains selected after reload. Retain the existing backend and profile. Keep private footage outside the repository. Generalizing the lesson to every replay is outside this integration.
+
+#### Per-replay video lessons
+
+The owner expanded the private integration to automatic lessons on import.
+This extends TEAM-17 and the existing player review. It does not authorize
+the gated Autopsy program, a public release or a change in evidence status.
+
+- **VL-1** Import two consented replays using the same filename. After the
+  player chooses a perspective, show the action above one player and the
+  timeline below. The clip must change with case or player. Refuse mismatched,
+  synthetic, unsupported or stale footage. Exercise with Python contract tests,
+  JS model tests and isolated local browser imports.
+- **VL-2** Use the existing local SC2 renderer for a short paired clip. Keep
+  playback manual. Support keyboard seeking, half speed, a suggestion toggle
+  and view switching at one instant. If SC2 is busy, play a clearly marked
+  reconstruction and check again while the lesson is open. A broken clip
+  must never open an example. A fresh paired render needs a compatible local
+  installation, map, build and available game process.
+- **VL-3** Opening a lesson must not replace a practice target. Only an
+  explicit save from a supported report may do so. Verify selection,
+  persistence and reload in an isolated profile. Keep the original MC
+  example explicitly separate and outside Git.
+- **Dependencies and proof** Reuse persisted player reports, tracker evidence,
+  TEAM-17 capture, TEAM-18 paired views and the existing Windows runtime.
+  Replay timing analysis binds loops to samples. Browser QA checks the
+  approved dark, one-screen design at 1366×768 and 1050×700, using cyan
+  for observations and amber for the focal moment. The installed Windows
+  application rendered three player-specific clips across two imports on
+  2026-12-28 UTC. A follow-up used the same Ujari window while another
+  SC2 render was running. The lesson resumed automatically. Keep both
+  perspectives, 8 fps sampling and the original event times when
+  comparing cold render times. See the [live retry and timing
+  evidence](project/PROOF.md#automatic-retry-and-first-render-on-windows).
+  Record unaided comprehension under PROOF-NEXT-001 before acceptance.
 
 ### Parallel streams and ownership
 

@@ -174,15 +174,20 @@ def clip_renderer(monkeypatch, tmp_path):
     from s2clientprotocol import sc2api_pb2 as sc_pb
 
     passes, moves = [], []
-    fault = SimpleNamespace(drift=None)
+    fault = SimpleNamespace(drift=None, launches=0, change_replay=False, reset=True)
 
     class Controller:
         loop = 0
+
+        def __init__(self):
+            fault.launches += 1
 
         def replay_info(self, data):
             return SimpleNamespace(local_map_path=None, game_duration_loops=17)
 
         def start_replay(self, request):
+            if fault.reset:
+                self.loop = 0
             self.observer = request.observed_player_id == 0
             assert request.observed_player_id in (0, 2)
             assert request.disable_fog == self.observer
@@ -217,7 +222,10 @@ def clip_renderer(monkeypatch, tmp_path):
             image.data = bytes([0, 0, 255] if self.observer else [255, 0, 0]) * 16 * 16
             return response
 
-    config = SimpleNamespace(start=lambda **kwargs: nullcontext(Controller()), replay_data=lambda path: b"test")
+    def replay_data(path):
+        return b"changed" if passes and fault.change_replay else b"test"
+
+    config = SimpleNamespace(start=lambda **kwargs: nullcontext(Controller()), replay_data=replay_data)
     monkeypatch.setattr(renderer, "_camera_track",
                         lambda *_: [(6, 13., 12.), (10, 20., 22.), (13, 31., 27.)])
     monkeypatch.setattr(run_configs, "get", lambda: config)
@@ -231,9 +239,10 @@ def clip_renderer(monkeypatch, tmp_path):
 def test_clip_streams_independent_replays_at_matching_camera_and_loops(clip_renderer):
     from PIL import Image
 
-    req, passes, moves, _ = clip_renderer
+    req, passes, moves, fault = clip_renderer
     clip = renderer.capture_replay_clip(req, start_loop=1, end_loop=23)
     assert passes == [2, 0]
+    assert fault.launches == 1
     assert clip["start_trimmed"] and clip["end_trimmed"]
     assert clip["loops"] == [7, 10, 13, 15, 17]
     # Events at the exact target loop must first affect the next sample.
@@ -245,6 +254,23 @@ def test_clip_streams_independent_replays_at_matching_camera_and_loops(clip_rend
         assert frame.getpixel((4, 4))[2] > 250
         assert frame.getpixel((28, 4))[0] > 250
         assert frame.getpixel((28, 4))[2] < 5
+
+
+def test_clip_rejects_replaced_source_between_passes(clip_renderer):
+    req, passes, _, fault = clip_renderer
+    fault.change_replay = True
+    with pytest.raises(renderer.CaptureUnavailable, match="changed"):
+        renderer.capture_replay_clip(req, start_loop=7, end_loop=17)
+    assert passes == [2]
+    assert not list(req.output_dir.glob("*.jpg"))
+
+
+def test_clip_rejects_a_second_pass_without_a_rewind(clip_renderer):
+    req, _, _, fault = clip_renderer
+    fault.reset = False
+    with pytest.raises(renderer.CaptureUnavailable, match="advanced"):
+        renderer.capture_replay_clip(req, start_loop=7, end_loop=17)
+    assert not list(req.output_dir.glob("*.jpg"))
 
 
 @pytest.mark.parametrize("observer", [False, True])

@@ -1120,8 +1120,10 @@ function coachRead(analysis, caseId, playerPid, learning, app, { showActivation 
   return `<section class="panel coach-read"><header class="panel-head"><div><span class="eyebrow">Your next practice target · ${app.safe(player?.name || `Player ${playerPid}`)}</span><h2>${app.safe(title)}</h2><p>${app.safe(correction.action)}</p></div><span class="badge ${signal.status === "calculated" ? "good" : "warn"}">${signal.status === "calculated" ? "Evidence-timed" : "Baseline needed"}</span></header><div class="coach-read-grid"><div><span>Correction-specific signal</span><strong>${app.safe(when)}</strong></div><div><span>Replay can observe</span><strong>${app.safe(measurement.replay_observed_component || "The relevant replay signal when parser facts are available")}</strong></div><div><span>Only you can report</span><strong>${app.safe(measurement.player_report_component || "Whether the behavior was deliberate and what caused it")}</strong></div><div><span>Follow-up rule</span><strong>${app.safe(measure || "Review the same target in a later comparable replay.")}</strong></div></div><div class="button-row">${showActivation ? '<button class="button primary" id="activateCorrection">Use this practice target</button>' : ""}<a class="button secondary" href="#/practice?replay=${encodeURIComponent(caseId)}">Review all practice options</a></div><p class="evidence-note">Derived practice hypothesis · player report now · manual next-replay review later. Automatic improvement verification is not implemented.</p></section>`;
 }
 
-export async function render({ root, route, app }) {
+export async function render({ root, route, app, lesson = null }) {
+  const token = app.state.routeToken;
   await app.refreshSummary();
+  if (token !== app.state.routeToken) return;
   const caseId = route.params[0];
   let selectedPid = app.getReplayPlayer(caseId);
   let manifest = null;
@@ -1132,6 +1134,7 @@ export async function render({ root, route, app }) {
   let selectionRecoveryRequired = false;
   try {
     const result = await app.api.caseDetail(caseId, selectedPid);
+    if (token !== app.state.routeToken) return;
     manifest = result.manifest;
     analysis = result.analysis;
     learning = result.learning;
@@ -1180,6 +1183,7 @@ export async function render({ root, route, app }) {
   let origin = null;
   if (activeDrill?.sourceMatchup?.startsWith("3v3") && activeDrill.sourceCaseId !== caseId && selectedPid && observed && !sessionFallback) {
     origin = await app.api.caseDetail(activeDrill.sourceCaseId).catch(() => null);
+    if (token !== app.state.routeToken) return;
     if (origin) app.rememberReplayPlayer(activeDrill.sourceCaseId, origin.selected_player_pid);
   }
   const followup = replayFollowup(analysis, caseId, selectedPid, learning, activeDrill, manifest, origin);
@@ -1207,10 +1211,17 @@ export async function render({ root, route, app }) {
     });
   }
 
+  if (lesson && observed && selectedPid && !sessionFallback && !selectionRecoveryRequired) {
+    lesson({root, app, caseId, analysis, learning, manifest, selectedPid, drill: autopsyDrill});
+    return;
+  }
   root.innerHTML = `
     <section class="route-head compact replay-page-head">
       <div><span class="eyebrow">${observed ? "Replay Autopsy" : authorityLabel}</span><h1>${app.safe(manifest.display_name || manifest.source_filename || "Analyzed replay")}</h1><p>${app.safe([selectedPlayer?.name || selectedPlayer?.display_name, app.formatDuration(duration)].filter(Boolean).join(" · "))}</p></div>
-      <div class="button-row"><button class="button secondary" id="replayImportAnother">Import replay</button></div>
+      <div class="button-row">
+        ${observed && !lesson && !sessionFallback ? `<a class="button primary" href="${app.routePath("video", caseId)}">Video lesson</a>` : ""}
+        <button class="button secondary" id="replayImportAnother">Import replay</button>
+      </div>
     </section>
 
     ${app.resourceIssueMarkup(["players"])}
@@ -1310,8 +1321,9 @@ export async function render({ root, route, app }) {
     try {
       button.disabled = true;
       await app.setReplayPlayer(caseId, button.dataset.replayPlayer);
-      app.toast("Replay player selected. Personal coaching recalculated from that player's facts.");
-      await render({ root, route, app });
+      if (token !== app.state.routeToken) return;
+      if (!lesson) app.toast("Replay player selected. Personal coaching recalculated from that player's facts.");
+      await render({ root, route, app, lesson });
       root.querySelector("#autopsyTitle")?.focus();
     } catch (error) {
       app.showMessage("Replay player could not be saved", `<p>${app.safe(error.message || error)}</p><p>Personal coaching remains withheld.</p>`, "Replay identity");

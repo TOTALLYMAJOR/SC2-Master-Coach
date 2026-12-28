@@ -15,7 +15,7 @@ import tempfile
 from threading import Lock
 
 import sc2_frame_capture as renderer
-from replay_clip_moments import clip_moments
+from replay_clip_moments import clip_moments, lesson_moment
 
 from flask import Blueprint, current_app, jsonify, request
 
@@ -621,13 +621,35 @@ _clip_lock = Lock()
 _CLIP_CACHE_VERSION = 7  # Include local counterfactual battles.
 
 
+def _bind_clip(moment, analysis, pid, *, lesson=False):
+    identity = [_CLIP_CACHE_VERSION, analysis["source"]["digest_sha256"], str(pid),
+                moment["start_loop"], moment["end_loop"], moment["loops_per_second"]]
+    if lesson:
+        identity.extend(["lesson", moment["event_start_loop"]])
+    moment["key"] = sha256(json.dumps(identity).encode()).hexdigest()[:32]
+
+
 def _clip_plan(analysis, learning, pid):
     moments = clip_moments(analysis, learning, pid)
     for moment in moments:
-        identity = [_CLIP_CACHE_VERSION, analysis["source"]["digest_sha256"], str(pid),
-                    moment["start_loop"], moment["end_loop"], moment["loops_per_second"]]
-        moment["key"] = sha256(json.dumps(identity).encode()).hexdigest()[:32]
+        _bind_clip(moment, analysis, pid)
     return moments
+
+
+def _game_open():
+    """Do not start a second game for automatic rendering during a match."""
+    if os.name != "nt":
+        return False
+    try:
+        result = subprocess.run(
+            [str(Path(os.environ["SystemRoot"]) / "System32" / "tasklist.exe"),
+             "/FI", "IMAGENAME eq SC2*", "/FO", "CSV", "/NH"],
+            stdout=subprocess.PIPE, timeout=6, creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+        return result.returncode != 0 or any(name in result.stdout.lower()
+                                             for name in (b'"sc2_x64.exe"', b'"sc2.exe"'))
+    except (OSError, subprocess.TimeoutExpired, KeyError):
+        return True
 
 
 @master_intel_api.post("/cases/<case_id>/clips/<key>")
@@ -644,6 +666,9 @@ def render_clip(case_id, key):
     if not pid or str(payload.get("player_pid")) != pid:
         return jsonify(error="Player selection changed. Reopen this replay."), 409
     moment = next((m for m in data["learning"].get("clip_moments", []) if m["key"] == key), None)
+    lesson = data["learning"].get("lesson_moment")
+    if lesson and lesson["key"] == key:
+        moment = lesson
     if not moment:
         return jsonify(error="This clip is no longer in the report."), 404
     case = case_directory(case_id)
@@ -655,7 +680,12 @@ def render_clip(case_id, key):
     rate = moment["loops_per_second"]
     with _clip_lock:
         try:
+            if str((_case_player_selection(case_id) or {}).get("selected_player_pid")) != pid:
+                return jsonify(error="Player selection changed. Reopen this replay."), 409
             if not target.exists():
+                if moment is lesson and _game_open():
+                    return jsonify(error="Waiting for StarCraft II to close. Replay data is ready.",
+                                   code="game_open"), 503
                 frames.mkdir(exist_ok=True)
                 with tempfile.TemporaryDirectory(dir=case) as work:
                     out = Path(work) / "render"
@@ -725,6 +755,11 @@ def case_detail(case_id: str):
         }
     if selected_player_pid and team_matchup(analysis):
         learning["clip_moments"] = _clip_plan(analysis, learning, selected_player_pid)
+    if selected_player_pid:
+        lesson = lesson_moment(analysis, learning, selected_player_pid)
+        if lesson:
+            _bind_clip(lesson, analysis, selected_player_pid, lesson=True)
+            learning["lesson_moment"] = lesson
     return jsonify(
         {
             "ok": True,
