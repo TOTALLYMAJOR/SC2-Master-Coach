@@ -56,9 +56,18 @@ def test_observer_gap_camera_and_clock(monkeypatch, tmp_path):
 
     controller = Controller()
     req = capture.CaptureRequest(tmp_path / "sample.SC2Replay", tmp_path, 0, 6, width=640, height=360)
+
+    def unexpected_restart():
+        raise AssertionError("An observer-only gap clip must use just one pass")
+
     def start(request, *, clip, observer):
         assert clip and observer and request.player_id == 6
-        return nullcontext((controller, SimpleNamespace(game_duration_loops=6000), b""))
+        return nullcontext(capture._ReplaySession(
+            controller=controller, info=SimpleNamespace(game_duration_loops=6000),
+            replay_data=b"", replay_version=None, version_resolution={},
+            runtime_context=None, map_data_error=None, restart_as_observer=unexpected_restart,
+        ))
+
     def image(request, control, target, observer, enemies, units):
         assert control.loop == target and observer
         return SimpleNamespace(save=lambda *a, **kw: None)
