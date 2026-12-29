@@ -12,6 +12,7 @@ import webview
 from waitress import create_server
 
 from app import app
+import play_guard
 
 
 APP_TITLE = "SC2 Master Coach"
@@ -79,6 +80,48 @@ def configure_launch_context() -> None:
             break
 
 
+def _window_options():
+    if os.name != "nt":
+        return dict(width=DEFAULT_WIDTH, height=DEFAULT_HEIGHT)
+    screen = play_guard.secondary()
+    left, top, right, bottom = screen.area
+    width = min(DEFAULT_WIDTH, right-left-32)
+    height = min(DEFAULT_HEIGHT, bottom-top-48)
+    if width < 1050 or height < 700:
+        raise play_guard.CapturePaused(play_guard.NO_SCREEN)
+    x, y = screen.place(width, height)
+    return dict(x=x, y=y, width=width, height=height, focus=False)
+
+
+def _protect_display(window):
+    """Keep the WinForms window off the game display, including hot unplug."""
+    import time
+    user = ctypes.windll.user32
+    hwnd = ctypes.c_void_p(window.native.Handle.ToInt64())
+    # Start without focus. Restore normal click/keyboard behavior once shown.
+    window.focus = True
+    style = user.GetWindowLongW(hwnd, -20)
+    user.SetWindowLongW(hwnd, -20, style & ~0x08000000)
+    while user.IsWindow(hwnd):
+        try:
+            screen = play_guard.secondary()
+            r = ctypes.wintypes.RECT()
+            if not user.IsIconic(hwnd) and user.GetWindowRect(hwnd, ctypes.byref(r)):
+                left, top, right, bottom = screen.area
+                if not (left <= r.left and r.right <= right and top <= r.top and r.bottom <= bottom):
+                    # A maximized window extends a few invisible border pixels.
+                    if user.IsZoomed(hwnd) and left <= (r.left+r.right)//2 < right and top <= (r.top+r.bottom)//2 < bottom:
+                        time.sleep(1)
+                        continue
+                    width, height = min(right-left,r.right-r.left), min(bottom-top,r.bottom-r.top)
+                    x, y = screen.place(width, height)
+                    user.SetWindowPos(hwnd, None, x, y, width, height, 0x14)  # no activation or z-order change
+        except play_guard.CapturePaused:
+            if not user.IsIconic(hwnd):
+                user.ShowWindowAsync(hwnd, 7)  # SW_SHOWMINNOACTIVE
+        time.sleep(1)
+
+
 def main() -> None:
     configure_launch_context()
     try:
@@ -88,17 +131,19 @@ def main() -> None:
             f"SC2 Master Coach could not open its local port ({DESKTOP_PORT}). "
             "Close any other SC2 Master Coach window or application using that port, then reopen it."
         )
-        if os.name == "nt":
-            ctypes.windll.user32.MessageBoxW(None, message, APP_TITLE, 0x10)
         raise SystemExit(message) from error
+    try:
+        options = _window_options()
+    except play_guard.CapturePaused:
+        local.stop()
+        return  # Never show a fallback window or error dialog on the game monitor.
     atexit.register(local.stop)
     local.start()
 
-    webview.create_window(
+    window = webview.create_window(
         APP_TITLE,
         local.url,
-        width=DEFAULT_WIDTH,
-        height=DEFAULT_HEIGHT,
+        **options,
         min_size=(1050, 700),
         resizable=True,
         fullscreen=False,
@@ -106,6 +151,8 @@ def main() -> None:
         background_color="#02070b",
     )
 
+    if os.name == "nt":
+        window.events.shown += lambda: threading.Thread(target=_protect_display, args=(window,), daemon=True).start()
     try:
         webview.start(
             debug=False,

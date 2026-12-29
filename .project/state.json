@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "reconciledOn": "2026-12-26",
+  "reconciledOn": "2026-12-27",
   "verificationPolicy": {
     "maxVerificationAgeDays": 30,
     "semanticPromotionAuthority": "Project owner or explicitly authorized maintainer",
@@ -153,6 +153,10 @@
         {"kind": "source", "path": "static/master-intel/routes/opening.js", "symbol": "openingModel"},
         {"kind": "source", "path": "static/master-intel/routes/opening.js", "symbol": "openingNote"},
         {"kind": "source", "path": "static/master-intel/routes/league-coach.js", "symbol": "checkpoint"},
+        {"kind": "source", "path": "static/master-intel/routes/league-coach.js", "symbol": "checkpointPlayer"},
+        {"kind": "test", "path": "tests/js/league-coach.test.mjs", "symbol": "checkpoint rejects conflicting player identity and ambiguous roster slots", "outcome": "passed", "verified_at": "2026-12-27"},
+        {"kind": "test", "path": "tests/js/league-coach.test.mjs", "symbol": "checkpoint never picks a winner between duplicate personal samples", "outcome": "passed", "verified_at": "2026-12-27"},
+        {"kind": "test", "path": "tests/js/league-coach.test.mjs", "symbol": "checkpoint keeps personal evidence when an opponent is ambiguous", "outcome": "passed", "verified_at": "2026-12-27"},
         {"kind": "source", "path": "scripts/build_terran_benchmarks.py", "symbol": "build"},
         {"kind": "source", "path": "scripts/build_terran_benchmarks.py", "symbol": "reviewed"},
         {"kind": "test", "path": "tests/test_replay_intelligence.py", "symbol": "test_hard_data_normalizes_once_and_exposes_bounded_metrics", "outcome": "passed", "verified_at": "2026-12-13"},
@@ -161,7 +165,7 @@
       ],
       "dependencies": ["CAP-002", "CAP-003"],
       "blockers": ["BLK-002", "BLK-004"],
-      "last_verified": "2026-12-13",
+      "last_verified": "2026-12-27",
       "owner_or_authority": "Replay fact envelope, evidence classes, and compatibility gate",
       "unresolved_placeholders": ["Replay-to-master calculation is not implemented.", "Real-replay production utilization remains withheld until explicit producer-cycle start and end facts are parsed."],
       "current": true
@@ -936,7 +940,7 @@
   ],
   "nextActions": [
     {"id": "ACT-002", "order": 1, "action": "Retain the private 1.14.0 exact-SHA Windows artifact, manifest, checksums, dependency inventory, and provider receipt; no tag or public release is required for personal use.", "proofEventId": "PROOF-NEXT-001"},
-    {"id": "ACT-003", "order": 2, "action": "Retest the 306cc86 replay scenario and a second import with the one-screen video lesson. Check case, player, practice persistence and view timing. Have the player explain the drill and distinguish reconstruction, engine frames and manual reports without coaching.", "proofEventId": "PROOF-NEXT-001"},
+    {"id": "ACT-003", "order": 2, "action": "Keep SC2 rendering paused until the owner resumes it outside gameplay. Verify that Coach and capture stay on the second monitor without taking focus, a detected game stops capture, and interrupted frames resume only on request. After VL-5 capture and package checks, retest the 306cc86 replay scenario and a second import. Check case, player, practice persistence, lens changes, same-time views, match APM, the difference between lesson and match clocks, survival and main-base suggestions and the synchronized 1v1 reminder. Have the player explain the drill and distinguish reconstruction, engine frames and manual reports without coaching. Record any use of Help separately.", "proofEventId": "PROOF-NEXT-001"},
     {"id": "ACT-004", "order": 3, "action": "Record human comprehension and acceptance against the bounded coaching outcome.", "proofEventId": "PROOF-NEXT-001"},
     {"id": "ACT-006", "order": 4, "action": "Prepare the replay acceptance rubric, labeled synthetic fixtures, and reviewed Git baseline in parallel with the existing walkthrough. Track stream status and evidence in the canonical backlog.", "proofEventId": "PROOF-AUTOPSY-001"},
     {"id": "ACT-005", "order": 5, "action": "After PROOF-NEXT-001 is reconciled and the bounded implementation packet is approved, establish the shared SC2API-002 and Autopsy evidence contract before parallel implementation.", "proofEventId": "PROOF-AUTOPSY-001"},

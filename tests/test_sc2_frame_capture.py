@@ -96,6 +96,7 @@ def test_capture_api_accepts_optional_game_loop_and_rejects_invalid_values(
 
 
 def test_capture_renderer_uses_explicit_loop_and_separate_cache(monkeypatch, tmp_path):
+    monkeypatch.setattr(renderer.play_guard, "launch_options", lambda size: (None, {}))
     from pysc2 import run_configs
 
     class Controller:
@@ -170,6 +171,7 @@ def test_clip_camera_uses_resolved_player_instead_of_user_slot(monkeypatch):
 
 @pytest.fixture
 def clip_renderer(monkeypatch, tmp_path):
+    monkeypatch.setattr(renderer.play_guard, "launch_options", lambda size: (None, {}))
     from pysc2 import run_configs
     from s2clientprotocol import sc2api_pb2 as sc_pb
 

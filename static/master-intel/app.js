@@ -426,6 +426,24 @@ function normalizeDrill(drill) {
     && normalized.evidenceAnchorStatus === "calculated"
     && normalized.playerPid
   )) return null;
+  // Bind the optional video cue to this replay selection. Invalid cues never
+  // invalidate a usable practice target or change its evidence status.
+  const cue = drill.lessonReminder;
+  if (cue && normalized.type === "execution_drill" && normalized.sourceCaseId
+      && !normalized.sourceMatchup?.startsWith("3v3")
+      && ["Protoss", "Terran", "Zerg"].includes(normalized.sourceRace)
+      && /^[a-f0-9]{64}$/i.test(normalized.sourceDigest || "")
+      && Number.isFinite(cue.second) && cue.second >= 0 && cue.second < 86400
+      && typeof cue.action === "string" && cue.action.trim() && cue.action.length <= 160
+      && !/[\u0000-\u001f\u007f]/.test(cue.action)) {
+    const { sourceCaseId, sourceDigest, playerPid, sourceRace } = normalized;
+    const binding = { sourceCaseId, sourceDigest, playerPid, sourceRace };
+    const selected = getReplayPlayer(sourceCaseId);
+    if ((!selected || selected === playerPid)
+        && Object.entries(binding).every(([key, value]) => !(key in cue) || cue[key] === value)) {
+      normalized.lessonReminder = { ...binding, second: cue.second, action: cue.action.trim() };
+    }
+  }
   return normalized;
 }
 

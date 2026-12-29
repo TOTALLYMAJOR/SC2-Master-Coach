@@ -27,6 +27,15 @@ export const api = {
     return request(`/api/intel/cases/${encodeURIComponent(caseId)}${query}`);
   },
   captureStatus() { return request("/api/replay/capture/status"); },
+  matchProgress(caseId, key) {
+    return request(`/api/intel/cases/${encodeURIComponent(caseId)}/matches/${encodeURIComponent(key)}`);
+  },
+  fullMatch(caseId, pid, key) {
+    return request(`/api/intel/cases/${encodeURIComponent(caseId)}/matches/${encodeURIComponent(key)}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({player_pid: String(pid)}),
+    });
+  },
   captureClip(caseId, pid, key) {
     return request(`/api/intel/cases/${encodeURIComponent(caseId)}/clips/${encodeURIComponent(key)}`, {
       method: "POST", headers: { "Content-Type": "application/json" },

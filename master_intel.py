@@ -2,19 +2,25 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
+import bz2
 import ipaddress
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
 import tempfile
+import zlib
 from threading import Lock
 
 import sc2_frame_capture as renderer
+import match_video
+from play_guard import CapturePaused
 from replay_clip_moments import clip_moments, lesson_moment
 
 from flask import Blueprint, current_app, jsonify, request
@@ -684,7 +690,7 @@ def render_clip(case_id, key):
                 return jsonify(error="Player selection changed. Reopen this replay."), 409
             if not target.exists():
                 if moment is lesson and _game_open():
-                    return jsonify(error="Waiting for StarCraft II to close. Replay data is ready.",
+                    return jsonify(error="Rendering paused. After closing StarCraft II, select Retry footage.",
                                    code="game_open"), 503
                 frames.mkdir(exist_ok=True)
                 with tempfile.TemporaryDirectory(dir=case) as work:
@@ -712,11 +718,191 @@ def render_clip(case_id, key):
             if not all((target / f"{i:06}.jpg").is_file() for i in range(len(result["loops"]))):
                 return jsonify(error="Local clip is incomplete. Restore the missing frames before playback."), 422
             return jsonify(ok=True, **result, base_url=f"/api/cases/{case_id}/frames/clip-{key}/")
+        except CapturePaused as exc:
+            return jsonify(error=str(exc), code="render_paused"), 503
         except renderer.CaptureUnavailable:
             return jsonify(error="SC2 could not render both views. Check the local replay build, map and recorded camera."), 503
         except Exception:
             current_app.logger.exception("Local replay clip failed")
             return jsonify(error="Clip capture failed. Check the replay and available disk space."), 422
+
+
+# The short lesson stays available while a longer rendering is in progress.
+# Only the current process can authorize playback of an integrity-checked pair.
+_match_lock = Lock()
+_match_status = {}
+_match_access = {}
+
+
+@master_intel_api.get("/cases/<case_id>/matches/<key>")
+def match_status(case_id, key):
+    return jsonify(_match_status.get((case_id, key), {"phase": "idle"}))
+
+
+@master_intel_api.get("/cases/<case_id>/matches/<key>/frames/<name>")
+def match_frame(case_id, key, name):
+    access = _match_access.get((case_id, key))
+    if not access or not re.fullmatch(r"[0-9]{6}\.jpg", name):
+        return "", 404
+    pid, hashes = access
+    if str((_case_player_selection(case_id) or {}).get("selected_player_pid")) != pid:
+        return "", 409
+    try:
+        path = match_video.folder(app_data_root()) / key
+        content = match_video.frame(path, int(name[:6]), hashes)
+    except (OSError, ValueError, match_video.MatchUnavailable):
+        return "", 404
+    return content, 200, {"Content-Type": "image/jpeg", "Cache-Control": "private, no-store",
+                          "X-Content-Type-Options": "nosniff"}
+
+
+@master_intel_api.post("/cases/<case_id>/matches/<key>")
+def render_match(case_id, key):
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or not re.fullmatch(r"[0-9a-f]{32}", key):
+        return jsonify(error="Invalid match request."), 400
+    detail = case_detail(case_id)
+    if isinstance(detail, tuple):
+        return detail
+    data = detail.get_json()
+    pid = data["selected_player_pid"]
+    spec = data["learning"].get("full_match")
+    if not pid or str(payload.get("player_pid")) != pid or not spec or spec["key"] != key:
+        return jsonify(error="The replay or player changed. Reopen Video."), 409
+    slot = (case_id, key)
+    if not _match_lock.acquire(blocking=False):
+        return jsonify(error="Another match is preparing. Try again when it finishes."), 409
+    try:
+        root = app_data_root()
+
+        def selected():
+            return str((_case_player_selection(case_id) or {}).get("selected_player_pid")) == pid
+
+        def progress(phase, completed, total):
+            if completed % 32 == 0:
+                match_video.check_space(match_video.folder(root))
+                if not selected():
+                    raise match_video.MatchUnavailable("Player changed. Reopen Video.")
+            _match_status[slot] = dict(phase=phase, completed=completed, total=total)
+
+        def render(out, checkpoint):
+            if _game_open():
+                raise CapturePaused("Rendering paused. Close StarCraft II when you finish playing.")
+            req = renderer.CaptureRequest(case_directory(case_id) / "replay.SC2Replay", out,
+                                          0, int(pid), width=640, height=360, moment_key=key)
+            result = renderer.capture_full_match(
+                req, duration_seconds=spec["duration_seconds"], fps=spec["fps"],
+                loops_per_second=spec["loops_per_second"], progress=progress, checkpoint=checkpoint)
+            if not selected():
+                raise match_video.MatchUnavailable("Player changed. Reopen Video.")
+            return result
+
+        _match_status[slot] = {"phase": "starting"}
+        result, hashes = match_video.prepare(root, spec, pid, render)
+        if not selected():
+            return jsonify(error="Player changed. Reopen Video."), 409
+        if slot not in _match_access and len(_match_access) >= 4:
+            _match_access.pop(next(iter(_match_access)))
+        _match_access[slot] = (pid, hashes)
+        return jsonify(ok=True, **result, base_url=f"/api/intel/cases/{case_id}/matches/{key}/frames/")
+    except CapturePaused as exc:
+        return jsonify(error=str(exc), code="render_paused", resumable=match_video.can_resume(key)), 503
+    except match_video.MatchUnavailable as exc:
+        return jsonify(error=str(exc)), 409
+    except renderer.CaptureUnavailable:
+        return jsonify(error="SC2 could not render this whole match. Check the replay build and map."), 503
+    except Exception:
+        current_app.logger.exception("Local match capture failed")
+        return jsonify(error="Check D: and the local SC2 installation, then try Full match again."), 422
+    finally:
+        _match_status.pop(slot, None)
+        _match_lock.release()
+
+
+_METADATA_LIMIT = 64 * 1024
+
+
+class _ReplayMetadataStream(BytesIO):
+    """Limit MPQ header and table reads as well as the metadata member."""
+
+    def read(self, size=-1):
+        if not 0 <= size <= _METADATA_LIMIT:
+            raise ValueError("Unsupported MPQ metadata size.")
+        return super().read(size)
+
+
+def _game_metadata(replay: bytes) -> dict:
+    import mpyq  # Included with the local SC2 replay reader.
+
+    # The generic MPQ read_file decompresses without an output limit. Accept
+    # only the small single-unit form of this optional StarCraft II member.
+    archive = mpyq.MPQArchive(_ReplayMetadataStream(replay), listfile=False)
+    entry = archive.get_hash_table_entry("replay.gamemetadata.json")
+    if entry is None:
+        return {}
+    block = archive.block_table[entry.block_table_index]
+    single = mpyq.MPQ_FILE_EXISTS | mpyq.MPQ_FILE_SINGLE_UNIT
+    if (block.flags not in (single, single | mpyq.MPQ_FILE_COMPRESS)
+            or not 0 < block.archived_size <= block.size <= _METADATA_LIMIT):
+        return {}
+    archive.file.seek(archive.header["offset"] + block.offset)
+    data = archive.file.read(block.archived_size)
+    if len(data) != block.archived_size:
+        return {}
+    if block.archived_size < block.size:
+        if not block.flags & mpyq.MPQ_FILE_COMPRESS or data[0] not in (2, 16):
+            return {}
+        decoder = bz2.BZ2Decompressor() if data[0] == 16 else zlib.decompressobj()
+        data = decoder.decompress(data[1:], block.size + 1)
+        if not decoder.eof or decoder.unused_data or len(data) != block.size:
+            return {}
+    value = json.loads(data.decode("utf-8-sig"))
+    return value if isinstance(value, dict) else {}
+
+
+def _case_match_apm(case_id: str, analysis: dict) -> dict[str, float]:
+    """SC2's match averages, never a clip rate or a camera/command estimate."""
+    source = analysis.get("source") or {}
+    if source.get("evidence_class") != "observed_replay":
+        return {}
+    try:
+        path = case_directory(case_id) / "replay.SC2Replay"
+        if path.resolve() != path or not path.is_file():
+            return {}
+        limit = current_app.config.get("MAX_CONTENT_LENGTH") or 40 * 1024 * 1024
+        with path.open("rb") as stream:
+            size = os.fstat(stream.fileno()).st_size
+            if not 0 < size <= limit:
+                return {}
+            replay = stream.read(size + 1)
+        if len(replay) != size or sha256(replay).hexdigest() != source.get("digest_sha256"):
+            return {}
+        players = _game_metadata(replay).get("Players")
+    except (ImportError, OSError, ValueError, IndexError, struct.error, zlib.error, RecursionError):
+        # Old or unsupported game metadata must never take down replay review.
+        return {}
+    if not isinstance(players, list):
+        return {}
+    roster = {str(p.get("pid")): p.get("race") for p in analysis.get("players", [])
+              if isinstance(p, dict)}
+    by_pid = {}
+    seen = set()
+    for player in players:
+        if not isinstance(player, dict) or type(player.get("PlayerID")) is not int:
+            continue
+        pid = str(player["PlayerID"])
+        if pid in seen:
+            by_pid.pop(pid, None)
+            continue
+        seen.add(pid)
+        if pid not in roster or pid not in (analysis.get("analysis_by_player") or {}):
+            continue
+        if player.get("AssignedRace") and player["AssignedRace"] != str(roster[pid])[:4]:
+            continue
+        apm = player.get("APM")
+        if type(apm) in (int, float) and 0 <= apm <= sys.float_info.max:
+            by_pid[pid] = apm
+    return by_pid
 
 
 @master_intel_api.get("/cases/<case_id>")
@@ -760,6 +946,9 @@ def case_detail(case_id: str):
         if lesson:
             _bind_clip(lesson, analysis, selected_player_pid, lesson=True)
             learning["lesson_moment"] = lesson
+            learning["full_match"] = match_video.plan(analysis, selected_player_pid, lesson)
+    # Enrich only this response, after all coaching decisions and integrity checks.
+    analysis["match_apm_by_pid"] = _case_match_apm(case_id, analysis)
     return jsonify(
         {
             "ok": True,

@@ -11,7 +11,32 @@ Master Intel at `/` is the primary product shell. Guided Execution remains avail
 
 > **Canonical state:** Start with [`PROJECT_STATE.md`](PROJECT_STATE.md) for the reconciled product journey, capability lifecycle, proof boundaries, blockers, and next proof event. Release notes below are historical claims and do not by themselves prove current deployment or use.
 
-**Next candidate identity:** `1.14.0` is reserved in the current worktree but is not yet a committed, built, verified, or published release. Tagged Windows builds create checksum-bound draft releases for acceptance before publication.
+## v1.14.0 — Coach Lens and guided practice
+
+**Windows desktop requires a second monitor.** Connect it in extended mode
+before opening Coach. The app keeps the primary display free for play.
+For the previous desktop version, see [v1.13.0](https://github.com/TOTALLYMAJOR/SC2-Master-Coach/releases/tag/v1.13.0).
+
+1. Import a local replay, select your player and open **Video**. Review the
+   short lesson, compare player and observer views at the same moment and
+   check the selected player's match-average APM when available.
+2. Choose Economy, Attention or Positioning. Review **Survive** and **At main**,
+   then save the focus to carry a supported reminder into a 1v1 guided build.
+3. Open **Help** to read the illustrated guide or download the PDF offline.
+
+**Full match is experimental.** It prepares both views at 8 fps on demand
+for compatible replays up to one hour long. It needs a local SC2 installation,
+the map, a recorded camera and a writable D: drive with sufficient free space.
+Close games and the League client before starting. Coach pauses rendering
+when it detects a game. Detection can miss unfamiliar windowed games.
+Keep Coach open to retain progress, then choose **Resume match** after play.
+Closing Coach discards unfinished frames. An end-to-end capture through
+the final result and native focus behavior still need live verification.
+
+Use the Windows installer or the portable ZIP from [Releases](https://github.com/TOTALLYMAJOR/SC2-Master-Coach/releases).
+Compare its SHA-256 with `SC2-Master-Coach-SHA256SUMS.txt` before opening.
+Back up both local data folders from Settings with Coach closed before
+upgrading. Keep the matching backup if you need to return to an older version.
 
 **Local replay migration:** replay cases created before the integrity-bound case format remain visible as **Replay needs re-import**, but cannot supply facts or coaching until the original authorized replay is imported again. The app does not silently trust or re-sign legacy metadata.
 
@@ -19,7 +44,7 @@ The live strategy baseline targets **StarCraft II 5.0.16b**, including the eight
 
 Official patch reference: <https://news.blizzard.com/en-us/article/24291949/starcraft-ii-5-0-16b-hotfix-patch-notes>
 
-## Unreleased — 3v3 replay review and adaptive training
+## 3v3 replay review and adaptive training
 
 Select yourself in a 3v3 replay to see **one objective for your next game**. Replay Autopsy and Performance weigh economy, army composition, engagements and teamwork together. Each recommendation explains what prompted it and how to check your next attempt.
 

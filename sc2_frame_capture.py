@@ -1,13 +1,16 @@
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 from dataclasses import dataclass
+from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
 from threading import Lock
 from typing import Any, Callable
 import json
 import os
 import re
+import play_guard
 
 # Current s2clientprotocol wheels contain legacy generated descriptors. A patched
 # protobuf runtime remains compatible through its documented pure-Python path.
@@ -327,10 +330,12 @@ def _replay_controller(req: CaptureRequest, *, clip=False, observer=False, rende
         interface.render.minimap_resolution.x = 320
         interface.render.minimap_resolution.y = 180
 
-    with run_config.start(
-        want_rgb=render,
-        window_size=(max(640, req.width), max(480, req.height)),
-    ) as controller:
+    size = max(640, req.width), max(480, req.height)
+    screen, options = play_guard.launch_options(size)
+    process = run_config.start(want_rgb=render, window_size=size, **options)
+    with process as controller:
+        if screen is not None:
+            controller = play_guard.WatchedController(controller, screen, process.pid)
         info = controller.replay_info(replay_data)
         map_data = None
         map_data_error = None
@@ -405,10 +410,13 @@ def _camera_track(replay_data: bytes, player_id: int, enemies=None, losses=None)
     return track
 
 
-def _clip_image(req, controller, target, observer, enemies, units, snapshots=None):
+def _clip_image(req, controller, target, observer, enemies, units, snapshots=None, *, terminal=None):
     from PIL import Image
 
-    obs = controller.observe(disable_fog=observer).observation
+    response = controller.observe(disable_fog=observer)
+    obs = response.observation
+    if terminal is not None and getattr(response, "player_result", None):
+        terminal.append(int(obs.game_loop))
     if obs.game_loop != target:
         raise CaptureUnavailable("Replay views did not reach the same requested game loop.")
     if not obs.render_data.HasField("map"):
@@ -834,44 +842,179 @@ def _battle(raw, grid, types, loss, rate, pid, response):
 
 
 def _render_pass(controller, samples, observer, req, staging, enemies, sightings, cues,
-                 loss=None, rate=22.4):
+                 loss=None, rate=22.4, *, progress=None, movie=None, frames=None, terminal=None,
+                 checkpoint=None):
     from PIL import Image
+    from PIL.PngImagePlugin import PngInfo
 
     previous = {}
     focus = None
     snapshots = {}
+    phase = "observer" if observer else "player"
+    resume = (checkpoint or {}).get(phase, 0)
+    if observer and resume:
+        previous, focus = checkpoint["tracking"]
+    if progress is not None:
+        progress(phase, resume, len(samples))
     current = int(controller.observe().observation.game_loop)
     for index, (target, x, y) in enumerate(samples):
+        if index < resume:
+            continue
         if current >= target:
             raise CaptureUnavailable("Replay advanced beyond the requested camera sample.")
         while current < target - 1:
             count = min(112, target - 1 - current)
             controller.step(count)
             current += count
+            if terminal is not None and getattr(getattr(controller, "status", None), "name", "") == "ended":
+                # A result between sample times has no next camera action.
+                final = controller.observe(disable_fog=observer)
+                if not final.player_result or not index:
+                    raise CaptureUnavailable("Replay ended without a confirmed result.")
+                terminal.append(int(final.observation.game_loop))
+                return snapshots
         controller.observer_act(_camera_action(x, y))
         controller.step(1)
         units = {}
         remaining = (loss[0] - target) / rate if loss else 0
         save = 1 <= remaining < 2 or 3 <= remaining < 4 or 6 <= remaining < 7
         view = _clip_image(req, controller, target, observer, enemies, units,
-                           snapshots if save else None)
-        frame = staging / f"{target}.png"
+                           snapshots if save else None, **({"terminal": terminal} if terminal is not None else {}))
+        frame = staging / f"{target}.png" if movie is None else None
         if observer:
             pair = Image.new("RGB", (req.width * 2, req.height))
+            if movie is not None:
+                length = int.from_bytes(staging.read(4), "little")
+                if not 0 < length <= req.width * req.height * 4 + 65536:
+                    raise CaptureUnavailable("Invalid temporary frame.")
+                frame = BytesIO(staging.read(length))
             with Image.open(frame) as player:
                 pair.paste(player, (0, 0))
-                focus, cue = _frame_cue(player, view, x, y, sightings.pop(target), units, previous, focus)
+                visible = (set(json.loads(player.info["visible_tags"])) if sightings is None
+                           else sightings.pop(target))
+                focus, cue = _frame_cue(player, view, x, y, visible, units, previous, focus)
                 if cue:
                     cue["question"] = _scouting_question(cue)
                     cues[str(target)] = cue
             previous = units
             pair.paste(view, (req.width, 0))
-            pair.save(req.output_dir / f"{index:06d}.jpg", format="JPEG", quality=86)
+            if movie is None:
+                pair.save(req.output_dir / f"{index:06d}.jpg", format="JPEG", quality=86)
+            else:
+                image = BytesIO()
+                pair.save(image, format="JPEG", quality=86)
+                raw = image.getvalue()
+                frames.append((movie.tell(), len(raw), sha256(raw).hexdigest()))
+                movie.write(raw)
+        elif movie is not None:
+            # One sequential, buffered stream avoids thousands of small USB writes.
+            info = PngInfo()
+            info.add_text("visible_tags", json.dumps(list(units)))
+            image = BytesIO()
+            view.save(image, format="PNG", compress_level=1, pnginfo=info)
+            raw = image.getvalue()
+            staging.write(len(raw).to_bytes(4, "little"))
+            staging.write(raw)
         else:
             sightings[target] = units
             view.save(frame, compress_level=1)
         current = target
+        if checkpoint is not None:
+            checkpoint[phase] = index+1
+            if observer:
+                checkpoint["tracking"] = (previous, focus)
+                checkpoint["cursor"] = staging.tell()
+        if progress is not None:
+            progress(phase, index + 1, len(samples))
+        if terminal:
+            break
     return snapshots
+
+
+def _camera_samples(track, first, last, rate, fps):
+    """Sample the recorded camera at fixed cadence, including the exact final loop."""
+    if last <= first:
+        raise CaptureUnavailable("No recorded player camera in the requested replay interval.")
+    loops = [first]
+    while loops[-1] < last:
+        loops.append(min(last, first + round(len(loops) * rate / fps)))
+    samples = []
+    cursor = 0
+    for target in loops:
+        while cursor + 1 < len(track) and track[cursor + 1][0] < target:
+            cursor += 1
+        _, x, y = track[cursor]
+        samples.append((target, x, y))
+    return loops, samples
+
+
+def capture_full_match(req: CaptureRequest, *, duration_seconds: int, fps: int,
+                       loops_per_second: float,
+                       progress: Callable[[str, int, int], None], checkpoint=None) -> dict[str, Any]:
+    """Render both synchronized perspectives in the caller's private staging directory."""
+    from tempfile import TemporaryFile
+
+    if (type(duration_seconds) is not int or not 1 <= duration_seconds <= 3600
+            or type(fps) is not int or fps not in (4, 8)
+            or type(loops_per_second) not in (int, float) or not fps <= loops_per_second <= 32
+            or type(req.player_id) is not int or req.player_id <= 0
+            or type(req.width) is not int or not 1 <= req.width <= 1920
+            or type(req.height) is not int or not 1 <= req.height <= 1080
+            or not callable(progress)):
+        raise CaptureUnavailable("Invalid full-match capture settings.")
+    req.output_dir.mkdir(parents=True, exist_ok=True)
+    with _CAPTURE_LOCK, ExitStack() as local:
+        if checkpoint is None:
+            checkpoint = {"files": local}
+        frames = checkpoint.setdefault("frames", [])
+        with _replay_controller(req, clip=True, observer=False) as runtime:
+            # The imported duration is rounded to seconds. Only SC2 knows the
+            # final game loop, which may be between regular frame samples.
+            last = runtime.info.game_duration_loops
+            if type(last) is not int or not 0 < last <= 3600 * loops_per_second:
+                raise CaptureUnavailable("Full-match capture requires a replay of at most one hour.")
+            enemies, cues = set(), checkpoint.setdefault("cues", {})
+            track = _camera_track(runtime.replay_data, req.player_id, enemies)
+            camera_loop = track[0][0]
+            first = camera_loop + 1
+            loops, samples = _camera_samples(track, first, last, loops_per_second, fps)
+            identity = (sha256(runtime.replay_data).digest(), req.player_id, fps, loops_per_second,
+                        req.width, req.height, first, last)
+            if checkpoint.setdefault("identity", identity) != identity:
+                raise CaptureUnavailable("The paused replay or settings changed.")
+            if "work" not in checkpoint:
+                stack = checkpoint["files"]
+                checkpoint["work"] = stack.enter_context(TemporaryFile(dir=req.output_dir, buffering=8 << 20))
+                checkpoint["movie"] = stack.enter_context((req.output_dir / "views.mjpg").open("xb", buffering=8 << 20))
+            work, movie = checkpoint["work"], checkpoint["movie"]
+            endings = checkpoint.setdefault("endings", [])
+            for observer in (False, True):
+                if not observer and endings:
+                    continue
+                if observer:
+                    work.seek(checkpoint.get("cursor", 0))
+                    runtime.restart_as_observer()
+                terminal = []
+                _render_pass(runtime.controller, samples, observer, req, work,
+                             enemies, None, cues, progress=progress, movie=movie, frames=frames,
+                             terminal=terminal, checkpoint=checkpoint)
+                endings.append(terminal[0] if terminal else last)
+            movie.close()
+            work.close()
+            # SC2 can report a winner before the archive's trailing loops.
+            # Require both perspectives to reach that same result within a frame.
+            loops = loops[:len(frames)]
+            if (endings[0] != endings[1] or not loops or endings[0] > last
+                    or not 0 <= endings[0] - loops[-1] < loops_per_second / fps + 1):
+                raise CaptureUnavailable("The two cameras did not reach the same game result.")
+    return {
+        "loops": loops, "fps": fps, "loops_per_second": loops_per_second, "cues": cues,
+        "warnings": [], "game_duration_loops": last, "result_loop": endings[0], "frame_index": frames,
+        "width": req.width * 2, "height": req.height, "player_id": req.player_id,
+        "camera": "Recorded player camera centers. Original HUD, pitch and zoom are not reproduced.",
+        "first_camera_loop": camera_loop, "head_trim_loops": first,
+        "start_trimmed": first > 0, "end_trimmed": False, "actual_game_render": True,
+    }
 
 
 def capture_replay_clip(req: CaptureRequest, *, start_loop: int, end_loop: int,
@@ -895,18 +1038,7 @@ def capture_replay_clip(req: CaptureRequest, *, start_loop: int, end_loop: int,
             # An event at loop N takes effect in the player observation at N+1.
             first = max(start_loop, track[0][0] + 1)
             last = min(end_loop, info.game_duration_loops)
-            if last <= first:
-                raise CaptureUnavailable("No recorded player camera in the requested replay interval.")
-            loops = [first]
-            while loops[-1] < last:
-                loops.append(min(last, first + round(len(loops) * loops_per_second / fps)))
-            samples = []
-            cursor = 0
-            for target in loops:
-                while cursor + 1 < len(track) and track[cursor + 1][0] < target:
-                    cursor += 1
-                _, x, y = track[cursor]
-                samples.append((target, x, y))
+            loops, samples = _camera_samples(track, first, last, loops_per_second, fps)
             in_clip = [row for row in losses if first <= row[0] <= last]
             loss = min(in_clip, default=None)
             snapshots = _render_pass(controller, samples, False, req, Path(work), enemies,
@@ -1040,7 +1172,7 @@ def capture_replay_views(req: CaptureRequest) -> dict[str, Any]:
     with _CAPTURE_LOCK:
         try:
             return _capture_locked(req)
-        except CaptureUnavailable:
+        except (CaptureUnavailable, play_guard.CapturePaused):
             raise
         except ImportError as exc:
             raise CaptureUnavailable(f"Replay rendering dependency is unavailable: {exc}") from exc

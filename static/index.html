@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/master-intel/base.css">
   <link rel="stylesheet" href="/master-intel/checkpoint.css">
   <link rel="stylesheet" href="/master-intel/lesson.css">
+  <link rel="stylesheet" href="/master-intel/help/manual.css">
 </head>
 <body>
   <a class="skip-link" href="#routeContent">Skip to content</a>
@@ -29,6 +30,7 @@
         <a href="#/build-orders" data-route="build-orders">Build orders</a>
         <a href="#/home" data-route="replay" id="replayNav" hidden>Replay Autopsy</a>
         <a href="#/settings" data-route="settings">Settings</a>
+        <button type="button" id="openManual" aria-haspopup="dialog" aria-controls="playerManual">Help</button>
       </nav>
       <div class="intel-status" id="offlineStatus" aria-live="polite">
         <span class="status-dot" aria-hidden="true"></span>
@@ -87,5 +89,6 @@
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
   <script src="/coach-progression.js"></script>
   <script type="module" src="/master-intel/app.js"></script>
+  <script type="module" src="/master-intel/help/manual.js"></script>
 </body>
 </html>

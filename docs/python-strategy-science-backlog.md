@@ -294,6 +294,44 @@ Extend TEAM-17 with separate SC2 replay starts, a shared camera schedule, exact 
 
 ## TEAM-27 - League-aware replay checkpoints
 
+### A6 — Player and sample identity (2026-12-27)
+
+Codex owns this local follow-up on recovery base `9e56021`. Development uses
+CAP-004 and the A1 fixtures. Integration uses the existing offline checkpoint
+and opening models. Leave the staged release work separate.
+
+- A6a. Withhold a personal checkpoint if the selected player is ambiguous,
+  their analysis names another player, or their latest tick conflicts.
+- A6b. Withhold the enemy median for a conflicting opponent identity or tick.
+  Keep valid personal evidence, legacy records without embedded IDs and
+  unique aligned samples usable. A later sample cannot change an earlier result.
+
+Use Node replay fixtures to isolate each failure and check the valid result.
+Use Playwright to check the rendered comparison with controlled inputs. If
+the browser is unavailable, record the model results separately. Installed
+acceptance still needs the Windows candidate, a genuine replay and owner review.
+
+Local results on 2026-12-27, working changes over `9e56021` (CAP-004, TESTED).
+Three new regression tests failed before the fix. The opening fallback also
+accepted a duplicate roster ID after the scorecard stopped accepting it.
+Both now use the same player check. A disputed tick breaks a run of capped
+samples. The next unique tick remains usable.
+
+- `node --test tests/js/league-coach.test.mjs` passed 15 tests for A6a, A6b
+  and existing behavior. The league, Terran benchmark, replay clip and
+  Master Intel M0 pytest suites passed 104 tests with isolated Flask dependencies.
+- Playwright rendered the source component in Chromium with controlled 3v3
+  fixtures at 1280 and 390 pixels. A conflicting tick had changed supply from
+  20 to 99. Now the scorecard is unavailable. With an opponent ID mismatch,
+  supply stays 20 and the enemy median is withheld. Valid data still shows
+  20 versus 50. Changing league by keyboard preserved the values. The notices
+  use the existing `--soft` text color on the dark background at both widths.
+- The five working-file laws, eight Domain Laws tests and 23 architecture
+  and shadow tests passed. The staged check covered the separate, pre-existing
+  index. No installed-build or player acceptance claim. PROOF-NEXT-001 stays next.
+
+### Prior work
+
 A4 (owner request, 2026-12-26): compare at loop 6720 against same-build US Faster Terran ladder 3v3 player medians. Exclude self, current and later matches. Require reviewed, date- and roster-linked 3v3 ladder evidence for each ranked sample. Withhold thin or missing groups; display local unmatched context separately. Check with sc2reader for loop accuracy, independent cohort audit and synthetic rejection tests. A5: verify installed files against the tested candidate, preserve rollback, open the actual report and check clip jumps in Chrome on the desktop service. Depends on TEAM-19, CAP-004, local installation and independent rank evidence for numerical league results.
 
 Owner request, 2026-12-26. Extend CAP-004 and TEAM-19. A1: Node tests compare the selected player's supply, workers, income and bank with aligned opponent medians at replay time, withholding incomplete samples and synthetic inputs. A2: distinguish recorded births, deaths and sampled supply pressure from idle queues and player intent. Verify against raw sc2reader events. A3: verify league-specific coaching and the evidence link on an imported match in the installed loopback app with browser checks. Require player confirmation for rank, a compatible reference set for peer percentiles and owner review for visual acceptance. No calibrated rank benchmarks or practice-state changes. Use native JS for offline derivation, ad-design for hierarchy and ad-visual-qa for rendered proof. If timing or clip coverage is missing, withhold the affected result.
@@ -522,6 +560,78 @@ Offline Edge checks with Playwright on the private preview (review.js SHA-256 pr
 The owner requested access to the full feature set from the gold MC icon. The [private Windows integration](project/PROOF.md#private-windows-coach-integration) starts at Home, keeps the Ujari lesson under Video and shows its last timing separately in Practice and Performance. The acceptance check is to import a different real replay, select its drill, try the video lesson and confirm the original target remains selected after reload. Retain the existing backend and profile. Keep private footage outside the repository. Generalizing the lesson to every replay is outside this integration.
 
 #### Per-replay video lessons
+
+**VL-5 · Coach Lens A and guided timing.** The owner selected the battlefield
+composition in mock A, the three lenses, annotated replay and same-clock
+views beside evidence, meaning and the next action. Add two short suggestions
+for survival and production at the main. Use the selected player's evidence,
+distinguish advice from observations and never use a hidden enemy for a
+player cue. Carry a supported focus time into the existing guided build
+without replacing build steps or inferring live scouting.
+
+The owner chose on-demand capture at 8 fps on removable D: for smoother
+playback over the lower-cost 4 fps alternative. The app, original replays,
+history and short lessons stay on their existing drive. No cloud or paid
+assets. Development depends on VL-4's integrity-checked player, replay clock,
+local SC2 runtime, recorded camera and existing drill persistence. Check
+playback past the lesson to the last game loop, synchronized visibility,
+bounded storage, unavailable-drive recovery and replay-to-build timing.
+Use SC2 and Pillow for authentic frames, Flask and pytest for storage and
+selection boundaries, JavaScript tests for game-clock conversion and fog,
+and offline Edge for the one-screen journey. Test renderer and build reminder
+independently before integration in the recovery working tree. The owner's
+walkthrough and target Windows evidence remain separate from mock selection.
+Retain PROOF-NEXT-001 as the only next proof.
+
+**VL-5 gameplay protection.** The owner reported interference during live
+capture. Keep the primary display clear while playing. Depend on Windows
+display, process and window metadata plus the existing SC2 controller.
+Check the second monitor before launch, stop only the owned replay when a
+game appears or the monitor changes, and keep completed short videos usable.
+Test both camera passes with fake controllers and the local Flask client.
+Use headless Edge to check explicit retry, no timer restart and view switching.
+Keep one interrupted capture in the current process to avoid trusting loose
+frames on removable D:. Outside gameplay, separately verify focus, actual
+engine shutdown, restart and playback through the result on Windows with
+the owner's permission. Record evidence under VL-5 in the proof register.
+
+**Player guide for VL-4 · 2026-12-29.** Extend the existing shell with Help
+for the current screen. Use one HTML source for the on-screen topics and
+printable PDF. The walkthrough exposed confusion about the clip end time.
+Check that the player can find the full report, compare views, interpret
+match APM and follow a drill without mistaking a player report for replay data.
+Keep the earlier Meshy illustration separate as an example.
+
+Use the existing offline routes and local screenshots without names or
+paths. Use isolated Edge to check focus, pause, return and narrow windows,
+PDF extraction and page renders for the contents and images, and the Windows
+shell for Save As. A lost video position or an unavailable offline topic
+fails the guide check. Keep assisted use separate from the unaided walkthrough
+in ACT-003. See [local evidence](project/PROOF.md#player-guide-and-clip-timing).
+
+**VL-4 · Coach lenses and match APM · 2026-12-28.** The owner chose the full
+one-screen composition and delegated the rendering choice to balance quality
+and resource use. Keep the existing offline frame player. Layer accessible
+HTML controls and event-driven SVG on the paired capture to avoid a second
+decoder, continuous drawing, downloads or new services. Keep the gold MC
+launcher and the existing navigation. Use the existing case and verified
+practice target only. No inference of player attention from camera position.
+
+Acceptance requires Economy, Attention and Positioning on one clock, a
+toggle for annotations, paired player/observer thumbnails, timestamped
+evidence, interpretation and next action, and a revalidated handoff to
+Practice. Identify match-average APM by player from the replay itself or
+show it as unavailable. Check missing frames, hidden cues, changed player
+and narrow screens. Use parser and player tests for attribution, local
+Edge screenshots for layout and keyboard checks, and an independent agent
+review of playback and packaging. First observable check is the Sanctuary
+supply moment and its two views, followed by Ujari fog-of-war. Acceptance
+still needs a real player walkthrough under PROOF-NEXT-001.
+
+Local checks are recorded under [VL-4](project/PROOF.md#vl-4-coach-lenses-and-match-apm).
+The active practice target is the case’s supported correction. A lens is
+a way to inspect evidence and cannot replace the target. An unavailable
+APM value must never be displayed as zero.
 
 The owner expanded the private integration to automatic lessons on import.
 This extends TEAM-17 and the existing player review. It does not authorize

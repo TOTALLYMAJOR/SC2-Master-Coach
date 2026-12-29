@@ -20,6 +20,7 @@ from master_intel import master_intel_api
 from observation_service import enrich_demo_analysis, enrich_replay_analysis
 from python_strategy_science.api import science_api
 from replay_engine import analyze_replay, demo_analysis
+from play_guard import CapturePaused
 from sc2_frame_capture import (
     MAX_CAPTURE_GAME_LOOP,
     CaptureRequest,
@@ -346,6 +347,8 @@ def replay_capture():
         return jsonify(_frame_urls(case_id, captured))
     except FileNotFoundError as exc:
         return jsonify({"error": str(exc)}), 404
+    except CapturePaused as exc:
+        return jsonify(error=str(exc), code="render_paused"), 503
     except CaptureUnavailable as exc:
         return (
             jsonify(

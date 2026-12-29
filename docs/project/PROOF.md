@@ -391,6 +391,146 @@ native rejection and hook tests passed. No push or publication followed.
 
 ## Per-replay video lessons
 
+### VL-5 Coach Lens A
+
+Working tree based on `6011f2d`. The first checks used an isolated copy.
+In isolated Windows Edge, Sanctuary player 2 showed a conditional Probe
+defense suggestion, a Pylon check and a 0:28.5 reminder. Saving, reloading
+Practice and starting the synchronized 1v1 build showed the reminder in the
+briefing and HUD. A manual No natural report hid it. The rebuilt Help PDF
+had 18 illustrated pages and 17 contents links. These checks do not show
+unaided player comprehension.
+
+The owner selected on-demand local 8 fps playback with D: staging. The
+separate-file test reached 40 samples in 259 seconds. Buffered capture
+reached 2,040 in 326 seconds, then SC2 ended before the archive duration.
+Independent player and observer probes both reported a game result at
+loop 5715 against 5774 archive loops. The 40 Python and 11 Node checks
+preceded the result-boundary change. The later live retry was interrupted
+at the owner's request because rendering interfered with gaming. The
+capture process exited, temporary output cleared and the volume receipt
+was restored. No final video or updated installation was accepted.
+
+#### Gameplay interruption and second display · 2026-12-29
+
+Before the change, a render interfered with the owner's game. Coach
+now checks known game processes including the League client, full-screen
+windows and display availability before rendering and between engine
+calls. An interruption releases the owned replay and preserves one
+in-progress full match for manual resume in the same Coach session.
+Unknown windowed games may escape detection. A running client or a
+full-screen non-game app can also delay rendering.
+
+Windows identified DISPLAY1 as primary and DISPLAY2 at x=1920. The
+launch options placed Coach at (2100, 26) with focus disabled. A detected
+game blocked the pre-launch check. No live replay was started for these
+checks. Simulated tests covered interruption, both camera passes,
+disconnection and closing with unfinished frames. The focused run passed
+102 Python tests, 20 subtests and 11 JavaScript tests. The staged and
+working Domain Laws checks and eight negative and hook tests passed.
+
+The private desktop launcher `1D5E6F02` points to `Lessons-CD2115A2`
+(SHA-256 prefixes). The previous launcher `524DAB32` and previous build
+`BFBEC0D2` were retained. All 1,324 copied files matched the candidate.
+Six embedded Python modules matched the working sources. Headless Edge
+loaded installed assets with an isolated local server, cached Sanctuary
+footage and simulated pause responses. The views stayed at 0:28.5, all
+three lenses were present, and survival, main-base advice, the timed
+reminder, Resume match and the revised 18-page guide were accessible.
+Separate browser checks waited past 30 seconds for each pause and saw
+no timed restart. This does not establish native window or engine behavior.
+
+Keep live rendering paused pending explicit owner resumption. Outside
+gameplay verify the physical display and focus, stop and resume both
+passes, drive recovery and playback through the game result. A render
+continuing during detected play or appearing on the primary monitor
+would fail the check. BLK-001 and PROOF-NEXT-001 remain open. No
+lifecycle promotion or publication.
+
+### Player guide and clip timing
+
+On the Sanctuary walkthrough the player reported “its only 40 secs”.
+For the tested player, the lesson ends at game time 0:40.5 in a 4:17
+match. The observation leaves the learning goal, view comparison and APM
+interpretation unanswered. Keep BLK-001 open and PROOF-NEXT-001 NEXT.
+Record whether the player used Help before answering.
+
+Local working tree based on `6011f2d` with the VL-4 edits. In isolated
+Windows Edge, Help selected the topic for all eight tested routes. All
+17 topics and their screenshots opened. Escape returned focus to Help.
+Opening Help paused playback and the frame index remained 84 through
+topic and window changes. The dialog fit widths from 320 to 1920 pixels.
+Browser download bytes matched the guide. The PDF had 18 pages, one
+screenshot per page and 17 internal contents links. The waiting screen
+uses a simulated game-open response. The short live-coaching example uses
+one manual report. Neither is a live game test.
+
+The private gold MC install retained its executable and prior index backup.
+All 23 Help assets matched the working copy via the installed loopback
+server. After restart the same five-minute supply drill was visible on
+Home. Help opened Quick start. Windows refused a save in a protected
+folder. Choosing a different file in the project output folder succeeded.
+The desktop download, installed PDF and working copy matched at 2,421,937
+bytes, SHA-256 `bc315abfc42a52c4df8020e1a378e938c51cbc6d03627b11da7f17a2de471e5d`.
+Video & timing showed both the clip end and match length. This check
+covers the private install. No new installer or release was produced.
+
+The subsequent styling pass removed the side stripe from the chapter tips
+and cover. Rendered checks covered all 17 Help topics and 18 printable
+tips. All 18 pages retained their text and screenshots. After copying the
+revised styles, PDF and local test copy, a fresh Edge session against the
+installed server showed the revised tip and downloaded the same 2,427,303
+bytes as the working copy (SHA-256 `eca1193007d75721409edb35b4370a31be0d4be230810fcad034bf655c36e5a5`).
+The native Save As check above used the earlier PDF.
+
+After correcting two stylesheet URLs, the guide delivery, architecture,
+shadow, lesson and APM checks passed (48 Python tests and 20 subtests),
+as did six video JavaScript tests and eight Domain Laws tests. The staged
+index excludes the guide changes. No capability promotion.
+
+For a future guide revision, print the local `/master-intel/help/guide.html`
+from the Coach server in Chromium. Load and decode all 18 screenshots
+before printing with CSS page size, backgrounds, tags and document outline
+enabled. Recheck the contents links, page breaks and native download against
+the new file before replacing the local copy.
+
+### VL-4 Coach lenses and match APM
+
+At base 6011f2d the clip had a single switchable image and no match APM.
+The local working copy adds paired views, three coaching lenses, timed
+evidence, interpretation and a practice action. Only an explicit save of a
+revalidated case, player and moment can activate the existing drill.
+The app reads the optional SC2 match metadata from the digest-matched
+local replay without editing stored analysis. A missing or unsupported
+member leaves APM unavailable. No momentary APM is inferred.
+
+In isolated Edge with cached engine frames, Sanctuary player 2 showed
+15/15 supply at 0:28.5 and 89 match APM. Ujari player 2 showed 106 APM
+and player 3 showed 86. At 2:42.1 a hidden flying structure was marked
+only in the observer image. Switching the camera preserved game time.
+The active supply drill was still present in Practice after reload.
+The rehearsal used existing local frames. It does not establish initial
+render speed, clean installation or player comprehension.
+
+Windows build BFBEC0D2, 2026-12-28. An isolated Edge session against the
+packaged loopback server re-imported Sanctuary and reused its paired
+capture. Player switching, same-time view changes, step jumps, half speed,
+keyboard playback, fullscreen and practice reload passed. Desktop checks
+included 1366 × 768 and 1920 × 1080. At narrower widths the panels stack.
+The private install matched 1,301 candidate files. The previous install
+and launcher backup were retained. No release or proof promotion.
+
+The installed server was rechecked with an isolated profile. Fault checks
+rejected a changed player on save, recovered a missing frame via retry and
+resumed at 0:40.5 after a simulated game-open response cleared on the
+30-second retry. A live game exit was not exercised. Local checks included
+the JS suite, six focused video tests, 19 APM tests, the Python suite
+(435 passed, one skipped), working and staged Domain Laws, eight control
+tests and the project-state checker. The index did not contain these edits.
+Human acceptance stays under PROOF-NEXT-001.
+
+### Prior import checks
+
 2026-12-28 UTC. Previously, the desktop Video route always loaded the private
 Ujari example. Two imports named acceptance.SC2Replay now open distinct
 lessons. In isolated Windows Edge, Sanctuary III LE player 2 had a supply

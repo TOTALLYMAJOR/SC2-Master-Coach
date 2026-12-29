@@ -51,6 +51,23 @@ uses the imported case and the chosen player. The installed Windows app
 rendered three distinct lessons across two real replays in an isolated
 profile. The unaided player retest remains open under PROOF-NEXT-001.
 
+The Video lesson now pairs player and observer views with Economy, Attention
+and Positioning. When available, APM comes from the imported replay’s SC2
+match metadata for the selected player. It is a match average, independent
+of the clip cursor. The evidence and limits are in the
+[VL-4 checks](docs/project/PROOF.md#vl-4-coach-lenses-and-match-apm).
+
+The [offline player guide](docs/project/PROOF.md#player-guide-and-clip-timing)
+opens from Help and includes a downloadable PDF. The default video is a
+short lesson. [VL-5](docs/project/PROOF.md#vl-5-coach-lens-a) adds timed
+practice reminders and on-demand match capture. Windows Coach targets a
+secondary display. A detected game pauses capture until manual retry.
+Live rendering is paused by the owner. Full-match playback and focus
+behavior on the physical displays remain unverified.
+Full report covers the recorded match data. The player’s question about the
+clock remains part of the next walkthrough. A guided reading cannot establish
+unaided understanding.
+
 ## Evidence Semantics
 
 `IDEA ≠ SPECIFIED ≠ DESIGNED ≠ IMPLEMENTED ≠ TESTED ≠ VERIFIED ≠ DEPLOYED ≠ USED ≠ COMMERCIALLY_PROVEN`.
@@ -88,6 +105,11 @@ Deploy experimental practice operation
 
 ## Current Reality
 
+- [TEAM-27 A6](docs/python-strategy-science-backlog.md#a6--player-and-sample-identity-2026-12-27)
+  tested the replay checkpoint locally on 2026-12-27. The scorecard withholds
+  disputed personal samples and keeps the player's own data visible when only
+  the opponent comparison is uncertain. CAP-004 remains TESTED. The installed
+  Windows walkthrough is still open.
 - Practice records the player's latest explicit keep or replace decision with the active target in local browser storage. Its completed-session count uses distinct saved completion receipts for that target. Later replay observations and the player's decision are displayed separately. The local decision contract passed; target-machine use and player outcomes remain `UNVERIFIED`.
 - The offline maintenance script backs up two operator-supplied folders, rehearses restoration into a separate new directory, and removes a selected library case only after checking its matching backup. Local tests cover a content-addressed case round trip, corrupt-backup rejection, interrupted removal, and re-import. Applying a snapshot to active storage remains open. See the [implementation packet](docs/project/REPLAY_PRACTICE_IMPLEMENTATION.md).
 
