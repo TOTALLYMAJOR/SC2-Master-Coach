@@ -2,6 +2,33 @@
 
 Verdicts apply only to the named claim and evidence boundary. Lifecycle state remains in [CAPABILITIES.md](CAPABILITIES.md).
 
+## Public Windows release v1.14.0
+
+On 2026-12-29 the owner requested a GitHub release. The recovery branch and
+tag pointed to `cf59e130b01b3333b47b3ba7f31c5b8212f48917` at publication.
+[Windows run 52551584110](https://github.com/TOTALLYMAJOR/SC2-Master-Coach/actions/runs/52551584110)
+built the draft. After checksum review, [release 502604085](https://github.com/TOTALLYMAJOR/SC2-Master-Coach/releases/tag/v1.14.0)
+was published at 15:34:50 UTC and read back as Latest. Main stayed at
+`cebf856`. Its pull-request safeguards remain separate from this tag build.
+
+The first local test run timed out exercising the pre-push hook. The
+unchanged isolated suite then passed all eight guard tests. The complete
+rerun passed 464 Python tests and 20 subtests with one optional real-replay
+skip. All 26 JavaScript tests passed. No SC2 rendering was requested.
+
+All five published downloads matched the Actions artifact by SHA-256.
+The installer digest was `3e88002f312b3a006fcd31a6aadd41bd66899d44285ad1a5a8a61775bacd9d85`.
+The portable ZIP digest was `59ffd3282e8d6f2223f622d14ad4b623cedcd9bdea7fa1693edfef5fc400bada`.
+The ZIP passed CRC checks and contained the 104 tagged static assets,
+including the 18-page public guide. The guide uses replay-data charts in
+place of private frames. The package excludes the private example video.
+
+This is distribution evidence only. Native startup, capture interruption,
+playback through the result and player understanding remain open for the
+published build. The desktop requires an extended second monitor.
+[v1.13.0](https://github.com/TOTALLYMAJOR/SC2-Master-Coach/releases/tag/v1.13.0)
+remains available for rollback with a matching backup.
+
 | Claim | Required Evidence | Current Evidence | Verdict |
 | --- | --- | --- | --- |
 | Master Intel is served at `/`, launched by the Windows shell, and Guided Execution remains compatible at `/hud` | Browser and desktop route implementation plus passing tests | `app.py`; `desktop_app.py`; Master Intel and Windows desktop route tests | PROVEN LOCALLY |

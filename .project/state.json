@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "reconciledOn": "2026-12-27",
+  "reconciledOn": "2026-12-29",
   "verificationPolicy": {
     "maxVerificationAgeDays": 30,
     "semanticPromotionAuthority": "Project owner or explicitly authorized maintainer",
@@ -13,10 +13,10 @@
     "primaryPurpose": "Provide one local StarCraft II improvement loop from evidence-bounded Replay Autopsy through an explicit active drill to player-report-driven Guided Execution.",
     "primaryUser": "A StarCraft II player seeking structured practice, replay review, and low-cognitive-load coaching.",
     "economicBuyer": "Not applicable to the current personal-application scope.",
-    "stage": "Private local-first Windows candidate; clean-machine operation and owner acceptance are UNVERIFIED.",
+    "stage": "Windows v1.14.0 published on GitHub. Clean-machine operation and owner acceptance are UNVERIFIED.",
     "deploymentTarget": "Unsigned per-user Windows desktop application with a loopback-only Flask service and embedded web UI.",
     "currentDeployment": "UNVERIFIED",
-    "reconciledFromCommit": "f698d42c345bf1d8f2c8b77ac0db9cbf203953a7",
+    "reconciledFromCommit": "cf59e130b01b3333b47b3ba7f31c5b8212f48917",
     "activeBranchAtReconciliation": "recovery/wsl/sc2-master-coach",
     "portfolioMembership": "UNVERIFIED"
   },
@@ -898,6 +898,19 @@
       "evidence": [
         {"kind": "workflow", "path": ".github/workflows/windows-release.yml", "symbol": "Upload Windows artifacts"},
         {"kind": "runtime", "outcome": "observed", "workflow_run_id": "33228464055", "commit_sha": "38fa81b7e35556eb02830195b98742560aabfe21"}
+      ]
+    },
+    {
+      "id": "PROOF-RELEASE-2026-12-29",
+      "name": "Public Windows v1.14.0 release",
+      "status": "OBSERVED",
+      "scope": "GitHub release and download integrity only",
+      "result": "PUBLISHED",
+      "command": "GitHub Actions tag run 52551584110 and GitHub latest release readback",
+      "summary": "GitHub release 502604085 was Latest at 2026-12-29T15:34:50Z. All five downloaded files matched the Actions build. The portable ZIP passed integrity checks and all 104 static files matched the release source after text newline normalization. Native installation, live playback and owner acceptance remain unverified for these files.",
+      "evidence": [
+        {"kind": "workflow", "path": ".github/workflows/windows-release.yml", "symbol": "publish-windows"},
+        {"kind": "runtime", "outcome": "observed", "workflow_run_id": "52551584110", "commit_sha": "cf59e130b01b3333b47b3ba7f31c5b8212f48917", "url": "https://github.com/TOTALLYMAJOR/SC2-Master-Coach/releases/tag/v1.14.0"}
       ]
     },
     {
