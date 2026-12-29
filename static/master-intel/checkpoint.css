@@ -6,6 +6,7 @@
 #leagueReview h2,#leagueReview h3{font:700 clamp(30px,2.7vw,46px)/1.12 "Segoe UI",sans-serif;letter-spacing:-.045em;color:#0f2b40;margin:8px 0 18px;text-transform:none}
 #leagueReview h3{font-size:clamp(23px,2vw,32px);margin:0 0 8px}
 #leagueReview p{color:#244657;font:inherit;margin:0}
+#leagueReview > .notice{color:var(--soft)}
 #leagueReview small{font-size:13px;color:#465f72;display:block}
 #leagueReview small:empty{display:none}
 #leagueReview table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin-bottom:15px}

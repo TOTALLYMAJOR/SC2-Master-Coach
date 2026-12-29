@@ -1,6 +1,6 @@
 import { mountOpening } from "./opening.js";
 import { localReport, defaultLeague } from "./local-report.js";
-import { checkpoint, coaching, leagues, comparison, historicalComparison, raceReference, timedComparison } from "./league-coach.js";
+import { checkpoint, checkpointPlayer, coaching, leagues, comparison, historicalComparison, raceReference, timedComparison } from "./league-coach.js";
 
 function clock(n) {
   return Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
@@ -41,7 +41,11 @@ function timeTable(host,analysis,player,minute,metrics) {
 
 export function mountCheckpoint(root, analysis, player, moments, reviews) {
   const host = root.querySelector("#leagueReview");
-  if (!host || !player) return;
+  if (!host) return;
+  if (!checkpointPlayer(analysis, player?.pid)) {
+    host.innerHTML = '<p class="notice">Replay review unavailable. Check the selected player and their tracker samples.</p>';
+    return;
+  }
   const c = checkpoint(analysis, player.pid);
   if (!c) {
     host.innerHTML = '<p class="notice">Five-minute scorecard unavailable. The opening uses available samples only.</p>';

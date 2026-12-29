@@ -70,6 +70,54 @@ test("no inferred time, identity, missing enemy sample or synthetic claims", () 
   demo.source.evidence_class = "synthetic";
   assert.equal(checkpoint(demo,2,300),null);
 });
+
+test("checkpoint rejects conflicting player identity and ambiguous roster slots", () => {
+  const a = fixture();
+  a.analysis_by_player[2].pid = 4;
+  assert.equal(checkpoint(a,2), null);
+  a.analysis_by_player[2].pid = "2";
+  assert.equal(checkpoint(a,2).mine.food_used, 20);
+  a.players[0].pid = "2";
+  assert.equal(checkpoint(a,2), null);
+  assert.equal(openingModel(a,a.players[1],null,null), null);
+});
+
+test("checkpoint never picks a winner between duplicate personal samples", () => {
+  const a = fixture();
+  const stats = a.analysis_by_player[2].stats;
+  const tick = stats.find(s => s.second === 420);
+  stats.push({...tick, food_used:99});
+  assert.equal(checkpoint(a,2), null);
+  stats.reverse();
+  assert.equal(checkpoint(a,2), null);
+  stats[0].workers = null;
+  assert.equal(checkpoint(a,2), null);
+});
+
+test("checkpoint keeps personal evidence when an opponent is ambiguous", () => {
+  const a = fixture();
+  const enemy = a.analysis_by_player[4];
+  const clean = checkpoint(a,2);
+  enemy.pid = 5;
+  assert.deepEqual(checkpoint(a,2), {...clean, median:null});
+  enemy.pid = "4";
+  const tick = enemy.stats.find(s => s.second === 420);
+  enemy.stats.push({...tick, food_used:99});
+  assert.deepEqual(checkpoint(a,2), {...clean, median:null});
+  enemy.stats.at(-1).second = 430;
+  assert.deepEqual(checkpoint(a,2), clean);
+});
+
+test("checkpoint breaks a cap run at a disputed tick without losing a later valid score", () => {
+  const a = fixture();
+  const stats = a.analysis_by_player[2].stats;
+  const clean = checkpoint(a,2);
+  assert.ok(clean.cap);
+  stats.push({...stats[1], food_made:50});
+  stats.reverse();
+  assert.deepEqual(checkpoint(a,2), {...clean, cap:null});
+});
+
 import { alignedOpening } from "../../static/master-intel/routes/opening.js";
 
 test("opening requires aligned samples, identity and verified endpoints", () => {

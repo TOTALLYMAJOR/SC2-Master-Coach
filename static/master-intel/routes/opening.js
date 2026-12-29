@@ -27,7 +27,7 @@ export function alignedOpening(report, subjects, stats) {
     stats[i]?.second === i*10 && metrics.every((k,j) => stats[i][k] === row[j+1])) ? groups : null;
 }
 
-import { checkpoint } from "./league-coach.js";
+import { checkpoint, checkpointPlayer } from "./league-coach.js";
 
 const supply = {Terran:"a Supply Depot", Protoss:"a Pylon", Zerg:"an Overlord"};
 const workers = {Terran:"SCVs", Protoss:"Probes", Zerg:"Drones"};
@@ -35,11 +35,9 @@ const workers = {Terran:"SCVs", Protoss:"Probes", Zerg:"Drones"};
 // The historical cohort is frozen. Never reuse the source player's personal series or notes.
 export function openingModel(analysis, player, report, subjects) {
   const pid = player?.pid;
-  const me = analysis?.players?.find(p => String(p.pid) === String(pid));
-  const own = analysis?.analysis_by_player?.[pid];
-  if (!me || player.race !== me.race || !Array.isArray(own?.stats) ||
-      (own.pid != null && String(own.pid) !== String(pid)) ||
-      analysis.source?.evidence_class !== "observed_replay") return null;
+  const me = checkpointPlayer(analysis, pid);
+  if (!me || player.race !== me.race) return null;
+  const own = analysis.analysis_by_player[pid];
   const {duration_seconds:duration, tracker_duration_seconds:tracker} = analysis.replay;
   if (!(duration > 0 && Number.isFinite(tracker))) return null;
   const rates = [1.4,1].filter(rate => Math.abs(duration*rate - tracker) <= 2);

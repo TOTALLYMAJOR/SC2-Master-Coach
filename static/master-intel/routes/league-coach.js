@@ -97,28 +97,49 @@ function middle(rows, field) {
   return (values[i] + values[values.length - 1 - i]) / 2;
 }
 
+function playerStats(byId, pid) {
+  const record = byId?.[pid];
+  if (pid == null || !Array.isArray(record?.stats) ||
+      (record.pid != null && String(record.pid) !== String(pid))) return null;
+  return record.stats;
+}
+
+// The scorecard and its fallback views must agree on whose evidence this is.
+export function checkpointPlayer(analysis, pid) {
+  if (!pid || analysis?.source?.evidence_class !== "observed_replay" ||
+      !Array.isArray(analysis.players) || !playerStats(analysis.analysis_by_player, pid)) return null;
+  const selected = analysis.players.filter(p => p?.pid != null && String(p.pid) === String(pid));
+  return selected.length === 1 ? selected[0] : null;
+}
+
 export function checkpoint(analysis, pid, seconds = 300) {
-  if (analysis?.source?.evidence_class !== "observed_replay") return null;
+  const me = checkpointPlayer(analysis, pid);
+  if (!me || !Number.isInteger(me.team) || me.team < 1) return null;
   const {players, replay, analysis_by_player: byId} = analysis;
   const duration = replay?.duration_seconds;
   const tracker = replay?.tracker_duration_seconds;
   if (!valid(duration) || !valid(tracker) || !duration || !valid(seconds) || seconds > duration) return null;
   const speed = [1.4,1].find(rate => Math.abs(duration * rate - tracker) <= 2);
-  if (!speed || !Array.isArray(players) || !byId || !pid) return null;
-  const me = players.find(p => String(p?.pid) === String(pid));
-  if (!me || !Number.isInteger(me.team) || me.team < 1) return null;
+  if (!speed) return null;
   const end = Math.round(seconds * speed);
   const samples = player => {
-    const stats = byId[player.pid]?.stats;
-    return Array.isArray(stats) ? stats.filter(s => valid(s?.second) && s.second <= end &&
-      fields.every(k => valid(s[k])) && valid(s.food_made) && s.food_made > 0) : [];
+    const ticks = new Map();
+    for (const s of playerStats(byId, player.pid) || []) {
+      if (!valid(s?.second) || s.second > end) continue;
+      // Keep a gap at a conflicting tick, even when only one row has valid metrics.
+      const usable = !ticks.has(s.second) && fields.every(k => valid(s[k])) &&
+        valid(s.food_made) && s.food_made > 0;
+      ticks.set(s.second, usable ? s : null);
+    }
+    return ticks;
   };
   const history = samples(me);
-  const mine = history.at(-1);
+  const times = [...history.keys()].sort((a,b) => a-b);
+  const mine = history.get(times.at(-1));
   if (!mine || end - mine.second > 10) return null;
   const opponents = players.filter(p => p && Number.isInteger(p.team) && p.team > 0 && p.team !== me.team);
   const count = players.length / 2;
-  const aligned = opponents.map(p => samples(p).find(s => s.second === mine.second));
+  const aligned = opponents.map(p => samples(p).get(mine.second));
   const complete = count > 0 && opponents.length === count && replay.type === count + "v" + count &&
     players.filter(p => p?.team === me.team).length === count &&
     new Set(opponents.map(p => p.team)).size === 1 &&
@@ -129,8 +150,9 @@ export function checkpoint(analysis, pid, seconds = 300) {
   let run = null, cap = null;
   const time = t => Math.round(t / speed);
   const from = Math.max(0, mine.second - Math.round(120 * speed));
-  for (const s of history) {
-    if (s.second < from || s.food_used < s.food_made || s.food_made >= 200) {
+  for (const second of times) {
+    const s = history.get(second);
+    if (!s || s.second < from || s.food_used < s.food_made || s.food_made >= 200) {
       run = null;
       continue;
     }
