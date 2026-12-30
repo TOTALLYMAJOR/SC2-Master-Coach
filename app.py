@@ -13,6 +13,7 @@ from flask import Flask, jsonify, request, send_from_directory
 
 from case_workspace import (
     create_or_update_case,
+    rebuild_legacy_case,
     resolve_case_frames,
     resolve_case_replay,
 )
@@ -133,6 +134,25 @@ def legacy_hud():
         if src not in html:
             html = html.replace("</body>", f'<script src="{src}"></script>\n</body>')
     return html
+
+
+_legacy_rebuild = threading.Lock()
+
+
+@app.post("/api/cases/<case_id>/rebuild")
+def rebuild_case(case_id):
+    if not _legacy_rebuild.acquire(blocking=False):
+        return jsonify(error="Another report is being rebuilt. Please retry."), 409
+    try:
+        rebuild_legacy_case(case_id, MAX_REPLAY_BYTES,
+                            lambda path: enrich_replay_analysis(path, analyze_replay(path)))
+        return jsonify(ok=True, case_id=case_id)
+    except (ValueError, OSError, TypeError):
+        return jsonify(error="This report could not be recovered. Import the original replay."), 409
+    except Exception:
+        return jsonify(error="The installed parser could not read this replay."), 422
+    finally:
+        _legacy_rebuild.release()
 
 
 def _analyze_replay_path(path: str | Path) -> dict:

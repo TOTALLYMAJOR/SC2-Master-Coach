@@ -418,6 +418,57 @@ native rejection and hook tests passed. No push or publication followed.
 
 ## Per-replay video lessons
 
+### VL-6 everyday replay workflow
+
+Local Windows work on `recovery/wsl/sc2-master-coach`, based on `884840f`
+with VL-5 retained. Evidence collected 2026-12-30. The public v1.14.0
+downloads have different behavior. No lifecycle promotion is implied.
+
+- **Recording and interruption (VL-6A).** A real 4:17 PvP replay produced
+  2,040 synchronized player and observer pairs at 8 fps on the pinned D:
+  volume. The SC2 result at loop 5,715 ended playback at 4:15.1.
+  The archive clock continues past that result. Controlled pauses retained
+  136 player frames across a fresh process and later 125 observer frames.
+  All final pairs passed their digest and decode checks. The Windows guard
+  also stopped a real short capture when a harmless test process was
+  registered as a game. Capture continued after ten clear seconds. The
+  controlled process and window observations cannot establish uninterrupted
+  play for every game, driver or hot unplug.
+- **Library (VL-6B).** Of 43 local imports, 15 already identified a player.
+  Saved short videos rose from two to 14. A saved-only read checked player
+  binding and decoded 2,478 paired images. One 69:23 custom game lacked the
+  local map. Its full data timeline worked without starting a capture.
+  Three reports needed a player choice. All 25 earlier reports rebuilt
+  with backups on disposable copies. Their originals were left alone.
+  A real file import queued nothing before player selection and one short
+  lesson afterwards. Reloading kept one job. Stopping the request removed
+  it from the durable queue. Both kinds of cancellation were exercised.
+- **Coach Lens and activity (VL-6C).** Local Edge opened the saved match,
+  sought to six positions through the result and played at both speeds.
+  Economy pointed to 0:28.5. Attention showed an observer-only Probe at
+  1:39.1 and Positioning a visible Zealot at 3:16.7. Switching views
+  preserved time. The selected player's match average stayed at 89 APM
+  while the trailing 15 seconds changed from five actions at 0:28.5 to
+  twelve at 3:07.7. Recent rate excludes camera movement. Neither number
+  measures the quality of a decision.
+- **Local comparisons (VL-6D).** Two matching 3v3 replays showed 26 versus
+  22 workers at tracker time 5:00. An incompatible 1v1 was withheld.
+  Both saved player choices were unchanged. This checks a local comparison,
+  without resolving expert identity or benchmark validation (BLK-002/003).
+- **Practice (VL-6E).** In an isolated session the saved Pylon reminder
+  appeared at game time 0:28.5. A manual No natural report took priority.
+  Reload restored a paused, approximate clock. Controlled later-game
+  fixtures compared the same first qualifying interval even when another
+  issue ranked first. These checks cannot demonstrate personal improvement
+  or repeated use (BLK-004).
+- **Help and acceptance (VL-6F).** Help paused video, opened contextually
+  and preserved the cursor. Its 17 topics shared one source with an offline
+  18-page PDF. Verify the exact packaged bytes on a clean supported Windows
+  machine. Keep the private recordings, local receipts and personal answers
+  outside Git. BLK-001 remains open and PROOF-NEXT-001 remains the only NEXT
+  event. Ask the player to explain the drill, clocks, views and sources
+  without prompting. Record any help separately.
+
 ### VL-5 Coach Lens A
 
 Working tree based on `6011f2d`. The first checks used an isolated copy.
@@ -473,6 +524,40 @@ passes, drive recovery and playback through the game result. A render
 continuing during detected play or appearing on the primary monitor
 would fail the check. BLK-001 and PROOF-NEXT-001 remain open. No
 lifecycle promotion or publication.
+
+#### VL-5 · Automatic full-match continuation · 2026-12-29
+
+The owner superseded the manual resume instruction for full matches.
+The local build from the working tree based on `884840f` waits for ten clear
+seconds after interruption, checks the selected replay and original drive
+again and resumes the same job. Windows display 2 must be secondary.
+The published v1.14.0 downloads are unchanged.
+
+Before implementation, the guard accepted display 3 and the idle wait
+test failed. After implementation, the focused 33 pytest checks passed.
+The full suite passed 470 tests and 20 subtests with one skip. All 33 Node
+tests, both JavaScript syntax checks and eight Domain Laws tests passed.
+The native Windows preflight refused engine launch with StarCraft II open.
+
+Isolated Edge at 1544×940 and 1050×700 showed the wait, kept the paired
+views usable and cancelled the request. A single request with a simulated
+renderer paused twice, reused checkpoint counts 1 and 2 and reached a
+paused 4:17 timeline. This tests the interface and request lifecycle only.
+The regenerated Help PDF had 18 pages and 17 contents links.
+
+The locally installed executable had SHA-256
+`c51ae1fd95c0cc71d361d4bd3d34d6d4b0ab6518a660f8c595a5b5a1c7b4e3bc`.
+All 104 static files matched the working tree. The app recognized the
+local SC2 build. The queued Sanctuary III request reported paused for
+gameplay and exposed Cancel wait on display 2. There was one existing
+SC2 process and no SC2 child of Coach. The foreground stayed unchanged
+at launch, changed to Coach during explicit UI navigation and returned
+to its previous window by the next check.
+
+The display and foreground checks are snapshots. A game not recognized by
+the guard can still be missed. Closing Coach discards unfinished work.
+Verify live interruption during both passes, focus and playback through the
+game result separately. No change to PROOF-NEXT-001 or BLK-001.
 
 ### Player guide and clip timing
 

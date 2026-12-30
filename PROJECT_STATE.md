@@ -11,9 +11,9 @@ Primary Purpose: Local, evidence-bounded StarCraft II replay intelligence and de
 Primary User / Actor: A StarCraft II player seeking structured practice and review
 Economic Buyer: Not applicable to the current personal-application scope
 Problem Solved: Turn local replay evidence or explicit player reports into one understandable next decision without fabricated certainty
-Current Product Stage: Windows v1.14.0 published on GitHub. Installation of this build and owner acceptance remain UNVERIFIED.
+Current Product Stage: Windows v1.14.0 published on GitHub. The local VL-6 changes are separate. Clean-machine operation and human acceptance remain UNVERIFIED.
 Primary Deployment Target: Unsigned per-user Windows desktop app with a loopback-only Flask service
-Last Evidence Reconciliation: 2026-12-15 for [TEAM-26 crash recovery](docs/project/PROOF.md#team-26-crash-recovery), [TEAM-25 independent validation](docs/project/PROOF.md#team-25-independent-validation), [TEAM-24 calibration](docs/project/PROOF.md#team-24-calibration), [TEAM-23 battle simulation](docs/project/PROOF.md#team-23-battle-simulation), [TEAM-22 counterfactual combat](docs/project/PROOF.md#team-22-counterfactual-combat), [TEAM-21 spatial responses](docs/project/PROOF.md#team-21-spatial-responses), [TEAM-20 decision windows](docs/project/PROOF.md#team-20-decision-windows), [TEAM-19 SVG clip coaching](docs/project/PROOF.md#team-19-clip-coaching), [TEAM-18 independent passes](docs/project/PROOF.md#team-18-independent-passes), [TEAM-17 clips](docs/project/PROOF.md#team-17-clips), [TEAM-16 weekly training](docs/project/PROOF.md#team-16-weekly-training), [TEAM-15 longitudinal report](docs/project/PROOF.md#team-15-longitudinal-report), [TEAM-14 scorecard](docs/project/PROOF.md#team-14-scorecard), [TEAM-13 one objective](docs/project/PROOF.md#team-13-one-objective), [TEAM-12 adaptive teamwork](docs/project/PROOF.md#team-12-adaptive-teamwork), [TEAM-11 cross-game teamwork](docs/project/PROOF.md#team-11-cross-game-teamwork), [TEAM-10 team coordination](docs/project/PROOF.md#team-10-team-coordination), [TEAM-09 postgame review](docs/project/PROOF.md#team-09-postgame-review), [TEAM-08 Performance dashboard](docs/project/PROOF.md#team-08-performance-dashboard), [TEAM-07 training plan](docs/project/PROOF.md#team-07-training-plan), [TEAM-06 cross-game coaching](docs/project/PROOF.md#team-06-cross-game-coaching), [TEAM-05 opening comparison](docs/project/PROOF.md#team-05-opening-comparison), [TEAM-04 worker recovery](docs/project/PROOF.md#team-04-worker-recovery), [TEAM-03 opening timeline](docs/project/PROOF.md#team-03-opening-timeline), [TEAM-02 working tree checks](docs/project/PROOF.md#team-02-comparison) and [3v3 personal practice on 44b4617](docs/project/PROOF.md#personal-3v3-economy-review-on-44b4617). Earlier [Windows continuity evidence](docs/project/PROOF.md#windows-continuity-on-306cc86) remains scoped to 306cc86.
+Last Evidence Reconciliation: 2026-12-30 for [VL-6](docs/project/PROOF.md#vl-6-everyday-replay-workflow). Earlier evidence from 2026-12-15 for [TEAM-26 crash recovery](docs/project/PROOF.md#team-26-crash-recovery), [TEAM-25 independent validation](docs/project/PROOF.md#team-25-independent-validation), [TEAM-24 calibration](docs/project/PROOF.md#team-24-calibration), [TEAM-23 battle simulation](docs/project/PROOF.md#team-23-battle-simulation), [TEAM-22 counterfactual combat](docs/project/PROOF.md#team-22-counterfactual-combat), [TEAM-21 spatial responses](docs/project/PROOF.md#team-21-spatial-responses), [TEAM-20 decision windows](docs/project/PROOF.md#team-20-decision-windows), [TEAM-19 SVG clip coaching](docs/project/PROOF.md#team-19-clip-coaching), [TEAM-18 independent passes](docs/project/PROOF.md#team-18-independent-passes), [TEAM-17 clips](docs/project/PROOF.md#team-17-clips), [TEAM-16 weekly training](docs/project/PROOF.md#team-16-weekly-training), [TEAM-15 longitudinal report](docs/project/PROOF.md#team-15-longitudinal-report), [TEAM-14 scorecard](docs/project/PROOF.md#team-14-scorecard), [TEAM-13 one objective](docs/project/PROOF.md#team-13-one-objective), [TEAM-12 adaptive teamwork](docs/project/PROOF.md#team-12-adaptive-teamwork), [TEAM-11 cross-game teamwork](docs/project/PROOF.md#team-11-cross-game-teamwork), [TEAM-10 team coordination](docs/project/PROOF.md#team-10-team-coordination), [TEAM-09 postgame review](docs/project/PROOF.md#team-09-postgame-review), [TEAM-08 Performance dashboard](docs/project/PROOF.md#team-08-performance-dashboard), [TEAM-07 training plan](docs/project/PROOF.md#team-07-training-plan), [TEAM-06 cross-game coaching](docs/project/PROOF.md#team-06-cross-game-coaching), [TEAM-05 opening comparison](docs/project/PROOF.md#team-05-opening-comparison), [TEAM-04 worker recovery](docs/project/PROOF.md#team-04-worker-recovery), [TEAM-03 opening timeline](docs/project/PROOF.md#team-03-opening-timeline), [TEAM-02 working tree checks](docs/project/PROOF.md#team-02-comparison) and [3v3 personal practice on 44b4617](docs/project/PROOF.md#personal-3v3-economy-review-on-44b4617). Earlier [Windows continuity evidence](docs/project/PROOF.md#windows-continuity-on-306cc86) remains scoped to 306cc86.
 Last Governance Reconciliation: 2026-12-28 UTC for [GOV-01](docs/project/PROOF.md#main-and-recovery-release-controls). Main requires both checks under ruleset 30618686. Local recovery integration is separate from publishing. Player acceptance remains open.
 ```
 
@@ -65,15 +65,19 @@ of the clip cursor. The evidence and limits are in the
 [VL-4 checks](docs/project/PROOF.md#vl-4-coach-lenses-and-match-apm).
 
 The [offline player guide](docs/project/PROOF.md#player-guide-and-clip-timing)
-opens from Help and includes a downloadable PDF. The default video is a
-short lesson. [VL-5](docs/project/PROOF.md#vl-5-coach-lens-a) adds timed
-practice reminders and on-demand match capture. Windows Coach targets a
-secondary display. A detected game pauses capture until manual retry.
-Live rendering is paused by the owner. Full-match playback and focus
-behavior on the physical displays remain unverified.
-Full report covers the recorded match data. The player’s question about the
-clock remains part of the next walkthrough. A guided reading cannot establish
-unaided understanding.
+opens from Help and includes a downloadable PDF. The local
+[VL-6 update](docs/project/PROOF.md#vl-6-everyday-replay-workflow)
+adds My replays, recent activity, synchronized match highlights, compatible
+local comparisons and a later-game check for one saved goal. It keeps
+[VL-5](docs/project/PROOF.md#vl-5-coach-lens-a) timed build reminders.
+
+Coach and replay capture require Windows display 2 as a secondary display.
+A requested match on D: waits through detected gameplay, resumes after
+ten clear seconds and can continue after Coach reopens. **Stop recording**
+cancels the request. The local Windows run recovered both camera passes
+and played through the game result. Real player interruption, monitor
+changes and unaided understanding still need a separate acceptance run.
+The published v1.14.0 build uses manual resume.
 
 ## Evidence Semantics
 
@@ -157,6 +161,10 @@ Deploy experimental practice operation
 
 ## Repository State at Reconciliation
 
+The 2026-12-30 VL-6 update uses the Windows recovery checkout on
+`recovery/wsl/sc2-master-coach` based on `884840f`. The public release
+remains a distinct earlier build. The records below are historical.
+
 The 2026-12-09 governance update is based on the Windows recovery worktree,
 branch `recovery/wsl/sc2-master-coach` at
 `f698d42c345bf1d8f2c8b77ac0db9cbf203953a7`, with pre-existing local changes.
@@ -217,7 +225,7 @@ test, clean-Windows, genuine-replay, usage, or outcome evidence. The current
 ## Next Actions
 
 1. Retain the private `1.14.0` exact-SHA artifact, manifest, checksums, dependency inventory, and provider receipt; do not require a tag or public release for personal use.
-2. Retest the 306cc86 replay scenario with a simpler review. Have the player explain the drill and distinguish reconstruction, engine frames and manual reports without coaching.
+2. On the clean Windows candidate, repeat the [VL-6 checks](docs/project/PROOF.md#vl-6-everyday-replay-workflow) during game transitions. Revisit the original replay and a second import. Have the player explain the drill and distinguish data, engine frames and manual reports unaided.
 3. Record human comprehension and acceptance.
 4. In parallel with the walkthrough, prepare the replay acceptance rubric, labeled synthetic fixtures, and reviewed Git baseline for the Autopsy streams.
 5. After `PROOF-NEXT-001` is reconciled and the bounded implementation packet is approved, land the shared contract and run the [parallel Autopsy streams](docs/python-strategy-science-backlog.md#parallel-streams-and-ownership). Integrate and qualify one exact-SHA candidate against `PROOF-AUTOPSY-001`.

@@ -78,7 +78,7 @@ help.onclick = async () => {
   dialog.showModal();
   await loadTopics();
   if (!dialog.open) return;
-  const route = location.hash.split("/")[1];
+  const route = location.hash.split("/")[1]?.split("?")[0];
   const index = topics.findIndex(topic => topic.dataset.routes?.split(" ").includes(route));
   select(index >= 0 ? index : 0);
 };

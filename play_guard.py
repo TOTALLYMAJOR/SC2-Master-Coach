@@ -4,17 +4,46 @@ from __future__ import annotations
 import ctypes as ct
 from ctypes import wintypes as wt
 from dataclasses import dataclass
+from contextlib import contextmanager
+from threading import Event, Thread, local
 import os
 import subprocess
 import time
+
+
+_scope = local()
+
+
+@contextmanager
+def recording(stop, report=None):
+    """Bind a cancel button to exactly one request, never to another controller."""
+    previous = getattr(_scope, "stop", None), getattr(_scope, "report", None)
+    _scope.stop, _scope.report = stop, report
+    try:
+        yield
+    finally:
+        _scope.stop, _scope.report = previous
+
+
+def saving():
+    """Close the cancel window under the queue lock, before publishing anything."""
+    _check_cancelled(getattr(_scope, "stop", None))
+    report = getattr(_scope, "report", None)
+    if report:
+        report("saving")
+
+
+def _check_cancelled(stop):
+    if stop is not None and stop.is_set():
+        raise CapturePaused("Preparation stopped.")
 
 
 class CapturePaused(RuntimeError):
     """Unwind the owned SC2 context so the GPU is released."""
 
 
-NO_SCREEN = "Rendering paused. Connect the second display, then retry."
-GAME = "Rendering paused for gameplay. Retry when you’re finished."
+NO_SCREEN = "Rendering paused. Extend the desktop to the second display (DISPLAY2)."
+GAME = "Rendering paused for gameplay."
 UNKNOWN = "Rendering paused. Windows could not confirm the display or game state."
 # Keep matches protected during Alt+Tab, loading and champion selection.
 GAMES = frozenset({
@@ -64,12 +93,12 @@ def displays():
 
 def secondary():
     try:
-        candidates = [d for d in displays() if not d.primary]
+        for display in displays():
+            if not display.primary and display.name.upper() in ("DISPLAY2", r"\\.\DISPLAY2"):
+                return display
     except OSError as exc:
         raise CapturePaused(UNKNOWN) from exc
-    if not candidates:
-        raise CapturePaused(NO_SCREEN)
-    return min(candidates, key=lambda d: (not d.name.endswith("DISPLAY2"), d.name))
+    raise CapturePaused(NO_SCREEN)
 
 
 class ProcessEntry(ct.Structure):
@@ -102,6 +131,14 @@ def _known_game(own_pid):
         kernel.CloseHandle(handle)
 
 
+def _passive_overlay(style, foreground):
+    # A layered, click-through tool window that cannot activate can cover an
+    # entire monitor. Still check the foreground window, other windows of its
+    # process and the separate game-process and Direct3D probes.
+    flags = 0x00080000 | 0x00000020 | 0x00000080 | 0x08000000
+    return not foreground and style & flags == flags
+
+
 def _window_state(own_pid, screen):
     # Do not read window titles, keyboard state, screen pixels or game memory.
     state = wt.DWORD()
@@ -112,6 +149,7 @@ def _window_state(own_pid, screen):
     user = ct.WinDLL("user32")
     dwm = ct.WinDLL("dwmapi")
     user.GetShellWindow.restype = wt.HWND
+    user.GetForegroundWindow.restype = wt.HWND
     user.MonitorFromWindow.restype = wt.HANDLE
     shell = user.GetShellWindow()
     reason = []
@@ -133,6 +171,9 @@ def _window_state(own_pid, screen):
                 return True
             cloaked = wt.DWORD()
             if not dwm.DwmGetWindowAttribute(handle, 14, ct.byref(cloaked), ct.sizeof(cloaked)) and cloaked.value:
+                return True
+            foreground = user.GetForegroundWindow()
+            if foreground and _passive_overlay(user.GetWindowLongW(handle, -20), hwnd == foreground):
                 return True
         r = wt.RECT()
         if not user.GetWindowRect(handle, ct.byref(r)):
@@ -174,6 +215,7 @@ def check(screen, own_pid=None):
 
 
 def launch_options(size):
+    _check_cancelled(getattr(_scope, "stop", None))
     if os.name != "nt":
         return None, {}
     screen = secondary()
@@ -186,6 +228,116 @@ def launch_options(size):
     return screen, dict(window_loc=position, startupinfo=startup)
 
 
+def wait_for_clear(cancel, notify):
+    """Wait without an engine. A new game, display change or missed probe resets the delay."""
+    since = last = screen = None
+    while not cancel.wait(2):
+        try:
+            current, _ = launch_options((640, 480))
+        except CapturePaused as exc:
+            since = None
+            notify(str(exc))
+            continue
+        now = time.monotonic()
+        if since is None or current != screen or now - last > 5:
+            since, screen = now, current
+        last = now
+        if now - since >= 10:
+            return True
+        notify("Checking for 10 seconds of uninterrupted idle time.")
+    return False
+
+
+class _JobLimits(ct.Structure):
+    # JOBOBJECT_EXTENDED_LIMIT_INFORMATION. Only LimitFlags is set.
+    _fields_ = [("per_process", ct.c_int64), ("per_job", ct.c_int64),
+                ("flags", wt.DWORD), ("minimum", ct.c_size_t), ("maximum", ct.c_size_t),
+                ("active", wt.DWORD), ("affinity", ct.c_size_t), ("priority", wt.DWORD),
+                ("scheduling", wt.DWORD), ("io", ct.c_uint64 * 6), ("memory", ct.c_size_t * 4)]
+
+
+@contextmanager
+def _owned_job(child):
+    """Windows releases exactly the renderer we launched if Coach exits abruptly."""
+    kernel = ct.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateJobObjectW.restype = wt.HANDLE
+    handle = wt.HANDLE(kernel.CreateJobObjectW(None, None))
+    if not handle:
+        raise ct.WinError(ct.get_last_error())
+    try:
+        limits = _JobLimits()
+        limits.flags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        if not kernel.SetInformationJobObject(handle, 9, ct.byref(limits), ct.sizeof(limits)):
+            raise ct.WinError(ct.get_last_error())
+        # Use the Popen handle, never a process found by name or a recycled PID.
+        if not kernel.AssignProcessToJobObject(handle, wt.HANDLE(int(child._handle))):
+            raise ct.WinError(ct.get_last_error())
+        yield
+    finally:
+        kernel.CloseHandle(handle)
+
+
+@contextmanager
+def _watch_startup(screen, child):
+    """Protect even the blocking SC2 connect, map-load and replay-rewind calls."""
+    stop = Event()
+    paused = []
+    cancel = getattr(_scope, "stop", None)
+
+    def watch():
+        while not stop.wait(.45):
+            if child.poll() is not None:
+                return
+            try:
+                _check_cancelled(cancel)
+                check(screen, child.pid)
+            except CapturePaused as exc:
+                paused.append(exc)
+                # Make a pending local RPC return. This handle belongs only to
+                # the new renderer, never to the player's running game.
+                if child.poll() is None:
+                    child.terminate()
+                return
+
+    watcher = Thread(target=watch, name="SC2 render guard", daemon=True)
+    watcher.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        watcher.join()
+        if paused:
+            raise paused[0]
+
+
+@contextmanager
+def render_engine(run_config, size, render):
+    screen, options = launch_options(size)
+    if screen is None:
+        with run_config.start(want_rgb=render, window_size=size, **options) as controller:
+            yield controller
+        return
+
+    from pysc2.lib.remote_controller import RemoteController
+    # Acquiring our own child handle before the first RPC also covers startup.
+    process = run_config.start(want_rgb=render, window_size=size, connect=False,
+                               creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS, **options)
+    with process:
+        child = getattr(process, "_proc", None)
+        if not isinstance(child, subprocess.Popen) or process.host != "127.0.0.1":
+            raise RuntimeError("A local, Coach-owned renderer is required.")
+        with _owned_job(child), _watch_startup(screen, child):
+            controller = RemoteController(process.host, process.port, process)
+            try:
+                yield WatchedController(controller, screen, child.pid)
+            finally:
+                try:
+                    if child.poll() is None:
+                        controller.quit()
+                finally:
+                    controller.close()
+
+
 class WatchedController:
     """Check at engine calls, throttled to avoid scanning Windows every frame."""
     def __init__(self, controller, screen, pid):
@@ -196,6 +348,7 @@ class WatchedController:
         self.check()
 
     def check(self):
+        _check_cancelled(getattr(_scope, "stop", None))
         now = time.monotonic()
         if now >= self.next_check:
             check(self.screen, self.pid)

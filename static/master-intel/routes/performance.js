@@ -1,4 +1,5 @@
-import { resolveTeamPlan, TEAM_REVIEW } from "./practice.js";
+import { resolveLessonCheck, resolveTeamPlan, TEAM_REVIEW } from "./practice.js";
+import { isLessonFocus, replayStamp } from "./lesson-followup.js";
 import { correctionDrill, objectiveMarkup, mountScorecard } from "./replay.js";
 
 const codes = Object.keys(TEAM_REVIEW);
@@ -177,6 +178,25 @@ function training(app, drill, history, games) {
 
 export async function render({root, app, route}) {
   const active = app.getActiveDrill();
+  if (isLessonFocus(active) && route.query?.get("mode") !== "team") {
+    const history = app.getPracticeHistory(active);
+    const check = await resolveLessonCheck(app, active, history, route);
+    if (app.state.activeRoute !== route) return;
+    root.innerHTML = `<header class="route-head compact"><div><span class="eyebrow">Personal · 1v1</span><h1>Performance</h1></div>
+      <div class="button-row"><a class="button secondary" href="#/performance?mode=team">View 3v3</a>
+        <a class="button secondary" href="#/practice">Back to Practice</a></div></header>
+      <section class="panel performance-focus">
+        <span class="eyebrow">${app.safe(active.title)}</span>
+        <h2>${app.safe(check.title)}</h2><p>${app.safe(check.detail)}</p>
+        ${history.replayFollowupsAvailable ? "" : '<p class="notice warn">Local replay history is unavailable.</p>'}
+        <div class="button-row"><a class="button secondary" href="${replay(active.sourceCaseId)}">Original replay · ${app.safe(app.formatDate(replayStamp(active.sourcePlayedAt)))}</a>
+        ${check.targetId ? `<a class="button secondary" href="${replay(check.targetId)}">Comparison replay${check.playedAt ? " · " + app.safe(app.formatDate(check.playedAt)) : ""}</a>` : ""}
+        <button class="button primary" id="performanceImport">Import next replay</button></div>
+        <p class="evidence-note">Compare the same player name, race, matchup, map and patch in a later 1v1. Player selections are self-reported. A replay cannot show whether you followed the drill.</p>
+      </section>`;
+    root.querySelector("#performanceImport").addEventListener("click", app.chooseReplay);
+    return;
+  }
   const drill = active?.sourceMatchup?.startsWith("3v3") ? active : null;
   const history = app.getPracticeHistory(drill);
   const latest = drill && history.replayFollowups.at(-1);

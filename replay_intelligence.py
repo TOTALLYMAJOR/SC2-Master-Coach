@@ -2081,6 +2081,11 @@ def build_case_learning_summary(
             "status": "calculated" if target_window_complete else "withheld",
             "signals": sorted(target_signal_codes) if target_window_complete else [],
             "evaluations": signal_evaluations,
+            # Preserve each evaluation's schema. A saved duel focus may not
+            # be this game's highest-priority signal.
+            **({"anchors": {code: _correction_evidence_anchor(target, code)
+                             for code in sorted(target_signal_codes)}}
+               if not matchup and target_window_complete else {}),
             "coverage_by_signal": signal_coverage,
             "reason": None if target_window_complete else "Replay coverage does not reach the five-minute observation boundary.",
             "evidence_class": "derived_from_observed_replay_facts",

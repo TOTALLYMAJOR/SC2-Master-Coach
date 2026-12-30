@@ -1,4 +1,5 @@
 import { correctionDrill, replayFollowup } from "./replay.js";
+import { isLessonFocus, lessonObservation, replayStamp } from "./lesson-followup.js";
 
 let statusMessage = "";
 
@@ -290,6 +291,35 @@ function focusReportLabel(value) {
   return value === "met" ? "Reported met" : value === "missed" ? "Reported missed" : value === "uncertain" ? "Reported uncertain" : "No report yet";
 }
 
+// A browser receipt points to a pair. Read both cases again before showing
+// a timing, since the player selection can change independently of the drill.
+export async function resolveLessonCheck(app, drill, history, route, loaded = null) {
+  if (!isLessonFocus(drill)) return null;
+  const requested = route.query?.get("replay");
+  const row = requested ? history.replayFollowups.find(r => r.targetCaseId === requested) : history.replayFollowups.at(-1);
+  const id = requested || row?.targetCaseId;
+  const get = caseId => loaded?.manifest?.case_id === caseId ? loaded : app.api.caseDetail(caseId).catch(() => null);
+  const [origin, target] = await Promise.all([get(drill.sourceCaseId), id && id !== drill.sourceCaseId ? get(id) : null]);
+  const baseline = lessonObservation(drill, origin);
+  if (baseline.status === "withheld" || !id || id === drill.sourceCaseId) return baseline;
+  if (!target?.analysis || target.manifest?.case_id !== id || target.selection_recovery_required) {
+    return {status:"withheld", targetId:id, title:"Replay check unavailable",
+      detail:"Open the comparison replay and confirm your player. Your saved focus is unchanged."};
+  }
+  const result = replayFollowup(target.analysis, id, target.selected_player_pid, target.learning,
+    drill, target.manifest, origin, target.selection_authority);
+  if (result.status === "withheld") return {...result, targetId:id};
+  if (row && (row.sourceDigest !== drill.sourceDigest || row.targetDigest !== target.manifest.digest_sha256
+      || row.targetPlayerPid !== String(target.selected_player_pid)
+      || replayStamp(row.targetPlayedAt) !== replayStamp(target.analysis.replay?.date)
+      || replayStamp(row.sourcePlayedAt) !== replayStamp(drill.sourcePlayedAt))) {
+    return {status:"withheld", targetId:id, title:"Saved comparison changed",
+      detail:"Reopen both replays and confirm the original player and game dates before comparing."};
+  }
+  return {...result, targetId:id, playedAt:replayStamp(target.analysis.replay.date),
+    detail: result.detail + (row ? "" : " Preview only. No matching replay check is saved locally.")};
+}
+
 export async function render({ root, route, app }) {
   await app.refreshSummary();
   const requestedCaseId = route?.query?.get("replay") || app.state.recent[0]?.case_id || null;
@@ -318,10 +348,12 @@ export async function render({ root, route, app }) {
   const canExecuteActive = activeDrill && !teamPractice && activeDrill.type !== "review_task";
   const history = app.getPracticeHistory(activeDrill);
   const plan = await resolveTeamPlan(app, activeDrill, history, requestedCaseId, replayDetail);
+  const lesson = await resolveLessonCheck(app, activeDrill, history, route, replayDetail);
+  if (app.state.activeRoute !== route) return;
   const decision = app.getPracticeDecision();
   const focusSummary = activeDrill?.focusCode ? history.report?.focusSummary : null;
   const latestReceipt = history.receipts.at(-1) || null;
-  const latestReplayFollowup = history.replayFollowups.at(-1) || null;
+  const latestReplayFollowup = lesson ? null : history.replayFollowups.at(-1) || null;
   const progressionHorizon = history.report?.horizon || null;
   const distinctMetReplayFollowups = new Set(
     history.replayFollowups
@@ -388,6 +420,11 @@ export async function render({ root, route, app }) {
           ${plan.stage ? `<p class="evidence-note">Progress to review · ${plan.streak} of 2 consecutive comparable games without the issue through 5:00.</p>` : ""}
           ${plan.caseId ? `<a class="button secondary" href="#/replay/${encodeURIComponent(plan.caseId)}">Review suggested drill</a>` : ""}
         </section>` : ""}
+        ${lesson ? `<section aria-labelledby="lessonTiming">
+          <h3 id="lessonTiming">${app.safe(lesson.title)}</h3>
+          <p>${app.safe(lesson.detail)}</p>
+          <a href="#/performance${lesson.targetId ? "?replay=" + encodeURIComponent(lesson.targetId) : ""}">Review saved focus in Performance</a>
+        </section>` : ""}
         <div class="button-row" style="margin-top:16px">
           ${teamPractice ? '<button class="button primary" id="practiceTeamReplay">Import next 3v3 replay</button>' : canExecuteActive ? `<a class="button primary" href="/hud" aria-label="Start guided execution for ${app.safe(activeDrill.title)}">Start guided execution</a>` : `<a class="button primary" href="#/replay/${encodeURIComponent(activeDrill.sourceCaseId || "")}">Complete replay task</a>`}
         </div>
@@ -404,8 +441,8 @@ export async function render({ root, route, app }) {
             <div class="continuity-grid">
               ${teamPractice ? "" : `<article><span>${activeDrill.focusCode ? "Latest focus report" : "Latest checkpoint report"}</span><strong>${activeDrill.focusCode ? app.safe(focusReportLabel(focusSummary?.latest?.value)) : app.safe(latestCheckpoint?.status ? String(latestCheckpoint.status).replaceAll("_", " ") : "No report yet")}</strong><small>${activeDrill.focusCode ? (focusSummary?.reported ? `${focusSummary.met} met · ${focusSummary.missed} missed · ${focusSummary.uncertain} uncertain for this target` : "Answer one scheduled focus prompt to establish a baseline") : (receiptReports.length ? `${receiptReports.length} checkpoint report${receiptReports.length === 1 ? "" : "s"} in the latest receipt` : "Report one scheduled checkpoint to establish a baseline")}</small></article>
               <article><span>Completed local sessions</span><strong>${history.receipts.length}</strong><small>${latestReceipt ? `Latest saved receipt: ${app.safe(app.formatDate(latestReceipt.endedAt))} · Up to 40 sessions retained` : "No completed Guided Execution receipt yet"}</small></article>`}
-              <article><span>Comparable replay follow-ups</span><strong>${history.replayFollowups.length}</strong><small>${latestReplayFollowup ? `${app.safe(latestReplayFollowup.title)} · ${app.safe(app.formatDate(latestReplayFollowup.recordedAt))}` : "No later comparable replay receipt yet"}</small></article>
-              <article class="continuity-next"><span>${teamPractice ? "Recent pattern" : "Next best action"}</span><strong>${app.safe(nextFocusAction.title)}</strong><small>${app.safe(teamPractice && latestReplayFollowup ? latestReplayFollowup.detail : nextFocusAction.instruction)}</small></article>
+              ${lesson ? "" : `<article><span>Comparable replay follow-ups</span><strong>${history.replayFollowups.length}</strong><small>${latestReplayFollowup ? `${app.safe(latestReplayFollowup.title)} · ${app.safe(app.formatDate(latestReplayFollowup.recordedAt))}` : "No later comparable replay receipt yet"}</small></article>
+              <article class="continuity-next"><span>${teamPractice ? "Recent pattern" : "Next best action"}</span><strong>${app.safe(nextFocusAction.title)}</strong><small>${app.safe(teamPractice && latestReplayFollowup ? latestReplayFollowup.detail : nextFocusAction.instruction)}</small></article>`}
             </div>
             ${latestReceipt ? `<details class="practice-details session-receipt"><summary>Inspect latest local session receipt</summary><div class="receipt-grid"><div><span>Operation</span><strong>${app.safe(latestReceipt.plan?.title || "Practice operation")}</strong></div><div><span>Matchup</span><strong>${app.safe(latestReceipt.matchup || "Not recorded")}</strong></div><div><span>Elapsed</span><strong>${app.safe(app.formatDuration(latestReceipt.elapsedSeconds))}</strong></div><div><span>Reports</span><strong>${receiptReports.length} plan · ${receiptFocusReports} focus</strong></div></div>${latestReceipt.notes ? `<p class="receipt-notes"><strong>Session note:</strong> ${app.safe(latestReceipt.notes)}</p>` : '<p class="receipt-notes">No session note was saved.</p>'}</details>` : ""}
             ${latestReplayFollowup ? `<details class="practice-details session-receipt"><summary>Inspect latest replay follow-up receipt</summary><div class="receipt-grid"><div><span>Observed result</span><strong>${app.safe(latestReplayFollowup.title)}</strong></div><div><span>Target replay</span><strong>${app.safe(latestReplayFollowup.targetCaseId)}</strong></div><div><span>Criterion</span><strong>${app.safe(latestReplayFollowup.criterion)}</strong></div><div><span>Authority</span><strong>One replay observation</strong></div></div><p class="receipt-notes">${app.safe(latestReplayFollowup.detail)}</p></details>` : ""}

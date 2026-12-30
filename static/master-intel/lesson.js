@@ -82,6 +82,18 @@ export function validMatch({caseId,pid,match,rate}, video) {
     && frames.every((n,i) => Number.isInteger(n) && (!i || (n > frames[i-1] && n-frames[i-1] <= 3)));
 }
 
+// A data-only track is useful when the engine, map or second display isn't
+// available. The cursor moves in game time. Values only come from real samples.
+export function dataTrack(plan, seconds) {
+  if (!Number.isInteger(seconds) || seconds <= 0 || seconds > 8*3600 || ![16,22.4].includes(plan.rate)) return null;
+  // Use the first tick at the archive duration so the data clock can reach it.
+  const end = Math.ceil(seconds * plan.rate);
+  if (end <= plan.moment.end_loop || !plan.samples.some(row => row.second*16 > plan.moment.end_loop)) return null;
+  const frames = Array.from({length:seconds*2}, (_,i) => Math.round(i*plan.rate/2));
+  frames.push(end);
+  return frames;
+}
+
 export function sampleAt(series, loop) {
   // Never borrow a measurement from later in the game or interpolate missing observations.
   return series.findLast(row => row.second * 16 <= loop && loop - row.second * 16 <= 15 * 16);
@@ -154,9 +166,52 @@ function supply(row) {
     ? row.food_used + "/" + row.food_made : null;
 }
 
+// Pick at most one review point per lens, once per full movie. Score legibility,
+// not threat: neither a camera nor a motion sample can tell us player intent.
+export function matchHighlights(plan, clip) {
+  const best = {};
+  for (const loop of clip?.loops || []) {
+    const cue = frameCue(clip,loop);
+    if (!cue) continue;
+    const lens = cue.hidden ? "attention" : "positioning";
+    const clear = cue.x >= .12 && cue.x <= .88 && cue.y >= .22 && cue.y <= .76;
+    const worker = /^(Probe|SCV|Drone)$/i.test(cue.unit);
+    const distance = Math.hypot(cue.x-.5,cue.y-.5);
+    const score = (clear ? 8 : 0) + (cue.moving ? 4 : 0) + (!worker && cue.moving ? 1 : 0)
+      + (Math.abs(plan.focus-loop) >= plan.rate*8 ? 2 : 0) - distance;
+    if (!best[lens] || best[lens].score < score) best[lens] = {loop,score};
+  }
+  return Object.fromEntries(Object.entries(best).map(([key,point]) => [key,point.loop]));
+}
+
+function sightingLesson(plan,clip,lens,loop) {
+  const cue = frameCue(clip,loop);
+  if (!cue || cue.hidden !== (lens === "attention") || !clip.loops.includes(loop)) return null;
+  const {hidden,unit,moving} = cue;
+  const at = clock(loop,plan.rate);
+  const earlier = clip.loops.findLast(n => n <= loop - 8*plan.rate) ?? clip.loops[0];
+  const vision = hidden ? "with fog lifted" : "in your camera view";
+  const evidence = "Enemy " + unit + " at " + at + ", " + vision + ". " +
+    (moving ? "It moved between samples." : "Use the ring to find it.");
+  const meaning = hidden
+    ? "At the same instant, this unit was hidden from your side. You couldn’t act on the observer’s information."
+    : "This unit was visible to your side. Check your route back to safety before moving toward it.";
+  const action = hidden
+    ? "Check the minimap before moving out. If this approach is dark, send a scout first."
+    : "Choose a fallback point near your defenders. Leave the way back open for your workers.";
+  return {title:hidden ? "What did the fog hide?" : "Where could you fall back?",
+    intro:"Switch views at "+at+" to check the same area.",
+    steps:[{loop,text:evidence,observer:hidden},{loop,text:meaning,observer:!hidden},
+      {loop:earlier,text:action,observer:false}]};
+}
+
 // The rail is anchored to recorded moments, independent of the playback cursor.
 // Each step selects its own frame and perspective on the same clip.
-export function coachLesson(plan, clip, lens) {
+export function coachLesson(plan, clip, lens, highlight=null) {
+  if (clip && highlight != null && (lens === "attention" || lens === "positioning")) {
+    const sighting = sightingLesson(plan,clip,lens,highlight);
+    if (sighting) return sighting;
+  }
   const {series,focus,rate} = plan;
   const loops = clip?.loops || plan.loops;
   const at = n => clock(n,rate);

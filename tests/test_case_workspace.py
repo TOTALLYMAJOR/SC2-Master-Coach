@@ -25,6 +25,53 @@ def _analysis(map_name: str = "Integrity LE"):
     }
 
 
+@pytest.mark.parametrize("fault", ["valid", "wrong_bytes", "invalid_path", "indexed", "selection", "changed", "demo"])
+def test_old_reports_need_real_reanalysis_without_assuming_identity(tmp_path, monkeypatch, fault):
+    from hashlib import sha256
+    import app as server
+    monkeypatch.setenv("SC2_MASTER_COACH_WORKSPACE", str(tmp_path))
+    original = b"local test replay"
+    digest = sha256(original).hexdigest()
+    case_id = digest[:16]
+    folder = tmp_path / case_id
+    folder.mkdir()
+    replay = folder / "replay.SC2Replay"
+    replay.write_bytes(original if fault != "wrong_bytes" else b"unrelated")
+    date = "2026-02-20T03:00:00Z"
+    manifest = dict(case_id=case_id, schema_version="1.0", created_at=date, digest_sha256=digest,
+                    replay_file="../replay.SC2Replay" if fault == "invalid_path" else replay.name)
+    if fault == "indexed":
+        manifest["metadata_revision"] = "1" * 32
+    if fault == "selection":
+        (folder / "player-selection.json").write_text("{}")
+    old = json.dumps(manifest)
+    (folder / "manifest.json").write_text(old)
+    (folder / "analysis.json").write_text("old report")
+    def parse(path):
+        assert path.read_bytes() == original
+        if fault == "changed":
+            replay.write_bytes(b"changed during parse")
+        return dict(_analysis(), source={"evidence_class":"synthetic" if fault=="demo" else "observed_replay"})
+    monkeypatch.setattr(server, "analyze_replay", parse)
+    monkeypatch.setattr(server, "enrich_replay_analysis", lambda _, doc:doc)
+    client = app.test_client()
+    url = f"/api/cases/{case_id}/rebuild"
+    assert client.post(url, headers={"Origin":"https://external.invalid"}).status_code == 403
+    result = client.post(url)
+    if fault != "valid":
+        assert result.status_code == 409
+        assert (folder / "analysis.json").read_text() == "old report"
+        assert not (folder / "learning-index.json").exists()
+        return
+    assert result.status_code == 200
+    assert load_case_records(case_id)[0]["created_at"] == date
+    assert client.post(url).status_code == 409
+    backup = next(folder.glob("legacy-report-*"))
+    assert (backup / "manifest.json").read_text() == old
+    assert (backup / "analysis.json").read_text() == "old report"
+    assert replay.read_bytes() == original and not (folder / "player-selection.json").exists()
+
+
 def test_case_workspace_persists_replay_and_analysis(tmp_path, monkeypatch):
     monkeypatch.setenv("SC2_MASTER_COACH_WORKSPACE", str(tmp_path / "workspace"))
     replay = tmp_path / "game.SC2Replay"
@@ -232,3 +279,24 @@ def test_case_metadata_survives_restart_read_path(tmp_path, monkeypatch):
     assert body["manifest"]["case_id"] == case["id"]
     assert body["analysis"]["case"]["id"] == case["id"]
     assert body["analysis"]["source"]["digest_sha256"] == replay_digest(replay)
+
+
+@pytest.mark.parametrize("name", ["analysis.json","learning-index.json","manifest.json","replay.SC2Replay"])
+def test_summary_rechecks_content_even_if_timestamps_match(tmp_path, monkeypatch, name):
+    import os
+    monkeypatch.setenv("SC2_MASTER_COACH_WORKSPACE", str(tmp_path/"cases"))
+    source = tmp_path/"one.SC2Replay"
+    source.write_bytes(b"one replay")
+    case = create_or_update_case(source, _analysis())
+    load = case_workspace.load_case_summary
+    row = load(case["id"], None)
+    row["manifest"]["map"] = "modified client label"
+    assert load(case["id"], None)["manifest"]["map"] == "Integrity LE"
+    path = Path(case["workspace"])/name
+    before = path.stat()
+    data = path.read_bytes()
+    path.write_bytes(bytes([data[0] ^ 1]) + data[1:])
+    os.utime(path, ns=(before.st_atime_ns,before.st_mtime_ns))
+    with pytest.raises(CaseIntegrityError):
+        load(case["id"], None)
+    assert app.test_client().get("/api/intel/recent").get_json()["games"][0]["recovery_required"]

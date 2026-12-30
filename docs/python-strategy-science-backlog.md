@@ -589,11 +589,52 @@ display, process and window metadata plus the existing SC2 controller.
 Check the second monitor before launch, stop only the owned replay when a
 game appears or the monitor changes, and keep completed short videos usable.
 Test both camera passes with fake controllers and the local Flask client.
-Use headless Edge to check explicit retry, no timer restart and view switching.
+Use headless Edge to check the waiting state, cancellation and view switching.
 Keep one interrupted capture in the current process to avoid trusting loose
 frames on removable D:. Outside gameplay, separately verify focus, actual
 engine shutdown, restart and playback through the result on Windows with
 the owner's permission. Record evidence under VL-5 in the proof register.
+
+**VL-5 · Automatic full-match continuation.** The owner superseded manual
+resume for requested full matches. Keep short lessons and new imports separate.
+Development depends on the existing VL-5 checkpoint, capture lock and Windows
+guard. Integration requires the original D: volume and the same selected player.
+Acceptance requires two extended displays, local SC2 and a compatible replay.
+
+- VL-5A. Queue once, interrupt twice and finish both views from saved frames.
+  Use Flask tests with controlled engine calls and an interrupted observer pass.
+- VL-5B. Never fall back to display 1 or 3. Check processes, full-screen
+  windows and display 2 through ten continuous clear seconds after each pause.
+  Use Windows guard tests for disconnects, failed probes and new game starts.
+- VL-5C. Show the wait and let the player cancel it. Check in Edge and
+  the Windows app. Verify real interruption, focus and playback separately.
+  If live capture is unsafe, record the gap and use isolated controller tests.
+
+**VL-6 · Finish the everyday replay workflow.** Integrate on the existing
+recovery checkout starting at `884840f` with the tested VL-5 continuation
+patch. Keep one writer in this checkout. Review independent draft files
+from private scratch directories before incorporating them. This extends
+the current product, without starting the separate Autopsy packet branches.
+
+| ID | Outcome and failure check | Evidence, tools and dependencies |
+| --- | --- | --- |
+| VL-6A | A requested match recovers on reopening Coach. Stop on game start, wrong disk, changed player, changed replay or missing display 2. Never rely on an unverified partial frame. | Integrator. Extend VL-5 capture and storage. Use Python checkpoint and interruption tests, real Windows guard checks and a compatible two-view SC2 recording on D: through the result. |
+| VL-6B | Show the state of saved lessons and allow recovery for eligible imports. Never choose a player for the owner. Keep short clips separate from the full-match request. | Integrator. Check real library coverage locally and use isolated browser fixtures to test waiting, failure and recovery. Depends on supported camera data and the selected player. |
+| VL-6C | Show activity over time and the correct match-average APM. Changing time or player must not mix evidence or suggest speed proves skill. | APM draft and integrator. Check sc2reader event attribution against the stored replay, boundaries with pytest and the cursor in Edge. Depends on recorded commands and replay time. |
+| VL-6D | Compare compatible local references with source and timing visible. Withhold missing or incompatible evidence and never treat a demo as a real master. | Comparison draft and integrator. Use existing case records, compatibility checks and negative fixtures. Genuine master claims require a traceable compatible source under BLK-002. |
+| VL-6E | Take one saved lesson into practice and check the same measure in a later replay. Show what changed and why unmatched games are excluded. | Practice draft and integrator. Use browser-owned practice records, controlled replay pairs and reload tests. BLK-003/004 require separate expert review and repeated real use. |
+| VL-6F | A private Windows build can reopen the workflow, present its limits and preserve user data. | Integrator. Run native safeguards, regression suites, offline Edge, packaging and a bounded Windows check. Record untested hardware behavior and PROOF-NEXT-001 separately. No new publication or human acceptance is implied. |
+
+**VL-6 checkpoint · 2026-12-30.** See the [local evidence and limitations](project/PROOF.md#vl-6-everyday-replay-workflow).
+VL-6A–E have implementation and local checks. VL-6F includes the
+illustrated manual, export and Windows package qualification. Python, Node
+and isolated Edge replay checks precede the exact-build test. The genuine
+smoke test refused an uncommitted source tree even though parsing and
+persistence passed. Repeat it against a clean copy of the exact commit
+and artifact. Preserve unrelated files in the working checkout.
+Leave the owner test, microphone or explicit manual fallback and a live
+game transition on the target machine under PROOF-NEXT-001. No new proof
+event, release decision or expert-comparison claim.
 
 **Player guide for VL-4 · 2026-12-29.** Extend the existing shell with Help
 for the current screen. Use one HTML source for the on-screen topics and

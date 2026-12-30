@@ -25,6 +25,25 @@ class CaptureUnavailable(RuntimeError):
     """Raised when a real SC2 engine frame cannot be produced locally."""
 
 
+MAP_MESSAGE = "SC2 map unavailable locally. Explore the replay data or retry after restoring the map in SC2."
+
+
+class MissingReplayMap(CaptureUnavailable):
+    """An engine-reported map error. Keep machine paths out of the response."""
+
+
+class MissingReplayBuild(CaptureUnavailable):
+    """Only expose a numeric build identifier in player-facing failure messages."""
+
+    def __init__(self, build, message):
+        super().__init__(message)
+        self.build = int(build)
+        self.help_text = (
+            f"This replay needs SC2 build {self.build}, which is missing on this PC. "
+            "The replay timeline and report are still available."
+        )
+
+
 @dataclass(frozen=True)
 class CaptureRequest:
     replay_path: Path
@@ -37,6 +56,7 @@ class CaptureRequest:
     height: int = 720
     moment_key: str = "moment"
     game_loop: int | None = None
+    expected_digest: str | None = None
 
 
 def _safe_name(value: str) -> str:
@@ -183,7 +203,7 @@ def _select_replay_run_config(replay_data: bytes):
         return default_config, replay_version, "latest-alias"
 
     available = ", ".join(str(x) for x in installed[-8:]) or "none detected"
-    raise CaptureUnavailable(
+    raise MissingReplayBuild(replay_build,
         f"Replay {getattr(replay_version, 'game_version', 'unknown')} requires "
         f"SC2 Base{replay_build:05d}, but that local binary was not found. "
         f"Installed Base builds: {available}. Launch Battle.net, update StarCraft II, "
@@ -313,6 +333,8 @@ def _replay_controller(req: CaptureRequest, *, clip=False, observer=False, rende
 
     base_run_config = run_configs.get()
     replay_data = base_run_config.replay_data(str(replay_path))
+    if req.expected_digest and sha256(replay_data).hexdigest() != req.expected_digest:
+        raise CaptureUnavailable("The selected replay changed before recording.")
     run_config, replay_version, version_resolution = _select_replay_run_config(replay_data)
     runtime_context = _configure_windows_runtime(run_config) if os.name == "nt" else None
 
@@ -331,12 +353,13 @@ def _replay_controller(req: CaptureRequest, *, clip=False, observer=False, rende
         interface.render.minimap_resolution.y = 180
 
     size = max(640, req.width), max(480, req.height)
-    screen, options = play_guard.launch_options(size)
-    process = run_config.start(want_rgb=render, window_size=size, **options)
-    with process as controller:
-        if screen is not None:
-            controller = play_guard.WatchedController(controller, screen, process.pid)
-        info = controller.replay_info(replay_data)
+    with play_guard.render_engine(run_config, size, render) as controller:
+        try:
+            info = controller.replay_info(replay_data)
+        except Exception as exc:
+            if "failed to open the map archive" in str(exc).lower():
+                raise MissingReplayMap(MAP_MESSAGE) from exc
+            raise
         map_data = None
         map_data_error = None
         if info.local_map_path:
@@ -886,8 +909,18 @@ def _render_pass(controller, samples, observer, req, staging, enemies, sightings
             if movie is not None:
                 length = int.from_bytes(staging.read(4), "little")
                 if not 0 < length <= req.width * req.height * 4 + 65536:
+                    if checkpoint is not None and "store" in checkpoint:
+                        from capture_checkpoint import InvalidProgress
+                        raise InvalidProgress("Invalid saved frame. Reopen Full match to restart.")
                     raise CaptureUnavailable("Invalid temporary frame.")
-                frame = BytesIO(staging.read(length))
+                data = staging.read(length)
+                if checkpoint is not None and "player_index" in checkpoint:
+                    offset, size, digest = checkpoint["player_index"][index]
+                    if (offset + size != staging.tell() or size != length + 4 or len(data) != length
+                            or sha256(data).hexdigest() != digest):
+                        from capture_checkpoint import InvalidProgress
+                        raise InvalidProgress("A saved player frame changed. Select Full match to restart.")
+                frame = BytesIO(data)
             with Image.open(frame) as player:
                 pair.paste(player, (0, 0))
                 visible = (set(json.loads(player.info["visible_tags"])) if sightings is None
@@ -913,6 +946,8 @@ def _render_pass(controller, samples, observer, req, staging, enemies, sightings
             image = BytesIO()
             view.save(image, format="PNG", compress_level=1, pnginfo=info)
             raw = image.getvalue()
+            if checkpoint is not None and "player_index" in checkpoint:
+                checkpoint["player_index"].append((staging.tell(), len(raw) + 4, sha256(raw).hexdigest()))
             staging.write(len(raw).to_bytes(4, "little"))
             staging.write(raw)
         else:
@@ -924,6 +959,9 @@ def _render_pass(controller, samples, observer, req, staging, enemies, sightings
             if observer:
                 checkpoint["tracking"] = (previous, focus)
                 checkpoint["cursor"] = staging.tell()
+            store = checkpoint.get("store")
+            if store and not terminal and index + 1 < len(samples) and (index == 0 or (index + 1) % store.interval == 0):
+                store.save(checkpoint)
         if progress is not None:
             progress(phase, index + 1, len(samples))
         if terminal:
@@ -978,11 +1016,17 @@ def capture_full_match(req: CaptureRequest, *, duration_seconds: int, fps: int,
             camera_loop = track[0][0]
             first = camera_loop + 1
             loops, samples = _camera_samples(track, first, last, loops_per_second, fps)
-            identity = (sha256(runtime.replay_data).digest(), req.player_id, fps, loops_per_second,
+            identity = (sha256(runtime.replay_data).hexdigest(), req.player_id, fps, loops_per_second,
                         req.width, req.height, first, last)
             if checkpoint.setdefault("identity", identity) != identity:
+                if "store" in checkpoint:
+                    from capture_checkpoint import InvalidProgress
+                    raise InvalidProgress("The paused replay or settings changed.")
                 raise CaptureUnavailable("The paused replay or settings changed.")
-            if "work" not in checkpoint:
+            store = checkpoint.get("store")
+            if store:
+                checkpoint["work"], checkpoint["movie"] = store.streams(checkpoint)
+            elif "work" not in checkpoint:
                 stack = checkpoint["files"]
                 checkpoint["work"] = stack.enter_context(TemporaryFile(dir=req.output_dir, buffering=8 << 20))
                 checkpoint["movie"] = stack.enter_context((req.output_dir / "views.mjpg").open("xb", buffering=8 << 20))
@@ -999,6 +1043,8 @@ def capture_full_match(req: CaptureRequest, *, duration_seconds: int, fps: int,
                              enemies, None, cues, progress=progress, movie=movie, frames=frames,
                              terminal=terminal, checkpoint=checkpoint)
                 endings.append(terminal[0] if terminal else last)
+                if store and not observer:
+                    store.save(checkpoint)
             movie.close()
             work.close()
             # SC2 can report a winner before the archive's trailing loops.

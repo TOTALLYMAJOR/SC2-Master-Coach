@@ -82,9 +82,12 @@ def test_lesson_route_waits_for_game_and_reuses_only_its_own_window(local_client
 
     def capture(req, *, start_loop, end_loop, fps, loops_per_second):
         calls.append((req.player_id, start_loop, end_loop))
-        for i in range(2):
+        loops = [start_loop]
+        while loops[-1] < end_loop:
+            loops.append(min(end_loop, start_loop + round(len(loops) * loops_per_second / fps)))
+        for i in range(len(loops)):
             (req.output_dir / f"{i:06d}.jpg").write_bytes(b"test pair")
-        return {"loops": [start_loop, end_loop], "player_id": req.player_id,
+        return {"loops": loops, "player_id": req.player_id,
                 "fps": fps, "loops_per_second": loops_per_second,
                 "actual_game_render": True, "width": 1280, "height": 360}
 
@@ -101,3 +104,23 @@ def test_lesson_route_waits_for_game_and_reuses_only_its_own_window(local_client
     monkeypatch.setattr(api, "_game_open", lambda: True)
     assert local_client.post(endpoint, json=body).get_json() == first.get_json()
     assert calls == [(2, window["start_loop"], window["end_loop"])]
+
+
+def test_lesson_rejects_endpoints_without_intervening_frames(local_client, tmp_path, monkeypatch):
+    import master_intel as api
+
+    url, _ = _clip_case(local_client, tmp_path)
+    lesson = local_client.get(url).get_json()["learning"]["lesson_moment"]
+    endpoint = f"{url}/clips/{lesson['key']}"
+
+    def sparse(req, *, start_loop, end_loop, fps, loops_per_second):
+        for index in (0, 1):
+            (req.output_dir / f"{index:06d}.jpg").write_bytes(b"test pair")
+        return {"loops": [start_loop, end_loop], "player_id": req.player_id,
+                "fps": fps, "loops_per_second": loops_per_second,
+                "actual_game_render": True, "width": 1280, "height": 360}
+
+    monkeypatch.setattr(api.renderer, "capture_replay_clip", sparse)
+    monkeypatch.setattr(api, "_game_open", lambda: False)
+    assert local_client.post(endpoint, json={"player_pid": "2"}).status_code == 503
+    assert local_client.post(endpoint, json={"player_pid": "2", "saved_only": True}).status_code == 409

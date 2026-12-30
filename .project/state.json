@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "reconciledOn": "2026-12-29",
+  "reconciledOn": "2026-12-30",
   "verificationPolicy": {
     "maxVerificationAgeDays": 30,
     "semanticPromotionAuthority": "Project owner or explicitly authorized maintainer",
@@ -16,7 +16,7 @@
     "stage": "Windows v1.14.0 published on GitHub. Clean-machine operation and owner acceptance are UNVERIFIED.",
     "deploymentTarget": "Unsigned per-user Windows desktop application with a loopback-only Flask service and embedded web UI.",
     "currentDeployment": "UNVERIFIED",
-    "reconciledFromCommit": "cf59e130b01b3333b47b3ba7f31c5b8212f48917",
+    "reconciledFromCommit": "884840f36b6e579d6798ac296f026e3fde562ade",
     "activeBranchAtReconciliation": "recovery/wsl/sc2-master-coach",
     "portfolioMembership": "UNVERIFIED"
   },
@@ -953,7 +953,7 @@
   ],
   "nextActions": [
     {"id": "ACT-002", "order": 1, "action": "Retain the private 1.14.0 exact-SHA Windows artifact, manifest, checksums, dependency inventory, and provider receipt; no tag or public release is required for personal use.", "proofEventId": "PROOF-NEXT-001"},
-    {"id": "ACT-003", "order": 2, "action": "Keep SC2 rendering paused until the owner resumes it outside gameplay. Verify that Coach and capture stay on the second monitor without taking focus, a detected game stops capture, and interrupted frames resume only on request. After VL-5 capture and package checks, retest the 306cc86 replay scenario and a second import. Check case, player, practice persistence, lens changes, same-time views, match APM, the difference between lesson and match clocks, survival and main-base suggestions and the synchronized 1v1 reminder. Have the player explain the drill and distinguish reconstruction, engine frames and manual reports without coaching. Record any use of Help separately.", "proofEventId": "PROOF-NEXT-001"},
+    {"id": "ACT-003", "order": 2, "action": "Retest the real replay and a second import on clean Windows using the exact private build. Repeat VL-6 display 2 checks during actual game transitions and test reconnecting the original D: drive. Verify both views through the SC2 result, lesson and match timing, selected player, recent and average APM, survival and main-base suggestions, timed practice and session recovery. Ask the player to explain the next action and distinguish reconstruction, engine frames and manual reports without coaching. Record any use of Help separately.", "proofEventId": "PROOF-NEXT-001"},
     {"id": "ACT-004", "order": 3, "action": "Record human comprehension and acceptance against the bounded coaching outcome.", "proofEventId": "PROOF-NEXT-001"},
     {"id": "ACT-006", "order": 4, "action": "Prepare the replay acceptance rubric, labeled synthetic fixtures, and reviewed Git baseline in parallel with the existing walkthrough. Track stream status and evidence in the canonical backlog.", "proofEventId": "PROOF-AUTOPSY-001"},
     {"id": "ACT-005", "order": 5, "action": "After PROOF-NEXT-001 is reconciled and the bounded implementation packet is approved, establish the shared SC2API-002 and Autopsy evidence contract before parallel implementation.", "proofEventId": "PROOF-AUTOPSY-001"},

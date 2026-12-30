@@ -12,6 +12,7 @@ import webview
 from waitress import create_server
 
 from app import app
+from master_intel import resume_pending_renders
 import play_guard
 
 
@@ -153,6 +154,7 @@ def main() -> None:
 
     if os.name == "nt":
         window.events.shown += lambda: threading.Thread(target=_protect_display, args=(window,), daemon=True).start()
+        window.events.shown += lambda: resume_pending_renders(app)
     try:
         webview.start(
             debug=False,

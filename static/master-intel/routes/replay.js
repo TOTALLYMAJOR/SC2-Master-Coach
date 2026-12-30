@@ -2,6 +2,7 @@ import { mountCheckpoint } from "./checkpoint-view.js";
 import { captureClips, clipMarkup } from "./replay-clips.js";
 import { summarizeProgress, weeklyPlan } from "./team-progress.js";
 import { mountBuildOrders } from "./build-orders.js";
+import { isLessonFocus, lessonObservation, replayStamp } from "./lesson-followup.js";
 
 function playerRows(players, selectedPid, app) {
   if (!Array.isArray(players) || !players.length) return '<p class="notice warn">Player metadata is unavailable for this replay.</p>';
@@ -343,7 +344,7 @@ function teamObservation(code, original, evaluation) {
     : { status: "not-observed", title: `${label} did not recur before 5:00`, detail: `Original game ${before}. No qualifying window in this opening. Repeat the drill to see whether the pattern holds.` };
 }
 
-export function replayFollowup(analysis, caseId, playerPid, learning, activeDrill, manifest = null, origin = null) {
+export function replayFollowup(analysis, caseId, playerPid, learning, activeDrill, manifest = null, origin = null, selectionAuthority = null) {
   if (!activeDrill?.focusCode || !activeDrill.sourceCaseId || String(activeDrill.sourceCaseId) === String(caseId)) return null;
   if (!playerPid || analysis?.source?.evidence_class !== "observed_replay") return { status: "withheld", title: "Follow-up withheld", detail: "Select your identity in an observed replay before evaluating this practice target." };
   const selected = selectedAnalysis(analysis, playerPid);
@@ -389,6 +390,11 @@ export function replayFollowup(analysis, caseId, playerPid, learning, activeDril
     return { status: "withheld", title: "Different 3v3 conditions", detail: `Original game → this game: ${differences}. Use a later replay matching the original conditions.` };
   }
   if (mismatches.length) return { status: "withheld", title: "Not a comparable follow-up", detail: `Different or missing ${mismatches.map(([label]) => label).join(", ")}. Keep this replay separate from the active target's evidence.` };
+  if (isLessonFocus(activeDrill)) {
+    return lessonObservation(activeDrill, origin, {
+      analysis, caseId, manifest, learning, selected_player_pid: playerPid, selection_authority: selectionAuthority,
+    });
+  }
   const sourcePlayedAt = Date.parse(activeDrill.sourcePlayedAt || "");
   const targetPlayedAt = Date.parse(analysis.replay?.date || manifest?.played_at || "");
   if (!Number.isFinite(sourcePlayedAt) || !Number.isFinite(targetPlayedAt)) {
@@ -1132,6 +1138,7 @@ export async function render({ root, route, app, lesson = null }) {
   let caseError = null;
   let sessionFallback = false;
   let selectionRecoveryRequired = false;
+  let selectionAuthority = null;
   try {
     const result = await app.api.caseDetail(caseId, selectedPid);
     if (token !== app.state.routeToken) return;
@@ -1140,6 +1147,7 @@ export async function render({ root, route, app, lesson = null }) {
     learning = result.learning;
     selectedPid = result.selected_player_pid || null;
     selectionRecoveryRequired = Boolean(result.selection_recovery_required);
+    selectionAuthority = selectionRecoveryRequired ? null : result.selection_authority;
     if (analysis.players?.length === 6) app.rememberReplayPlayer(caseId, selectedPid);
   } catch (error) {
     caseError = error;
@@ -1181,12 +1189,13 @@ export async function render({ root, route, app, lesson = null }) {
   const activeDrill = app.getActiveDrill();
   const autopsyDrill = selectedPid && !sessionFallback ? correctionDrill(analysis, caseId, selectedPid, learning, manifest) : null;
   let origin = null;
-  if (activeDrill?.sourceMatchup?.startsWith("3v3") && activeDrill.sourceCaseId !== caseId && selectedPid && observed && !sessionFallback) {
+  const lessonFocus = isLessonFocus(activeDrill);
+  if ((lessonFocus || activeDrill?.sourceMatchup?.startsWith("3v3")) && activeDrill.sourceCaseId !== caseId && selectedPid && observed && !sessionFallback) {
     origin = await app.api.caseDetail(activeDrill.sourceCaseId).catch(() => null);
     if (token !== app.state.routeToken) return;
     if (origin) app.rememberReplayPlayer(activeDrill.sourceCaseId, origin.selected_player_pid);
   }
-  const followup = replayFollowup(analysis, caseId, selectedPid, learning, activeDrill, manifest, origin);
+  const followup = replayFollowup(analysis, caseId, selectedPid, learning, activeDrill, manifest, origin, selectionAuthority);
   if (followup && activeDrill && ["met", "missed", "needs-report", "not-observed"].includes(followup.status)) {
     const targetPlayedAt = analysis.replay?.date || manifest?.played_at || null;
     const targetDigest = analysis.source?.digest_sha256 || selectedAnalysis(analysis, selectedPid).hard_data?.fact_envelope?.source?.digest_sha256 || manifest?.digest_sha256 || caseId;
@@ -1199,8 +1208,8 @@ export async function render({ root, route, app, lesson = null }) {
       targetDigest: String(targetDigest),
       sourcePlayerPid: String(activeDrill.playerPid),
       targetPlayerPid: String(selectedPid),
-      sourcePlayedAt: activeDrill.sourcePlayedAt,
-      targetPlayedAt,
+      sourcePlayedAt: lessonFocus ? replayStamp(activeDrill.sourcePlayedAt) : activeDrill.sourcePlayedAt,
+      targetPlayedAt: lessonFocus ? replayStamp(targetPlayedAt) : targetPlayedAt,
       drillCreatedAt: activeDrill.createdAt,
       focusCode: activeDrill.focusCode,
       criterion: activeDrill.successCriterion || activeDrill.measure,
@@ -1212,7 +1221,8 @@ export async function render({ root, route, app, lesson = null }) {
   }
 
   if (lesson && observed && selectedPid && !sessionFallback && !selectionRecoveryRequired) {
-    lesson({root, app, caseId, analysis, learning, manifest, selectedPid, drill: autopsyDrill});
+    lesson({root, app, caseId, analysis, learning, manifest, selectedPid, drill: autopsyDrill,
+      focusCheck: lessonFocus ? followup : null});
     return;
   }
   root.innerHTML = `
@@ -1220,6 +1230,7 @@ export async function render({ root, route, app, lesson = null }) {
       <div><span class="eyebrow">${observed ? "Replay Autopsy" : authorityLabel}</span><h1>${app.safe(manifest.display_name || manifest.source_filename || "Analyzed replay")}</h1><p>${app.safe([selectedPlayer?.name || selectedPlayer?.display_name, app.formatDuration(duration)].filter(Boolean).join(" · "))}</p></div>
       <div class="button-row">
         ${observed && !lesson && !sessionFallback ? `<a class="button primary" href="${app.routePath("video", caseId)}">Video lesson</a>` : ""}
+        ${observed && selectedPid && !sessionFallback && !selectionRecoveryRequired ? `<a class="button secondary" href="#/compare?case=${encodeURIComponent(caseId)}">Compare openings</a>` : ""}
         <button class="button secondary" id="replayImportAnother">Import replay</button>
       </div>
     </section>

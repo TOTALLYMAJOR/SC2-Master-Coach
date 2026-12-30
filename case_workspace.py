@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+from collections import OrderedDict
 from datetime import datetime, timezone
+from threading import Lock
 from hashlib import sha256
 from pathlib import Path
 from typing import Any
@@ -133,7 +135,11 @@ def persist_case_records(
 
 def load_case_records(case_id: str) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
     """Read a replay case only when replay and metadata identities are coherent."""
-    target = case_directory(case_id)
+    raw, hashes = _read_records(case_directory(case_id))
+    return _decode_records(case_id, raw, hashes)
+
+
+def _read_records(target: Path):
     paths = {
         "manifest.json": target / "manifest.json",
         "analysis.json": target / "analysis.json",
@@ -141,12 +147,25 @@ def load_case_records(case_id: str) -> tuple[dict[str, Any], dict[str, Any], dic
     }
     if not any(path.exists() for path in paths.values()):
         raise FileNotFoundError("Replay case was not found.")
-    raw: dict[str, bytes] = {}
-    values: dict[str, dict[str, Any]] = {}
+    raw = {}
     for name, path in paths.items():
         try:
             raw[name] = path.read_bytes()
-            value = json.loads(raw[name].decode("utf-8"))
+        except OSError as exc:
+            raise CaseIntegrityError(f"{name} is missing or corrupt.") from exc
+    replay = target / "replay.SC2Replay"
+    if not replay.is_file():
+        raise CaseIntegrityError("Stored replay does not match the manifest digest.")
+    hashes = {name: sha256(data).hexdigest() for name, data in raw.items()}
+    hashes["replay"] = replay_digest(replay)
+    return raw, hashes
+
+
+def _decode_records(case_id, raw, hashes):
+    values = {}
+    for name, data in raw.items():
+        try:
+            value = json.loads(data.decode("utf-8"))
         except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise CaseIntegrityError(f"{name} is missing or corrupt.") from exc
         if not isinstance(value, dict):
@@ -169,8 +188,7 @@ def load_case_records(case_id: str) -> tuple[dict[str, Any], dict[str, Any], dic
     ):
         raise CaseIntegrityError("Manifest identity is invalid.")
 
-    replay_path = target / "replay.SC2Replay"
-    if not replay_path.is_file() or replay_digest(replay_path) != digest:
+    if hashes["replay"] != digest:
         raise CaseIntegrityError("Stored replay does not match the manifest digest.")
 
     expected_identity = _record_identity(
@@ -195,9 +213,49 @@ def load_case_records(case_id: str) -> tuple[dict[str, Any], dict[str, Any], dic
         claimed = str(entry.get("sha256") or "") if isinstance(entry, dict) else ""
         if not re.fullmatch(r"[a-f0-9]{64}", claimed):
             raise CaseIntegrityError(f"Manifest hash for {name} is invalid.")
-        if sha256(raw[name]).hexdigest() != claimed:
+        if hashes[name] != claimed:
             raise CaseIntegrityError(f"{name} does not match the committed manifest hash.")
     return manifest, analysis, learning
+
+
+# Only small, immutable summaries are retained. Re-hash the original replay and
+# all three metadata files on every read, even on file systems with coarse clocks.
+_summary_lock = Lock()
+_summaries = OrderedDict()
+
+
+def load_case_summary(case_id: str, player_pid: str | None) -> dict:
+    target = case_directory(case_id)
+    raw, hashes = _read_records(target)
+    key = (target, case_id, player_pid, tuple(hashes.items()))
+    with _summary_lock:
+        hit = _summaries.get(key)
+        if hit is not None:
+            _summaries.move_to_end(key)
+            return json.loads(hit)
+    manifest, analysis, _ = _decode_records(case_id, raw, hashes)
+    source = analysis.get("source") or {}
+    matchup = team_matchup(analysis)
+    index = None
+    if player_pid and player_pid in (analysis.get("analysis_by_player") or {}):
+        try:
+            entry = build_case_learning_index(analysis, player_pid, team_history=bool(matchup))
+            if entry.get("status") == "calculated":
+                index = entry
+        except (ValueError, TypeError, KeyError):
+            pass  # A report can be readable without supporting personal history.
+    summary = {
+        "manifest": manifest, "lineup": matchup, "history": index,
+        "played_at": (analysis.get("replay") or {}).get("date"),
+        "source": str(source.get("evidence_class") or "unknown"),
+    }
+    encoded = _json_bytes(summary)
+    if len(encoded) <= 64 * 1024:
+        with _summary_lock:
+            _summaries[key] = encoded
+            if len(_summaries) > 128:
+                _summaries.popitem(last=False)
+    return summary
 
 
 def replay_digest(path: str | Path) -> str:
@@ -218,7 +276,57 @@ def case_directory(case_id: str) -> Path:
     return path
 
 
-def create_or_update_case(replay_path: str | Path, analysis: dict[str, Any]) -> dict[str, Any]:
+def legacy_replay(case_id: str, limit: int) -> tuple[Path, dict]:
+    """Recognize only pre-index imports that still have the exact original bytes."""
+    root = workspace_root().resolve()
+    target = case_directory(case_id)
+    if target != root / case_id or not re.fullmatch(r"[a-f0-9]{16}", case_id):
+        raise CaseIntegrityError("Re-import the original replay.")
+    replay = target / "replay.SC2Replay"
+    manifest = target / "manifest.json"
+    analysis = target / "analysis.json"
+    if (any(os.path.lexists(target / name) for name in ("learning-index.json", "player-selection.json"))
+            or any(p.is_symlink() or p.resolve() != p for p in (manifest, analysis, replay, target / "frames"))
+            or not all(p.is_file() for p in (manifest, analysis, replay))
+            or manifest.stat().st_size > 512 * 1024 or not 0 < replay.stat().st_size <= limit):
+        raise CaseIntegrityError("Only unindexed legacy replays can be rebuilt.")
+    doc = json.loads(manifest.read_bytes())
+    if (not isinstance(doc, dict) or doc.get("schema_version") not in ("1.0", "1.1")
+            or any(name in doc for name in ("metadata_revision", "metadata_files", "learning_index_file"))
+            or doc.get("case_id") != case_id or doc.get("replay_file") != replay.name
+            or not isinstance(doc.get("digest_sha256"), str)
+            or not doc["digest_sha256"].startswith(case_id)
+            or doc["digest_sha256"] != replay_digest(replay)):
+        raise CaseIntegrityError("Re-import the original replay.")
+    return replay, doc
+
+
+def rebuild_legacy_case(case_id: str, limit: int, analyze) -> None:
+    """Reparse a verified local copy, preserving both old reports and all footage."""
+    replay, manifest = legacy_replay(case_id, limit)
+    with tempfile.TemporaryDirectory(prefix="sc2-coach-rebuild-") as folder:
+        source = Path(folder) / replay.name
+        shutil.copyfile(replay, source)
+        if replay_digest(source) != manifest["digest_sha256"]:
+            raise CaseIntegrityError("Replay changed before analysis.")
+        fresh = analyze(source)
+        if (fresh.get("source") or {}).get("evidence_class") != "observed_replay":
+            raise CaseIntegrityError("A new, observed report is required.")
+        if (legacy_replay(case_id, limit)[1] != manifest or replay_digest(source) != manifest["digest_sha256"]):
+            raise CaseIntegrityError("Replay changed during analysis.")
+        target = replay.parent
+        backup = target / ("legacy-report-" + uuid.uuid4().hex)
+        backup.mkdir()
+        for name in ("manifest.json", "analysis.json"):
+            shutil.copyfile(target / name, backup / name)
+            if replay_digest(backup / name) != replay_digest(target / name):
+                raise CaseIntegrityError("Could not preserve the original reports.")
+        # No identity is inferred. The fresh index will remain unselected.
+        create_or_update_case(source, fresh, legacy=manifest)
+        load_case_records(case_id)
+
+
+def create_or_update_case(replay_path: str | Path, analysis: dict[str, Any], *, legacy=None) -> dict[str, Any]:
     source = Path(replay_path).expanduser().resolve()
     digest = replay_digest(source)
     case_id = digest[:16]
@@ -229,6 +337,8 @@ def create_or_update_case(replay_path: str | Path, analysis: dict[str, Any]) -> 
 
     stored_replay = target / "replay.SC2Replay"
     stored_digest = replay_digest(stored_replay) if stored_replay.is_file() else None
+    if legacy is not None and (digest != legacy.get("digest_sha256") or stored_digest != digest):
+        raise CaseIntegrityError("The stored copy changed during recovery.")
     if stored_digest != digest:
         temporary_replay: Path | None = None
         try:
@@ -277,11 +387,14 @@ def create_or_update_case(replay_path: str | Path, analysis: dict[str, Any]) -> 
             hard_data_source["ingested_at"] = now
     learning_index = build_case_learning_index(analysis)
     learning_index_file = "learning-index.json"
+    imported = (legacy or {}).get("created_at")
+    if not isinstance(imported, str) or not re.fullmatch(r"[0-9T:.+Z-]{10,40}", imported):
+        imported = _existing_created_at(case_id, digest)
     manifest = {
         "schema_version": "1.1",
         "case_id": case_id,
         "digest_sha256": digest,
-        "created_at": _existing_created_at(case_id, digest) or now,
+        "created_at": imported or now,
         "updated_at": now,
         "source_filename": source.name,
         "display_name": (

@@ -30,16 +30,30 @@ export const api = {
   matchProgress(caseId, key) {
     return request(`/api/intel/cases/${encodeURIComponent(caseId)}/matches/${encodeURIComponent(key)}`);
   },
-  fullMatch(caseId, pid, key) {
+  videoJobs() { return request("/api/intel/video-jobs"); },
+  videoLibrary() { return request("/api/intel/video-library"); },
+  rebuildCase(caseId) {
+    return request("/api/cases/"+encodeURIComponent(caseId)+"/rebuild", {method:"POST"});
+  },
+  cancelVideo(id) {
+    return request("/api/intel/video-jobs/"+encodeURIComponent(id)+"/cancel", {method:"POST"});
+  },
+  fullMatch(caseId, pid, key, savedOnly=false) {
     return request(`/api/intel/cases/${encodeURIComponent(caseId)}/matches/${encodeURIComponent(key)}`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({player_pid: String(pid)}),
+      body: JSON.stringify({player_pid: String(pid), background: !savedOnly, saved_only: savedOnly}),
     });
   },
-  captureClip(caseId, pid, key) {
+  cancelMatchWait(caseId, key, waitId) {
+    return request(`/api/intel/cases/${encodeURIComponent(caseId)}/matches/${encodeURIComponent(key)}/cancel-wait`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({wait_id: waitId}),
+    });
+  },
+  captureClip(caseId, pid, key, options={}) {
     return request(`/api/intel/cases/${encodeURIComponent(caseId)}/clips/${encodeURIComponent(key)}`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({player_pid: String(pid)}),
+      body: JSON.stringify({...options,player_pid: String(pid)}),
     });
   },
   captureReplayMoment(payload) {
@@ -53,7 +67,7 @@ export const api = {
     return request(`/api/intel/cases/${encodeURIComponent(caseId)}/player-selection`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ player_pid: String(playerPid) }),
+      body: JSON.stringify({ player_pid: String(playerPid), prepare_lesson: true }),
     });
   },
   offlinePolicy() { return request("/api/intel/offline-policy"); },

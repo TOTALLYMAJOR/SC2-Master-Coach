@@ -1,5 +1,6 @@
+import { bindActivity } from "../activity.js";
 import { render as report } from "./replay.js";
-import { lessonPlan, validClip, validMatch, clock, reading, sampleAt, frameCue, markerAt, coachLesson, fieldAdvice, lessonReminder } from "../lesson.js";
+import { lessonPlan, validClip, validMatch, clock, reading, sampleAt, dataTrack, frameCue, markerAt, coachLesson, matchHighlights, fieldAdvice, lessonReminder } from "../lesson.js";
 
 const lastKey = "sc2-master-coach:video-case:v1";
 
@@ -15,7 +16,7 @@ export async function render({root, route, app}) {
     }
   }
   if (!id) {
-    root.innerHTML = '<section class="panel"><h1>Video lessons</h1><p>Import a replay and choose your player to review a short moment.</p><button class="button primary">Import replay</button></section>';
+    root.innerHTML = '<section class="panel"><h1>Video lessons</h1><p>Import a replay and choose your player to review a short moment.</p><button class="button primary">Import replay</button> <a class="button secondary" href="#/home?library=video">My replays</a></section>';
     root.querySelector("button").onclick = app.chooseReplay;
     return;
   }
@@ -36,7 +37,7 @@ const lenses = {
 };
 const thumb = (observer=false) => `<span class="vl-thumb${observer ? " observer" : ""}"><img alt="" hidden><span data-stamp></span></span>`;
 
-function layout(plan, analysis, link, choices, canSave, esc) {
+function layout(plan, analysis, link, choices, canSave, esc, focusCheck) {
   const {caseId,pid,map,matchup,matchApm} = plan;
   const score = matchApm === null ? "—" : matchApm;
   const apmTitle = matchApm === null ? "Actions per minute unavailable in this replay"
@@ -50,13 +51,14 @@ function layout(plan, analysis, link, choices, canSave, esc) {
           <select aria-label="Review player" data-player>${choices}</select>
           ${plan.match ? `<button data-match title="Prepare both views on D: at 8 fps, then play from the first recorded camera.">Full match · ${esc(analysis.replay.duration)}</button>` :
             analysis.replay?.duration ? `<span>${esc(analysis.replay.duration)} game</span>` : ""}
-          <a href="${esc(link)}">Full report</a><button data-import>Import replay</button>
+          <a href="${esc(link)}">Full report</a><a href="#/home?library=video">My replays</a><button data-import>Import replay</button>
+          ${focusCheck ? `<a href="#/practice?replay=${encodeURIComponent(caseId)}">${focusCheck.status === "withheld" ? "Why this game differs" : "Check saved focus"}</a>` : ""}
         </div>
       </div>
       <div class="vl-lenses" role="group" aria-label="Coach lens">
         ${Object.entries(lenses).map(([id,[name,key,desc]]) => `
           <button data-lens="${id}" aria-pressed="false">${icon(key,36)}
-            <span><b>${name}</b><small>${desc}</small></span></button>`).join("")}
+            <span><b>${name}<span data-lens-time></span></b><small>${desc}</small></span></button>`).join("")}
       </div>
     </div>
     <div class="vl-content">
@@ -87,6 +89,7 @@ function layout(plan, analysis, link, choices, canSave, esc) {
               <span data-workers>${icon("workers")}<b></b></span>
               <span data-minerals>${icon("gem")}<b></b></span>
               <span data-apm title="${apmTitle}" aria-label="${apmTitle} · ${score}">${icon("pointer")}<b>${score} APM</b> · match avg</span>
+              <span data-activity role="img" hidden></span>
             </div>
           </div>
           <div class="vl-controls">
@@ -99,7 +102,7 @@ function layout(plan, analysis, link, choices, canSave, esc) {
             <button data-speed aria-label="Half speed" title="Toggle half speed" aria-pressed="false">1×</button>
             <button data-full aria-label="Full screen" title="Full screen">${icon("full",21)}</button>
           </div>
-          <div class="vl-status"><span role="status">Preparing local footage. Replay data is ready to play.</span><button hidden data-retry>Retry footage</button></div>
+          <div class="vl-status"><span role="status">Loading your lesson…</span><button hidden data-retry>Retry footage</button><button hidden data-stop>Stop recording</button></div>
         </div>
         <div class="vl-compare">
           <div class="vl-label">Frame comparison <span data-same></span></div>
@@ -108,7 +111,8 @@ function layout(plan, analysis, link, choices, canSave, esc) {
             <strong>VS</strong>
             <button data-side="observer">${thumb(true)}<span><b>Observer view</b><span data-vision></span></span></button>
           </div>
-          <div data-wait>Frame comparison needs both captured views. Explore the recorded supply timeline while you wait.</div>
+          <div data-wait><span>Both camera views need footage. You can still review recorded data.</span>
+            <button data-timeline hidden>Full timeline</button></div>
         </div>
       </div>
       <aside class="vl-right" aria-label="Coaching lesson">
@@ -184,7 +188,7 @@ function mount(context) {
   if (!plan) {
     root.innerHTML = `<section class="panel"><h1>Video unavailable for this player</h1>
       <p>This replay has no matching timed evidence for a clip. You can still inspect its report.</p>
-      <a class="button primary" href="${link}">Open report</a> <button class="button secondary">Import another replay</button></section>`;
+      <a class="button primary" href="${link}">Open report</a> <button class="button secondary">Import another replay</button> <a class="button secondary" href="#/home?library=video">My replays</a></section>`;
     root.querySelector("button").onclick = app.chooseReplay;
     return;
   }
@@ -192,7 +196,7 @@ function mount(context) {
   const choices = analysis.players.map(row =>
     `<option value="${esc(String(row.pid))}" ${String(row.pid) === pid ? "selected" : ""}>${esc(row.name || row.display_name || "Player "+row.pid)}</option>`).join("");
   const canSave = plan.supported && drill && String(drill.playerPid) === pid && drill.sourceCaseId === caseId;
-  root.innerHTML = layout(plan,analysis,link,choices,canSave,esc);
+  root.innerHTML = layout(plan,analysis,link,choices,canSave,esc,context.focusCheck);
   const panel = root.querySelector(".vl");
   const el = selector => panel.querySelector(selector);
   const all = selector => panel.querySelectorAll(selector);
@@ -206,6 +210,7 @@ function mount(context) {
   const marks = el(".vl-marks");
   const matchButton = el("[data-match]");
   let shortClip, matchClip, preparing = false;
+  let highlights = {};
   let lens = "economy", showMarks = true;
   const timeAt = loop => clock(loop,rate);
   const src = i => clip.base_url + String(i).padStart(6,"0") + ".jpg";
@@ -218,7 +223,9 @@ function mount(context) {
       button.setAttribute("aria-pressed",String((button.dataset.side === "observer") === observer));
     }
   }
+  const showActivity = bindActivity(el("[data-activity]"), plan, analysis.lesson_activity);
   function annotate(n) {
+    showActivity(n);
     const sample = sampleAt(plan.samples,n);
     const advice = fieldAdvice(plan,clip,n);
     el("[data-advice-time]").textContent = "Suggestions · " + timeAt(n);
@@ -261,9 +268,11 @@ function mount(context) {
   }
   function selectLens(id) {
     lens = id;
-    const chapter = matchClip && clip === matchClip ? {...clip,loops:clip.loops.filter(n =>
+    const whole = clip && clip === matchClip;
+    const review = whole ? highlights[id] : null;
+    const chapter = whole && review == null ? {...clip,loops:clip.loops.filter(n =>
       n >= moment.start_loop && n <= moment.end_loop)} : clip;
-    const lesson = coachLesson(plan,chapter?.loops.length ? chapter : null,lens);
+    const lesson = coachLesson(plan,chapter?.loops.length ? chapter : null,lens,review);
     const [name,key] = lenses[lens];
     all("[data-lens]").forEach(b => b.setAttribute("aria-pressed",String(b.dataset.lens === lens)));
     el("[data-kind-lens]").innerHTML = icon(key,16) + name + " lens";
@@ -278,6 +287,7 @@ function mount(context) {
       const frame = atOrAfter === -1 ? loops.length-1 : atOrAfter;
       button.querySelector("strong").textContent = timeAt(loops[frame]);
       button.querySelector("[data-step-copy]").textContent = step.text;
+      button.setAttribute("aria-label",["Evidence","Meaning","Next time"][i] + " · "+timeAt(loops[frame])+" · "+(step.observer?"Observer":"Player")+" · "+step.text);
       const picture = button.querySelector("img");
       picture.parentNode.classList.toggle("observer",step.observer);
       picture.parentNode.hidden = !clip;
@@ -294,22 +304,45 @@ function mount(context) {
     });
     annotate(loops[index]);
   }
-  const px = loop => Math.max(0, 840 * (loop - moment.start_loop) / (moment.end_loop - moment.start_loop));
-  const max = Math.max(1,...series.flatMap(row => [row.food_used,row.food_made]).filter(Number.isFinite));
-  for (const [attr,key] of [["cap","food_made"],["used","food_used"]]) {
-    let path = "";
-    for (const row of series) {
-      if (!Number.isFinite(row[key])) continue;
-      const x = px(row.second * 16);
-      const y = 118 - 105 * row[key] / max;
-      path += path ? `H${x} V${y}` : `M${x} ${y}`;
+  const longTrack = dataTrack(plan,analysis.replay.duration_seconds);
+  const dataButton = el("[data-timeline]");
+  let wide = false, px = () => 0;
+  function chart() {
+    const start = loops[0], end = loops.at(-1);
+    const rows = wide ? plan.samples : series;
+    px = loop => Math.max(0,Math.min(840,840 * (loop-start)/(end-start)));
+    const max = rows.reduce((n,s)=>Math.max(n,...[s.food_used,s.food_made].filter(Number.isFinite)),1);
+    for (const [attr,key] of [["cap","food_made"],["used","food_used"]]) {
+      let path = "", previous;
+      for (const row of rows) {
+        const n = row.second * 16;
+        if (n>end || !Number.isFinite(row[key])) continue;
+        const x = px(n);
+        const y = 118 - 105 * row[key] / max;
+        if (previous==null) path = `M${x} ${y}`;
+        else if (n-previous>240) path += `H${px(previous+240)} M${x} ${y}`;
+        else path += `H${x} V${y}`;
+        previous = n;
+      }
+      el("[data-"+attr+"]").setAttribute("d", path ? path+"H"+px(previous+240) : "");
     }
-    if (path) el("[data-"+attr+"]").setAttribute("d", path+"H840");
   }
+  dataButton.onclick = () => {
+    if (clip || !longTrack) return;
+    const at = loops[index];
+    pause();
+    wide = !wide;
+    loops = wide ? longTrack : plan.loops;
+    index = near(wide ? at : focus);
+    timeline();
+    show(index);
+  };
 
   let loops = plan.loops, clip = null, index = 0, playing = false, slow = false, timer, observer = false;
   const near = target => loops.reduce((best,n,i) => Math.abs(n-target)<Math.abs(loops[best]-target)?i:best,0);
+  let deadline = 0;
   function pause() {
+    deadline = 0;
     clearTimeout(timer);
     playing = false;
     play.innerHTML = icon("play",22);
@@ -318,7 +351,13 @@ function mount(context) {
   function schedule() {
     clearTimeout(timer);
     if (!isCurrent() || index >= loops.length-1) return pause();
-    if (playing) timer = setTimeout(() => show(index+1), (loops[index+1]-loops[index]) * (slow?2000:1000) / rate);
+    if (playing) {
+      // Account for the last image decode while preserving every captured frame.
+      const now = performance.now();
+      const step = (loops[index+1]-loops[index]) * (slow?2000:1000) / rate;
+      deadline = Math.max((deadline || now) + step, now + 1);
+      timer = setTimeout(() => show(index+1), deadline - now);
+    }
   }
   function show(i) {
     if (!isCurrent()) return pause();
@@ -329,13 +368,13 @@ function mount(context) {
     slider.setAttribute("aria-valuetext",time);
     el("[data-clock]").textContent = time;
     slider.style.setProperty("--progress",(100*index/(loops.length-1))+"%");
-    el("[data-time]").textContent = time + (clip && clip === matchClip ? " · Full match" : " · Lesson");
+    el("[data-time]").textContent = time + (wide ? " · Match data" : clip && clip === matchClip ? " · Full match" : " · Lesson");
     annotate(n);
     if (clip) {
       img.src = src(index);
       compare(n);
     } else {
-      const sample = sampleAt(series,n);
+      const sample = sampleAt(wide ? plan.samples : series,n);
       const values = reading(sample);
       panel.querySelectorAll("[data-measures] strong").forEach((node,j) => node.textContent = values[j]);
       el("[data-sample]").textContent = sample ? "Sample at " + clock(sample.second*16,rate) : "No recent sample";
@@ -347,27 +386,55 @@ function mount(context) {
   function timeline() {
     slider.max = loops.length-1;
     el("[data-end]").textContent = timeAt(loops.at(-1));
+    el("[data-end]").title = clip && clip === matchClip
+      ? "Recorded camera through the game result. Replay archive length " + analysis.replay.duration
+      : wide ? "Replay data only · no game footage" : "End of the video lesson";
+    if (!clip) chart();
+    dataButton.hidden = !longTrack || !!clip;
+    dataButton.textContent = wide ? "Back to lesson" : "Full timeline · "+(analysis.replay.duration || "all data");
     el(".vl-cards").hidden = !clip;
     el("[data-wait]").hidden = !!clip;
     el("[data-same]").textContent = "";
     panel.classList.toggle("vl-data",!clip);
     el("[data-suggest]").hidden = !clip;
     updateView();
-    selectLens(lens);
     const whole = clip && clip === matchClip;
+    highlights = whole ? matchHighlights(plan,clip) : {};
+    all("[data-lens]").forEach(b => {
+      const n = b.dataset.lens === "economy" ? focus : highlights[b.dataset.lens];
+      b.querySelector("[data-lens-time]").textContent = whole && n != null ? " · " + timeAt(n) : "";
+      b.title = whole && n != null ? "Jump to " + timeAt(n) : lenses[b.dataset.lens][2];
+    });
+    selectLens(lens);
     if (matchButton) {
       matchButton.textContent = whole ? "Back to lesson · "+timeAt(focus) : "Full match · "+analysis.replay.duration;
       matchButton.title = whole ? "Jump back to the short lesson" : "Watch from the first recorded camera. Prepares locally on D: at 8 fps.";
     }
-    const markers = whole ? [[near(focus),moment.label]] :
+    const markers = whole || wide ? [[near(focus),moment.label,"economy"]] :
       [[0,"Before"],[near(focus),moment.label],[loops.length-1,"After"]];
+    for (const [id,n] of Object.entries(highlights)) {
+      const cue = frameCue(clip,n);
+      const i = near(n);
+      // Keep separate targets on shorter screens. Every highlight also has a
+      // keyboard accessible Evidence button in its lens.
+      if (!cue || markers.some(([at])=>Math.abs(at-i)*100 < 5*loops.length)) continue;
+      markers.push([i,lenses[id][0]+" · "+cue.unit,id,cue.hidden]);
+    }
     const row = el(".vl-jumps");
     row.replaceChildren();
-    for (const [i,name] of markers) {
+    for (const [i,name,id,hidden] of markers.sort((a,b)=>a[0]-b[0])) {
       const button = document.createElement("button");
       button.setAttribute("aria-label",button.title = name + " · " + timeAt(loops[i]));
       button.style.left = 100*i/(loops.length-1) + "%";
-      button.onclick = () => jump(i);
+      if (id) button.dataset.jump = id;
+      button.onclick = () => {
+        if (id) {
+          observer = !!hidden;
+          updateView();
+          selectLens(id);
+        }
+        jump(i);
+      };
       row.append(button);
     }
   }
@@ -375,7 +442,9 @@ function mount(context) {
     const at = loops[index];
     pause();
     clip = null;
-    loops = plan.loops;
+    wide = !!longTrack;
+    loops = longTrack || plan.loops;
+    index = near(at);
     media.hidden = view.hidden = true;
     el(".vl-graph").hidden = false;
     observer = false;
@@ -386,6 +455,7 @@ function mount(context) {
   }
   function openVideo(result, at) {
     pause();
+    wide = false;
     clip = result;
     loops = result.loops;
     index = near(at);
@@ -401,78 +471,121 @@ function mount(context) {
     else fallback(message || "Retry footage to prepare the lesson.");
     if (message) status.textContent = message;
   }
-  if (matchButton) matchButton.onclick = async () => {
-    if (preparing) return;
-    if (clip && clip === matchClip) return returnToLesson();
-    pause();
-    retry.hidden = true;
-    preparing = matchButton.disabled = true;
-    status.textContent = "Checking D: · First capture can take several minutes. Keep Coach open.";
-    let poll;
-    async function update() {
-      if (!isCurrent() || !preparing) return;
-      try {
-        const {phase,completed,total} = await app.api.matchProgress(caseId,plan.match.key);
-        if (!preparing || !isCurrent()) return;
-        if (total) {
-          const second = phase === "observer";
-          status.textContent = "Preparing on D: · "+(second ? "Observer" : "Player")+" view · "+
-            Math.floor(50*((second ? 1 : 0)+completed/total))+"% · Keep Coach open";
-        }
-      } catch { /* The capture request reports the final result. */ }
-      if (preparing) poll = setTimeout(update,1500);
+  const stop = el("[data-stop]");
+  let requestId;
+  const active = row => !["ready","failed","cancelled"].includes(row.phase);
+  function progress(row) {
+    requestId = row.id;
+    stop.hidden = !active(row) || row.phase === "saving";
+    const name = row.kind === "match" ? "Full match" : "Lesson";
+    if (row.phase === "saving") {
+      status.textContent = "Saving verified footage…";
+    } else if (row.phase === "paused") {
+      status.textContent = (row.reason || "Recording paused.") + " Auto-resume on display 2.";
+    } else if (row.total > 0) {
+      const second = row.phase === "observer";
+      const percent = Math.min(99, Math.floor(50*((second ? 1 : 0) + row.completed/row.total)));
+      status.textContent = (second ? "Observer" : "Player") + " · " + percent + "% on D: · Resumes on reopen";
+    } else {
+      status.textContent = name + (row.phase === "queued" ? " queued" : " preparing") + " · Display 2 only";
     }
+  }
+  stop.onclick = async () => {
+    if (!requestId) return;
+    stop.disabled = true;
     try {
-      if (!matchClip) {
-        poll = setTimeout(update,1000);
-        const result = await app.api.fullMatch(caseId,pid,plan.match.key);
-        if (!isCurrent()) return;
-        if (!validMatch(plan,result)) throw Error("The two views did not cover the same full match.");
-        matchClip = result;
-      }
-      openVideo(matchClip,0);
-      if (!document.hidden) play.click();
+      await app.api.cancelVideo(requestId);
     } catch (error) {
-      if (isCurrent()) {
-        retry.hidden = !!shortClip;
-        status.textContent = error.message || "Reconnect D: and try Full match again.";
-        if (error.body?.code === "render_paused") {
-          if (error.body.resumable) {
-            matchButton.textContent = "Resume match";
-            matchButton.title = "Continue preparing both views from the saved frames";
-            status.textContent += " Keep Coach open to save progress. Select Resume match when ready.";
-          } else {
-            status.textContent += " Select Full match when ready.";
-          }
-        }
-      }
+      status.textContent = error.message;
     } finally {
-      clearTimeout(poll);
-      preparing = matchButton.disabled = false;
+      stop.disabled = false;
     }
   };
-  async function capture() {
+  async function capture(whole=false, existing=null, startPlaying=false, savedOnly=false) {
+    if (preparing || !isCurrent()) return;
+    if (whole && clip && clip === matchClip) return returnToLesson();
+    pause();
+    preparing = true;
     if (matchButton) matchButton.disabled = true;
     retry.hidden = true;
-    status.textContent = "Rendering locally. Replay data is ready to play.";
+    status.textContent = whole ? "Checking D: · The first recording can take several minutes." : "Loading your lesson…";
+    let interrupted = !!existing;
+    const fetchVideo = savedOnly => whole ? app.api.fullMatch(caseId,pid,plan.match.key,savedOnly)
+      : app.api.captureClip(caseId,pid,moment.key,{background:true, saved_only:savedOnly});
     try {
-      const result = await app.api.captureClip(caseId,pid,moment.key);
+      let result = existing ? {queued:true,job:existing} : (whole && matchClip) || await fetchVideo(savedOnly);
       if (!isCurrent()) return;
-      if (!validClip(plan,result)) return fallback("The footage does not match this replay, player or time.");
-      shortClip = result;
-      openVideo(result,loops[index]);
+      if (result.queued) {
+        let row = result.job;
+        while (active(row)) {
+          progress(row);
+          if (row.phase === "paused") interrupted = true;
+          await new Promise(resolve => setTimeout(resolve,1200));
+          if (!isCurrent()) return;
+          const {jobs} = await app.api.videoJobs();
+          if (!isCurrent()) return;
+          row = jobs.find(job => job.id === requestId && job.case_id === caseId && job.player_pid === pid);
+          if (!row) throw Error("Reopen Video to check the saved recording.");
+        }
+        if (row.phase !== "ready") throw Error(row.reason || "Recording stopped.");
+        stop.hidden = true;
+        status.textContent = "Opening saved footage…";
+        result = await fetchVideo(true);
+      }
+      if (!isCurrent()) return;
+      if (whole) {
+        if (!validMatch(plan,result)) throw Error("The two views did not cover the same full match.");
+        matchClip = result;
+        openVideo(result,0);
+        if (startPlaying && !document.hidden && !interrupted) play.click();
+      } else {
+        if (!validClip(plan,result)) throw Error("The footage does not match this replay, player or time.");
+        shortClip = result;
+        openVideo(result,loops[index]);
+      }
     } catch (error) {
       if (!isCurrent()) return;
-      if (["game_open","render_paused"].includes(error.body?.code)) {
-        status.textContent = error.message;
-        retry.hidden = false;
+      if (whole && shortClip) {
+        status.textContent = error.message || "Reconnect D: and try Full match again.";
       } else {
-        fallback(error.status === 503 || error.status === 409 ? error.message :
-          "Local footage unavailable. Check the SC2 installation, replay version and map.");
+        fallback(error.message || "Local footage unavailable. Check SC2, the replay version and map.");
       }
     } finally {
+      requestId = null;
+      preparing = false;
+      stop.hidden = true;
       if (matchButton) matchButton.disabled = false;
     }
+  }
+  if (matchButton) matchButton.onclick = () => capture(true,null,true);
+
+  async function openRecording() {
+    // Return to the same request after a route change or a full Coach restart.
+    if (matchButton) matchButton.disabled = true;
+    const {jobs} = await app.api.videoJobs().catch(() => ({jobs:[]}));
+    if (!isCurrent()) return;
+    const pending = jobs.find(row => row.case_id === caseId && row.player_pid === pid &&
+      row.kind === "match" && row.key === plan.match?.key && active(row));
+    const requested = app.state.activeRoute?.query?.get("full");
+    const savedFull = requested === "1" || (requested !== "0" && context.learning.match_recorded);
+    if (pending || (plan.match && savedFull)) {
+      try {
+        const ready = await app.api.captureClip(caseId,pid,moment.key,{saved_only:true});
+        if (!isCurrent()) return;
+        if (validClip(plan,ready)) {
+          shortClip = ready;
+          openVideo(ready,focus);
+        }
+      } catch { /* Full matches can play even without a separate short clip. */ }
+      return capture(true,pending,false,!pending);
+    }
+    const queued = jobs.find(row => row.case_id === caseId && row.player_pid === pid &&
+      row.kind === "lesson" && row.key === moment.key && active(row));
+    if (context.learning.map_unavailable && !queued) {
+      if (matchButton) matchButton.disabled = false;
+      return fallback(context.learning.map_unavailable);
+    }
+    return capture(false,queued);
   }
   img.onload = schedule;
   img.onerror = () => {
@@ -495,6 +608,7 @@ function mount(context) {
   slider.oninput = () => jump(slider.valueAsNumber);
   el("[data-speed]").onclick = event => {
     slow = !slow;
+    deadline = 0;
     event.currentTarget.setAttribute("aria-pressed",String(slow));
     event.currentTarget.textContent = slow ? "½×" : "1×";
     if (playing && (!clip || img.complete)) schedule();
@@ -521,10 +635,19 @@ function mount(context) {
   }
   view.onclick = () => switchView(!observer);
   all("[data-side]").forEach(button => button.onclick = () => switchView(button.dataset.side === "observer"));
-  all("[data-lens]").forEach(button => button.onclick = () => selectLens(button.dataset.lens));
+  function openTopic(id) {
+    selectLens(id);
+    if (!clip || clip !== matchClip) return;
+    const point = id === "economy" ? focus : highlights[id];
+    if (point == null) return;
+    observer = id === "attention";
+    updateView();
+    jump(near(point));
+  }
+  all("[data-lens]").forEach(button => button.onclick = () => openTopic(button.dataset.lens));
   el("[data-cycle]").onclick = () => {
     const keys = Object.keys(lenses);
-    selectLens(keys[(keys.indexOf(lens)+1)%keys.length]);
+    openTopic(keys[(keys.indexOf(lens)+1)%keys.length]);
   };
   el("[data-suggest]").onclick = event => {
     showMarks = !showMarks;
@@ -572,5 +695,5 @@ function mount(context) {
   };
   timeline();
   show(near(focus));
-  void capture();
+  void openRecording();
 }

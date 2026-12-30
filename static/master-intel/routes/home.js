@@ -1,13 +1,13 @@
 function priorityRows(state, activeDrill, app, teamPractice) {
   const rows = [];
   if (activeDrill) rows.push(["Continue active drill", `${activeDrill.title} · Measure: ${activeDrill.measure}`]);
-  if (app.resourceUnavailable("recent")) rows.push(["Replay library unavailable", "Retry local data before drawing a replay-based conclusion."]);
-  else if (!state.recent.length) rows.push(["Import one replay", "Establish your first evidence-backed baseline."]);
-  else rows.push(["Review the latest replay", "Find one correction-specific signal before adding more advice."]);
+  if (app.resourceUnavailable("recent")) rows.push(["Replay library unavailable", "Refresh the library before choosing a game."]);
+  else if (!state.recent.length) rows.push(["Import one replay", "Choose your player to see the first lesson."]);
+  else rows.push(["Review the latest replay", "Look for one moment you would play differently."]);
   if (teamPractice) rows.push(["Play your next 3v3", "Try the target, then import the replay and select your player to check the result."]);
-  else if (activeDrill) rows.push(["Take the target into Guided Execution", "Live battlefield reports can change the plan; the practice target never overrides tactical evidence."]);
-  else rows.push(["Choose one measurable target", "Start with one behavior, one threshold, and one follow-up rule."]);
-  rows.push(["Review the next comparable replay", "The app will not claim improvement automatically; compare the same signal and keep causes explicit."]);
+  else if (activeDrill) rows.push(["Try your drill in a game", "Report what you see. A warning can take priority over your drill."]);
+  else rows.push(["Set a goal you can check", "For example, start a Pylon before you run out of supply."]);
+  rows.push(["Review the next comparable replay", "Compare the same moment. What changed, and why?"]);
   return rows.slice(0, 3);
 }
 
@@ -36,7 +36,13 @@ function evidenceLabel(game) {
   return value === "observed_replay" ? "Observed replay" : value.startsWith("synthetic") ? "Synthetic tutorial" : "Authority unresolved";
 }
 
-export async function render({ root, app }) {
+export async function render({ root, app, route }) {
+  if (route?.query?.get("library") === "video") {
+    const token = app.state.routeToken;
+    const library = await import("../video-library.js");
+    if (app.state.routeToken === token) return library.render({root,app});
+    return;
+  }
   await app.refreshSummary();
   const { status, recent, players, packs } = app.state;
   const activeDrill = app.getActiveDrill();
@@ -56,10 +62,11 @@ export async function render({ root, app }) {
     <section class="hero-panel">
       <div class="hero-copy">
         <span class="eyebrow">Master Intel home</span>
-        <h1>${activeExecution ? "Resume your interrupted coaching session." : activeDrill ? "Continue your active improvement drill." : "Turn local replays into evidence you can inspect."}</h1>
-        <p>${activeExecution ? `Your <strong>${app.safe(activeExecution.plan?.title || activeExecution.teamPlan?.title || "practice operation")}</strong> session is saved at ${app.formatDuration(activeExecution.timerSeconds)}. It resumes paused and approximate until you resync.` : activeDrill ? `Your local focus is <strong>${app.safe(activeDrill.title)}</strong>. Measure: ${app.safe(activeDrill.measure)}. ${activeDrill.sourceEvidenceClass === "observed_replay" ? "It comes from one observed replay and remains a provisional practice hypothesis." : "It is a player-chosen baseline, not a replay-derived diagnosis."}` : "Review one replay locally, choose one bounded practice target, and carry it into your next match. The app keeps observed facts, player reports, and hypotheses distinct."}</p>
+        <h1>${activeExecution ? "Resume your interrupted coaching session." : activeDrill ? "Continue your practice." : "Watch your replay. Pick one move to practice."}</h1>
+        <p>${activeExecution ? `Your <strong>${app.safe(activeExecution.plan?.title || activeExecution.teamPlan?.title || "practice operation")}</strong> session is saved at ${app.formatDuration(activeExecution.timerSeconds)}. It resumes paused and approximate until you resync.` : activeDrill ? `Your local focus is <strong>${app.safe(activeDrill.title)}</strong>. Measure: ${app.safe(activeDrill.measure)}. ${activeDrill.sourceEvidenceClass === "observed_replay" ? "This suggestion comes from one replay. Try it again before judging the result." : "You chose this goal yourself."}` : "Import a replay and choose your player. Compare what you could see with the observer view, then save one goal for your next game."}</p>
         <div class="button-row" style="margin-top:22px">
           ${activeExecution ? '<a class="button primary" href="/hud">Resume paused session</a><a class="button secondary" href="#/practice">Open practice</a>' : teamPractice ? '<a class="button primary" href="#/practice">Review 3v3 target</a>' : activeDrill ? '<a class="button primary" href="#/practice">Continue improvement</a><a class="button secondary" href="/hud">Start guided execution</a>' : '<button class="button primary" id="homeImportReplay">Import replay</button>'}
+          <a class="button secondary" href="#/home?library=video">My replays</a>
           <button class="button secondary" id="homeInstallDemo">Explore bundled demo</button>
         </div>
       </div>
@@ -76,8 +83,8 @@ export async function render({ root, app }) {
 
     <section class="action-grid" aria-label="Primary actions">
       ${teamPractice ? `<a class="action-panel" href="#/practice"><span class="action-number" aria-hidden="true">01</span><span><strong>Practice in your next 3v3</strong><span>${app.safe(activeDrill.target)}</span></span></a>` : activeDrill ? `<a class="action-panel" href="/hud"><span class="action-number" aria-hidden="true">01</span><span><strong>Run the active target</strong><span>Carry ${app.safe(activeDrill.title)} into Guided Execution.</span></span></a>` : '<button class="action-panel" id="actionReplay"><span class="action-number" aria-hidden="true">01</span><span><strong>Review one replay</strong><span>Import a .SC2Replay locally and select which player is you.</span></span></button>'}
-      ${activeDrill ? '<button class="action-panel" id="actionReplay"><span class="action-number" aria-hidden="true">02</span><span><strong>Import the next replay</strong><span>Create a chronology-bounded follow-up receipt when the replay is comparable.</span></span></button>' : recentKnown && recentRows.length ? `<a class="action-panel" href="#/replay/${encodeURIComponent(latestGame.case_id)}"><span class="action-number" aria-hidden="true">02</span><span><strong>${latestIsSynthetic ? "Explore the tutorial boundary" : "Choose one practice target"}</strong><span>${latestIsSynthetic ? "The latest case is a synthetic walkthrough. Import a real replay before using personal coaching." : "Open the latest report and use one correction whose evidence and limits you can inspect."}</span></span></a>` : '<a class="action-panel" href="#/practice"><span class="action-number" aria-hidden="true">02</span><span><strong>Choose one practice target</strong><span>Use a bounded baseline until replay evidence is available.</span></span></a>'}
-      ${activeDrill?.sourceCaseId ? `<a class="action-panel" href="#/replay/${encodeURIComponent(activeDrill.sourceCaseId)}"><span class="action-number" aria-hidden="true">03</span><span><strong>Review the source evidence</strong><span>Return to the replay moment and the limits behind this target.</span></span></a>` : '<a class="action-panel" href="/hud"><span class="action-number" aria-hidden="true">03</span><span><strong>Run Guided Execution</strong><span>Carry the target into a match while live player reports retain tactical authority.</span></span></a>'}
+      ${activeDrill ? '<button class="action-panel" id="actionReplay"><span class="action-number" aria-hidden="true">02</span><span><strong>Import the next replay</strong><span>Select yourself and compare the same goal in a later game.</span></span></button>' : recentKnown && recentRows.length ? `<a class="action-panel" href="#/replay/${encodeURIComponent(latestGame.case_id)}"><span class="action-number" aria-hidden="true">02</span><span><strong>${latestIsSynthetic ? "Explore the tutorial boundary" : "Choose one practice target"}</strong><span>${latestIsSynthetic ? "The latest case is a synthetic walkthrough. Import a real replay before using personal coaching." : "Open the latest report and check why Coach suggested the move."}</span></span></a>` : '<a class="action-panel" href="#/practice"><span class="action-number" aria-hidden="true">02</span><span><strong>Choose one practice target</strong><span>Choose your own goal while you wait for a replay.</span></span></a>'}
+      ${activeDrill?.sourceCaseId ? `<a class="action-panel" href="#/replay/${encodeURIComponent(activeDrill.sourceCaseId)}"><span class="action-number" aria-hidden="true">03</span><span><strong>Review the source evidence</strong><span>Return to the replay moment and the limits behind this target.</span></span></a>` : '<a class="action-panel" href="/hud"><span class="action-number" aria-hidden="true">03</span><span><strong>Run Guided Execution</strong><span>Follow your build timing and report what you scout.</span></span></a>'}
     </section>
 
     <section class="summary-grid" aria-label="Data status">
@@ -89,12 +96,12 @@ export async function render({ root, app }) {
 
     <section class="content-grid">
       <article class="panel">
-        <header class="panel-head"><div><h2>Recent analyzed games</h2><p>Open the stored report without reparsing the original replay.</p></div><button class="button secondary" id="recentImport">Import another</button></header>
-        ${recentRows.length ? `<div class="list-stack">${recentRows.map((game) => `<div class="list-row"><a href="#/replay/${encodeURIComponent(game.case_id)}"><strong>${app.safe(gameLabel(game))}</strong><small>${app.safe(game.map || "Unknown map")} · ${app.safe(app.formatDuration(game.duration))} · ${app.safe(app.formatDate(game.imported_at))}</small></a><span class="badge ${app.resourceStale("recent") || game.source_evidence_class !== "observed_replay" ? "warn" : "good"}">${app.resourceStale("recent") ? "Last loaded" : evidenceLabel(game)}</span></div>`).join("")}</div>` : !recentKnown ? `<div class="notice danger"><strong>Replay library unavailable — not empty.</strong><p>Retry local data before importing or diagnosing from this screen.</p></div>` : `<div class="empty-state"><strong>No replay intelligence yet.</strong><p>Import one replay to create the first durable local case.</p><button class="button primary" id="emptyImportReplay">Import replay</button></div>`}
+        <header class="panel-head"><div><h2>Recent analyzed games</h2><p>Review a report or find your saved footage.</p></div><div class="button-row"><a class="button secondary" href="#/home?library=video">See all</a><button class="button secondary" id="recentImport">Import another</button></div></header>
+        ${recentRows.length ? `<div class="list-stack">${recentRows.map((game) => `<div class="list-row"><a href="#/replay/${encodeURIComponent(game.case_id)}"><strong>${app.safe(gameLabel(game))}</strong><small>${app.safe(game.map || "Unknown map")} · ${app.safe(app.formatDuration(game.duration))} · ${app.safe(app.formatDate(game.imported_at))}</small></a><span class="badge ${app.resourceStale("recent") || game.source_evidence_class !== "observed_replay" ? "warn" : "good"}">${app.resourceStale("recent") ? "Last loaded" : evidenceLabel(game)}</span></div>`).join("")}</div>` : !recentKnown ? `<div class="notice danger"><strong>Replay library unavailable — not empty.</strong><p>Retry local data before importing or diagnosing from this screen.</p></div>` : `<div class="empty-state"><strong>No replays yet.</strong><p>Import a game to keep its report here.</p><button class="button primary" id="emptyImportReplay">Import replay</button></div>`}
       </article>
 
       <article class="panel">
-        <header class="panel-head"><div><h2>${activeDrill ? "Your current improvement priority" : "Next setup steps"}</h2><p>${activeDrill ? "One active target remains primary until you replace or clear it." : "Complete the local evidence loop before treating any advice as personal."}</p></div><a class="button ${activeDrill ? "primary" : "secondary"}" href="#/practice">${activeDrill ? "Continue improvement" : "Practice"}</a></header>
+        <header class="panel-head"><div><h2>${activeDrill ? "Your current improvement priority" : "Next setup steps"}</h2><p>${activeDrill ? "One active target remains primary until you replace or clear it." : "Start with your own game to get a personal suggestion."}</p></div><a class="button ${activeDrill ? "primary" : "secondary"}" href="#/practice">${activeDrill ? "Continue improvement" : "Practice"}</a></header>
         <div class="list-stack">${priorities.map((row, index) => `<div class="priority-row"><span class="priority-rank">${index + 1}</span><span><strong>${app.safe(row[0])}</strong><small>${app.safe(row[1])}</small></span></div>`).join("")}</div>
       </article>
     </section>

@@ -87,6 +87,66 @@ def test_explicit_both_views_and_missing_drive(local_client, tmp_path, monkeypat
     assert local_client.get(base + "000001.jpg").status_code == 409
 
 
+@pytest.mark.parametrize("stop", ["finish", "cancel", "player", "volume"])
+def test_one_request_waits_repeatedly_and_rechecks_identity(local_client, tmp_path, monkeypatch, stop):
+    url, _ = _clip_case(local_client, tmp_path)
+    data = local_client.get(url).get_json()
+    spec = data["learning"]["full_match"]
+    endpoint = url + "/matches/" + spec["key"]
+    payload = {"player_pid": data["selected_player_pid"], "auto_resume": True}
+    disk = tmp_path / "D"
+    disk.mkdir()
+    windows = SimpleNamespace(**vars(api.os))
+    windows.name = "nt"
+    monkeypatch.setattr(api, "os", windows)
+    monkeypatch.setattr(api, "app_data_root", lambda: tmp_path)
+    monkeypatch.setattr(mv, "_drive", lambda: (disk, "original"))
+    monkeypatch.setattr(mv.shutil, "disk_usage", lambda _: SimpleNamespace(free=50 * 1024**3))
+    waits, passes = [], []
+    monkeypatch.setattr(api, "_game_open", lambda: not waits)
+
+    def wait(cancel, notify):
+        with local_client.application.test_client() as other:
+            state = other.get(endpoint).get_json()
+            assert state["phase"] == "paused" and state["resumable"] == bool(passes)
+            assert state["wait_id"] not in waits
+            assert other.post(endpoint + "/cancel-wait", json={"wait_id": "old"}).status_code == 409
+            waits.append(state["wait_id"])
+            if stop == "cancel":
+                assert other.post(endpoint + "/cancel-wait", json=state).status_code == 200
+                assert cancel.is_set()
+            if stop == "player":
+                monkeypatch.setattr(api, "_case_player_selection", lambda _: {"selected_player_pid": "999"})
+            if stop == "volume":
+                monkeypatch.setattr(mv, "_drive", lambda: (disk, "different"))
+        return not cancel.is_set()
+
+    def render(req, *, checkpoint, duration_seconds, fps, loops_per_second, progress):
+        passes.append(checkpoint.get("player", 0))
+        if len(passes) < 3:
+            checkpoint["player"] = len(passes) * 5
+            raise mv.CapturePaused("Game detected")
+        last = round(loops_per_second * duration_seconds)
+        loops = [6 + round(i * loops_per_second / fps) for i in range(2878)] + [last]
+        (req.output_dir / "views.mjpg").write_bytes(b"x" * len(loops))
+        return dict(loops=loops, frame_index=[(i, 1, sha256(b"x").hexdigest()) for i in range(len(loops))],
+                    first_camera_loop=5, head_trim_loops=6, game_duration_loops=last, fps=fps,
+                    loops_per_second=loops_per_second, player_id=req.player_id, width=1280, height=360,
+                    actual_game_render=True, end_trimmed=False)
+
+    monkeypatch.setattr(api.play_guard, "wait_for_clear", wait)
+    monkeypatch.setattr(api.renderer, "capture_full_match", render)
+    response = local_client.post(endpoint, json=payload)
+    if stop == "finish":
+        assert response.status_code == 200 and len(waits) == 3
+        assert passes == [0, 5, 10]
+    else:
+        assert response.status_code == 409 and not passes
+        assert len(waits) == 1
+    assert local_client.get(endpoint).get_json()["phase"] == "idle"
+    assert not api._match_waits and not api._match_lock.locked()
+
+
 def test_closing_discards_unfinished_frames(tmp_path):
     with pytest.raises(mv.CapturePaused):
         with mv._staging(tmp_path, "clip") as (out, job):

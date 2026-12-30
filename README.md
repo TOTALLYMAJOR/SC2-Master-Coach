@@ -13,8 +13,8 @@ Master Intel at `/` is the primary product shell. Guided Execution remains avail
 
 ## v1.14.0 — Coach Lens and guided practice
 
-**Windows desktop requires a second monitor.** Connect it in extended mode
-before opening Coach. The app keeps the primary display free for play.
+**Windows desktop requires display 2.** Extend the desktop to display 2
+and keep it secondary. Coach and the replay renderer use only that display.
 For the previous desktop version, see [v1.13.0](https://github.com/TOTALLYMAJOR/SC2-Master-Coach/releases/tag/v1.13.0).
 
 1. Import a local replay, select your player and open **Video**. Review the
@@ -24,14 +24,22 @@ For the previous desktop version, see [v1.13.0](https://github.com/TOTALLYMAJOR/
    then save the focus to carry a supported reminder into a 1v1 guided build.
 3. Open **Help** to read the illustrated guide or download the PDF offline.
 
-**Full match is experimental.** It prepares both views at 8 fps on demand
-for compatible replays up to one hour long. It needs a local SC2 installation,
-the map, a recorded camera and a writable D: drive with sufficient free space.
-Close games and the League client before starting. Coach pauses rendering
-when it detects a game. Detection can miss unfamiliar windowed games.
-Keep Coach open to retain progress, then choose **Resume match** after play.
-Closing Coach discards unfinished frames. An end-to-end capture through
-the final result and native focus behavior still need live verification.
+**In the local development build**, use **Home → My replays** to find
+saved videos and recordings in progress. Choose your player to prepare a
+short lesson. **Rebuild report** backs up a compatible older report.
+**Compare** finds local players with matching game conditions. The recent
+action rate covers the last 15 seconds and is separate from match APM.
+
+Choose **Full match** in Video to record both views at 8 fps on demand.
+This needs a compatible local SC2 build, map, recorded camera, display 2
+and the original writable D: drive. Recordings support up to one hour.
+The video runs through the SC2 result, which can precede the archive end.
+For an unavailable map, use **Full timeline** to inspect recorded numbers.
+
+Detected play pauses recording. Close the game and its client when finished.
+Coach resumes after ten clear seconds and recovers requested matches on
+reopen. **Stop recording** cancels the request. Detection can miss unfamiliar
+windowed games. The published v1.14.0 build still uses **Resume match**.
 
 Use the Windows installer or the portable ZIP from [Releases](https://github.com/TOTALLYMAJOR/SC2-Master-Coach/releases).
 Compare its SHA-256 with `SC2-Master-Coach-SHA256SUMS.txt` before opening.

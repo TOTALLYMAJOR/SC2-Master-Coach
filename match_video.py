@@ -7,16 +7,13 @@ import os
 from pathlib import Path
 import shutil
 import tempfile
-from play_guard import CapturePaused
+from play_guard import CapturePaused, saving
+from capture_checkpoint import InvalidProgress, MatchUnavailable, Partial, local as _local
 
 FPS = 8
 MAX_SECONDS = 3600
 RESERVE = 2 * 1024**3
 MAX_PAIR = 2 * 1024**2
-
-
-class MatchUnavailable(Exception):
-    pass
 
 
 def plan(analysis, pid, lesson):
@@ -40,12 +37,6 @@ def _drive():
                 and kernel.GetVolumeNameForVolumeMountPointW("D:\\", name, len(name))):
             return Path("D:/"), sha256(name.value.encode()).hexdigest()
     raise MatchUnavailable("Connect your D: drive to watch the full match.")
-
-
-def _local(path):
-    if path.is_symlink() or path.resolve() != path or getattr(path, "is_junction", lambda: False)():
-        raise MatchUnavailable("The match folder must be local to D:.")
-    return path
 
 
 def folder(data_root, *, enroll=False):
@@ -86,7 +77,12 @@ def frame(target, index, frames):
     return content
 
 
-def _check_movie(path, frames, result):
+def _file_stamp(file):
+    info = _local(file).stat()
+    return [info.st_size, info.st_mtime_ns, info.st_ino]
+
+
+def _check_movie(path, frames, result, stamp=None):
     end = 0
     for offset, size, _digest in frames:
         if offset != end or not 0 < size <= MAX_PAIR:
@@ -94,8 +90,21 @@ def _check_movie(path, frames, result):
         end += size
     if len(frames) != len(result["loops"]) or _local(path / "views.mjpg").stat().st_size != end:
         raise MatchUnavailable("The saved match on D: is incomplete.")
-    frame(path, 0, frames)
-    frame(path, len(frames) - 1, frames)
+    movie = path / "views.mjpg"
+    current = _file_stamp(movie)
+    if current == stamp:
+        frame(path, 0, frames)
+        frame(path, len(frames) - 1, frames)
+    else:
+        # Check every pair once before publication, and again after any change
+        # on disk. Serving a requested frame always rechecks its own digest.
+        with movie.open("rb", buffering=4 << 20) as stream:
+            for _, size, digest in frames:
+                if sha256(stream.read(size)).hexdigest() != digest:
+                    raise MatchUnavailable("A saved frame changed. Check the recording on D:.")
+        if current != _file_stamp(movie):
+            raise MatchUnavailable("The match changed during verification.")
+    return current
 
 
 def validate(result, spec, pid):
@@ -118,8 +127,8 @@ def validate(result, spec, pid):
         raise MatchUnavailable("SC2 did not cover the recorded match in both views.")
 
 
-# Only one full-match job runs at once (master_intel._match_lock). Keep the
-# open streams for one paused match in this process, never reopen loose files.
+# The process-level slot is only a fast status hint. The local progress index
+# binds persistent streams to this player, plan and pinned volume.
 _paused = {}
 
 
@@ -136,34 +145,54 @@ atexit.register(_clear_paused)
 
 
 @contextmanager
-def _staging(root, key):
+def _staging(root, key, store=None):
     identity = (root, key)
     job = _paused.pop(identity, None)
+    if job and job.get("store") and job["store"].saved:
+        job["files"].close()
+        job = None  # Re-read the trusted progress record even in this process.
     if not job:
-        job = {"files": ExitStack()}
-        directory = job["files"].enter_context(tempfile.TemporaryDirectory(
-            dir=root, prefix="capture-", ignore_cleanup_errors=True))
-        job["out"] = Path(directory) / "frames"
-        job["out"].mkdir()
+        if store:
+            job = store.load()
+        else:
+            job = {"files": ExitStack()}
+            directory = job["files"].enter_context(tempfile.TemporaryDirectory(
+                dir=root, prefix="capture-", ignore_cleanup_errors=True))
+            job["out"] = Path(directory) / "frames"
+            job["out"].mkdir()
+    store = job.get("store")
     try:
         yield _local(job["out"]), job
     except CapturePaused:
         if job.get("player") or job.get("observer"):
             _clear_paused()
+            if store and "work" in job:
+                store.save(job)
+                job["files"].close()
             _paused[identity] = job
         raise
+    except InvalidProgress:
+        if store:
+            store.check_drive()
+            store.forget()
+        raise
+    else:
+        if store:
+            store.forget()
     finally:
         if identity not in _paused:
             job["files"].close()
+            if store and not store.saved:
+                store.clean()
 
 
-def prepare(data_root, spec, pid, render):
-    """Commit only complete videos. A small local receipt authenticates removable data."""
-    root = folder(data_root, enroll=True)
-    root.mkdir(parents=True, exist_ok=True)
+def saved(data_root, spec, pid):
+    """Read-only lookup. Never create staging, enroll a disk or touch a checkpoint."""
     key = spec["key"]
-    target = _local(root / key)
     receipt = data_root / ("match-" + key + ".sha256")
+    if not receipt.is_file():
+        return None
+    target = _local(folder(data_root) / key)
     if target.exists():
         raw = _read(target / "match.json", 32 * 1024**2)
         if not receipt.is_file() or receipt.read_text("ascii") != sha256(raw).hexdigest():
@@ -171,21 +200,47 @@ def prepare(data_root, spec, pid, render):
         metadata = json.loads(raw)
         result, frames = metadata["clip"], metadata["frames"]
         validate(result, spec, pid)
-        _check_movie(target, frames, result)
+        _check_movie(target, frames, result, metadata.get("file_stamp"))
         return result, frames
+    return None
 
-    remaining = max(0, (spec["duration_seconds"] + 1) * FPS + 2
-                    - _paused.get((root, key), {}).get("player", 0))
-    check_space(root, remaining)
-    with _staging(root, key) as (out, checkpoint):
+
+def prepare(data_root, spec, pid, render, *, before_publish=None):
+    """Commit only complete videos. A small local receipt authenticates removable data."""
+    root = folder(data_root, enroll=True)
+    root.mkdir(parents=True, exist_ok=True)
+    key = spec["key"]
+    target = _local(root / key)
+    receipt = data_root / ("match-" + key + ".sha256")
+    if target.exists():
+        cached = saved(data_root, spec, pid)
+        if not cached:
+            raise MatchUnavailable("Could not verify this saved match on D:.")
+        return cached
+
+    def check_drive():
+        if folder(data_root) != root:
+            raise MatchUnavailable("The video drive changed.")
+
+    store = Partial(data_root, root, spec, pid, check_drive)
+    with _staging(root, key, store) as (out, checkpoint):
+        remaining = max(0, (spec["duration_seconds"] + 1) * FPS + 2
+                        - checkpoint.get("observer", 0))
+        check_space(root, remaining)
         result = render(out, checkpoint)
         validate(result, spec, pid)
         frames = result.pop("frame_index")
-        _check_movie(out, frames, result)
-        raw = json.dumps({"clip": result, "frames": frames}, allow_nan=False).encode()
-        (out / "match.json").write_bytes(raw)
-        if folder(data_root) != root:
-            raise MatchUnavailable("The video drive changed.")
+        stamp = _check_movie(out, frames, result)
+        raw = json.dumps({"clip": result, "frames": frames, "file_stamp": stamp}, allow_nan=False).encode()
+        check_drive()
+        if before_publish:
+            before_publish()
+        saving()
+        metadata_path = _local(out / "match.json")
+        if metadata_path.exists():
+            metadata_path.unlink()  # A prior close between metadata and rename.
+        with metadata_path.open("xb") as stream:
+            stream.write(raw)
         receipt.write_text(sha256(raw).hexdigest(), "ascii")
         out.rename(target)
     return result, frames
