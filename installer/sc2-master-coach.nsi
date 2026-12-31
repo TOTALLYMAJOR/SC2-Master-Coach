@@ -4,7 +4,7 @@ Unicode true
 
 !define APPNAME "SC2 Master Coach"
 !define COMPANY "MBMapps"
-!define VERSION "1.14.0"
+!define VERSION "1.15.0"
 !define EXE "SC2 Master Coach.exe"
 !define APPID "SC2MasterCoach"
 
@@ -13,13 +13,14 @@ OutFile "${__FILEDIR__}\out\SC2-Master-Coach-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\${APPNAME}"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
-VIProductVersion "1.14.0.0"
+VIProductVersion "1.15.0.0"
 VIAddVersionKey "ProductName" "${APPNAME}"
 VIAddVersionKey "CompanyName" "${COMPANY}"
 VIAddVersionKey "FileDescription" "SC2 combat HUD, Strategy Science, offline voice, and replay intelligence"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 
+!define MUI_ICON "${__FILEDIR__}\Coach.ico"
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${EXE}"
 !define MUI_FINISHPAGE_RUN_TEXT "Launch SC2 Master Coach"
@@ -63,10 +64,11 @@ Section "Install"
   Call EnsureWebView2
   SetOutPath "$INSTDIR"
   File /r "${__FILEDIR__}\..\dist\SC2 Master Coach\*.*"
+  File "${__FILEDIR__}\Coach.ico"
 
   CreateDirectory "$SMPROGRAMS\${APPNAME}"
-  CreateShortcut "$SMPROGRAMS\${APPNAME}\${APPNAME}.lnk" "$INSTDIR\${EXE}"
-  CreateShortcut "$DESKTOP\${APPNAME}.lnk" "$INSTDIR\${EXE}"
+  CreateShortcut "$SMPROGRAMS\${APPNAME}\${APPNAME}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\Coach.ico" 0
+  CreateShortcut "$DESKTOP\${APPNAME}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\Coach.ico" 0
 
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPID}" "DisplayName" "${APPNAME}"

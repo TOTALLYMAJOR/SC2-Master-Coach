@@ -636,6 +636,17 @@ Leave the owner test, microphone or explicit manual fallback and a live
 game transition on the target machine under PROOF-NEXT-001. No new proof
 event, release decision or expert-comparison claim.
 
+**VL-6F · Windows v1.15.0 distribution · 2026-12-31.** The owner requested
+a GitHub release and will reinstall separately. The base is the tested
+recovery build `6fc1e45`. Keep main, its required checks and the release
+workflow unchanged. Use the existing tag build and draft review.
+
+| Check | Acceptance and evidence |
+| --- | --- |
+| VL-6F.1 | Match the app, installer and tag versions. Run Python, Node, project state and Domain Laws checks on the release tree. Reject drift from the verified controls. |
+| VL-6F.2 | Use the Windows Actions run for the exact tag. Verify installer, ZIP and dependency inventory against the manifest and checksums. Inspect packaged assets and run the saved replay check locally. Hold the draft on a discrepancy. |
+| VL-6F.3 | Read back the published release, exact tag commit and all five downloads through GitHub CLI. Keep the earlier installer and data backup guidance for rollback. Clean Windows installation and unaided player acceptance remain under PROOF-NEXT-001. |
+
 **Player guide for VL-4 · 2026-12-29.** Extend the existing shell with Help
 for the current screen. Use one HTML source for the on-screen topics and
 printable PDF. The walkthrough exposed confusion about the clip end time.

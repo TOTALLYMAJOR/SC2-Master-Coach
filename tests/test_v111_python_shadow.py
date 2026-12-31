@@ -15,9 +15,10 @@ def test_python_shadow_adapter_exists_and_loads_after_combat_hud():
     assert '"/v111-python-shadow.js"' in app
     assert '"/v111-opportunity-cost.js"' in app
     assert app.index('"/v110-hud.js"') < app.index('"/v111-python-shadow.js"') < app.index('"/v111-opportunity-cost.js"')
-    assert 'CURRENT_VERSION = "1.14.0"' in app
+    assert 'CURRENT_VERSION = "1.15.0"' in app
     ui = shadow.read_text(encoding="utf-8")
-    assert "v1.14.0" in ui
+    assert "v1.15.0" in ui
+    assert "v1.14.0" not in ui
     assert "v1.13.0" not in ui
 
 

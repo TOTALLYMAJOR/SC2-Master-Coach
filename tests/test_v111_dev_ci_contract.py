@@ -31,6 +31,6 @@ def test_v113_dev_ci_builds_without_publishing_and_marks_only_after_artifacts():
 def test_next_release_versions_are_consistent():
     app = (ROOT / "app.py").read_text(encoding="utf-8")
     installer = (ROOT / "installer" / "sc2-master-coach.nsi").read_text(encoding="utf-8")
-    assert 'CURRENT_VERSION = "1.14.0"' in app
-    assert '!define VERSION "1.14.0"' in installer
-    assert 'VIProductVersion "1.14.0.0"' in installer
+    assert 'CURRENT_VERSION = "1.15.0"' in app
+    assert '!define VERSION "1.15.0"' in installer
+    assert 'VIProductVersion "1.15.0.0"' in installer

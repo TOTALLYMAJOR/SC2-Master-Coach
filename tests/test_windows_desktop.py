@@ -157,6 +157,16 @@ def test_nsis_installer_uses_a_fixed_personal_app_directory_and_guarded_uninstal
     assert 'DeleteRegKey HKCU "Software\\Classes\\.SC2Replay"' not in installer
 
 
+def test_setup_and_both_shortcuts_use_the_bundled_coach_icon():
+    folder = ROOT / "installer"
+    installer = (folder / "sc2-master-coach.nsi").read_text(encoding="utf-8")
+    assert (folder / "Coach.ico").read_bytes()[:4] == bytes([0, 0, 1, 0])
+    assert r'!define MUI_ICON "${__FILEDIR__}\Coach.ico"' in installer
+    assert r'File "${__FILEDIR__}\Coach.ico"' in installer
+    for parent in (r"$SMPROGRAMS\${APPNAME}", "$DESKTOP"):
+        assert f'CreateShortcut "{parent}' + r'\${APPNAME}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\Coach.ico" 0' in installer
+
+
 def test_desktop_direct_dependencies_are_version_pinned_for_candidate_builds():
     requirements = (ROOT / "requirements-desktop.txt").read_text(encoding="utf-8")
     for requirement in (

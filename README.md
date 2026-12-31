@@ -11,11 +11,12 @@ Master Intel at `/` is the primary product shell. Guided Execution remains avail
 
 > **Canonical state:** Start with [`PROJECT_STATE.md`](PROJECT_STATE.md) for the reconciled product journey, capability lifecycle, proof boundaries, blockers, and next proof event. Release notes below are historical claims and do not by themselves prove current deployment or use.
 
-## v1.14.0 — Coach Lens and guided practice
+## v1.15.0 — Coach Lens and full-match review
 
 **Windows desktop requires display 2.** Extend the desktop to display 2
 and keep it secondary. Coach and the replay renderer use only that display.
-For the previous desktop version, see [v1.13.0](https://github.com/TOTALLYMAJOR/SC2-Master-Coach/releases/tag/v1.13.0).
+For the previous desktop version, see [v1.14.0](https://github.com/TOTALLYMAJOR/SC2-Master-Coach/releases/tag/v1.14.0).
+For a single display, keep [v1.13.0](https://github.com/TOTALLYMAJOR/SC2-Master-Coach/releases/tag/v1.13.0).
 
 1. Import a local replay, select your player and open **Video**. Review the
    short lesson, compare player and observer views at the same moment and
@@ -24,9 +25,9 @@ For the previous desktop version, see [v1.13.0](https://github.com/TOTALLYMAJOR/
    then save the focus to carry a supported reminder into a 1v1 guided build.
 3. Open **Help** to read the illustrated guide or download the PDF offline.
 
-**In the local development build**, use **Home → My replays** to find
+Use **Home → My replays** to find
 saved videos and recordings in progress. Choose your player to prepare a
-short lesson. **Rebuild report** backs up a compatible older report.
+short lesson. **Rebuild reports** backs up compatible older reports.
 **Compare** finds local players with matching game conditions. The recent
 action rate covers the last 15 seconds and is separate from match APM.
 
@@ -39,14 +40,16 @@ For an unavailable map, use **Full timeline** to inspect recorded numbers.
 Detected play pauses recording. Close the game and its client when finished.
 Coach resumes after ten clear seconds and recovers requested matches on
 reopen. **Stop recording** cancels the request. Detection can miss unfamiliar
-windowed games. The published v1.14.0 build still uses **Resume match**.
+windowed games. If a game goes undetected, use **Stop recording**.
 
 Use the Windows installer or the portable ZIP from [Releases](https://github.com/TOTALLYMAJOR/SC2-Master-Coach/releases).
 Compare its SHA-256 with `SC2-Master-Coach-SHA256SUMS.txt` before opening.
 Back up both local data folders from Settings with Coach closed before
 upgrading. Keep the matching backup if you need to return to an older version.
 
-**Local replay migration:** replay cases created before the integrity-bound case format remain visible as **Replay needs re-import**, but cannot supply facts or coaching until the original authorized replay is imported again. The app does not silently trust or re-sign legacy metadata.
+For older cases, use **My replays → Rebuild reports** when available.
+If Coach still shows **Replay needs re-import**, import the original replay.
+Coach needs a fresh analysis before using older data for advice.
 
 The live strategy baseline targets **StarCraft II 5.0.16b**, including the eight-worker economy introduced in 5.0.16 and the later 5.0.16b balance hotfix. Timing windows are coaching benchmarks; reported battlefield evidence outranks a memorized script.
 
