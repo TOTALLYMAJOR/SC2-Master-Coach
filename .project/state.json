@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "reconciledOn": "2026-12-30",
+  "reconciledOn": "2026-12-31",
   "verificationPolicy": {
     "maxVerificationAgeDays": 30,
     "semanticPromotionAuthority": "Project owner or explicitly authorized maintainer",
@@ -13,10 +13,10 @@
     "primaryPurpose": "Provide one local StarCraft II improvement loop from evidence-bounded Replay Autopsy through an explicit active drill to player-report-driven Guided Execution.",
     "primaryUser": "A StarCraft II player seeking structured practice, replay review, and low-cognitive-load coaching.",
     "economicBuyer": "Not applicable to the current personal-application scope.",
-    "stage": "Windows v1.14.0 published on GitHub. Clean-machine operation and owner acceptance are UNVERIFIED.",
+    "stage": "Windows v1.15.0 published on GitHub. Clean-machine operation and owner acceptance are UNVERIFIED.",
     "deploymentTarget": "Unsigned per-user Windows desktop application with a loopback-only Flask service and embedded web UI.",
     "currentDeployment": "UNVERIFIED",
-    "reconciledFromCommit": "884840f36b6e579d6798ac296f026e3fde562ade",
+    "reconciledFromCommit": "5e758069dd320ed45637fd2891caeec996f9dbad",
     "activeBranchAtReconciliation": "recovery/wsl/sc2-master-coach",
     "portfolioMembership": "UNVERIFIED"
   },
@@ -914,6 +914,19 @@
       ]
     },
     {
+      "id": "PROOF-RELEASE-2026-12-31",
+      "name": "Public Windows v1.15.0 release",
+      "status": "OBSERVED",
+      "scope": "GitHub publication, file integrity and isolated playback of a saved match",
+      "result": "PUBLISHED",
+      "command": "GitHub Actions tag run 52904639908, gh api repos/TOTALLYMAJOR/SC2-Master-Coach/releases/latest and gh release download v1.15.0",
+      "summary": "GitHub published release 504930330 at 2026-12-31T05:16:45Z. Latest returned the same ID. The five public downloads matched the draft and Actions files by SHA-256. The ZIP web assets served by the tagged backend in isolated Edge showed synchronized views through the saved match result. The desktop port was in use, so the new executable was not launched. Clean installation, live game interruption and player acceptance remain open.",
+      "evidence": [
+        {"kind": "workflow", "path": ".github/workflows/windows-release.yml", "symbol": "publish-windows"},
+        {"kind": "runtime", "outcome": "observed", "workflow_run_id": "52904639908", "commit_sha": "5e758069dd320ed45637fd2891caeec996f9dbad", "url": "https://github.com/TOTALLYMAJOR/SC2-Master-Coach/releases/tag/v1.15.0"}
+      ]
+    },
+    {
       "id": "PROOF-NEXT-001",
       "name": "Clean Windows real-replay coaching loop",
       "status": "NEXT",
@@ -952,7 +965,7 @@
     {"id": "COM-005", "name": "Paid customers, activation, usage, retention, measured outcome, and revenue", "status": "OUT_OF_SCOPE", "value": "Commercial evidence is not required for the current personal application"}
   ],
   "nextActions": [
-    {"id": "ACT-002", "order": 1, "action": "Retain the private 1.14.0 exact-SHA Windows artifact, manifest, checksums, dependency inventory, and provider receipt; no tag or public release is required for personal use.", "proofEventId": "PROOF-NEXT-001"},
+    {"id": "ACT-002", "order": 1, "action": "Retain the private 1.14.0 exact-SHA Windows artifact and its evidence. Keep the public v1.15.0 manifest, downloads, checksums and provider receipt separate. Record the exact artifact used for each walkthrough.", "proofEventId": "PROOF-NEXT-001"},
     {"id": "ACT-003", "order": 2, "action": "Retest the real replay and a second import on clean Windows using the exact private build. Repeat VL-6 display 2 checks during actual game transitions and test reconnecting the original D: drive. Verify both views through the SC2 result, lesson and match timing, selected player, recent and average APM, survival and main-base suggestions, timed practice and session recovery. Ask the player to explain the next action and distinguish reconstruction, engine frames and manual reports without coaching. Record any use of Help separately.", "proofEventId": "PROOF-NEXT-001"},
     {"id": "ACT-004", "order": 3, "action": "Record human comprehension and acceptance against the bounded coaching outcome.", "proofEventId": "PROOF-NEXT-001"},
     {"id": "ACT-006", "order": 4, "action": "Prepare the replay acceptance rubric, labeled synthetic fixtures, and reviewed Git baseline in parallel with the existing walkthrough. Track stream status and evidence in the canonical backlog.", "proofEventId": "PROOF-AUTOPSY-001"},

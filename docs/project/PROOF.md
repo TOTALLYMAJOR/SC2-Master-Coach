@@ -2,6 +2,47 @@
 
 Verdicts apply only to the named claim and evidence boundary. Lifecycle state remains in [CAPABILITIES.md](CAPABILITIES.md).
 
+## Public Windows release v1.15.0
+
+[Windows run 52904639908](https://github.com/TOTALLYMAJOR/SC2-Master-Coach/actions/runs/52904639908)
+built the owner-requested release from tag `v1.15.0` at
+`5e758069dd320ed45637fd2891caeec996f9dbad`. GitHub published
+[release 504930330](https://github.com/TOTALLYMAJOR/SC2-Master-Coach/releases/tag/v1.15.0)
+on 2026-12-31 at 05:16:45 UTC. The Latest endpoint returned that release,
+its notes and five assets. The tag build left main at `cebf856`. The
+control integrity check still blocks the separate integration in PR #9.
+
+All five public downloads matched the draft and the Actions files by
+SHA-256. The manifest matched the commit, workflow run, dependency list,
+installer and portable ZIP. The installer reports 1.15.0.0 and carries
+all nine gold icon sizes. The ZIP passed CRC checks on 972 files. Its
+108 static assets matched the tagged files after text line ending conversion.
+
+| Windows download | SHA-256 |
+| --- | --- |
+| Setup.exe | `21509e2a9419cb6d23c636e14e31fbe97e37853702014d327378dee267eb3629` |
+| Portable.zip | `0ceea42968fc6a126853f60d330dcb10b245f690b92ed1e56c8024f7dd553502` |
+
+The clean source run passed 539 Python tests, 20 subtests and 58 JavaScript
+tests. The eight guard tests passed. The tagged source passed all 15 checks
+on a genuine local replay with each artifact matched to the build manifest.
+This validates the source behavior and artifact identity separately.
+
+The running desktop app held its fixed port. It stayed open. A separate
+loopback service ran the tagged backend with the ZIP's UI in headless
+Edge, with recording disabled. The short lesson switched to a saved
+2,040-pair match. At 1:39.1 the observer showed a Probe hidden from
+the player. At 3:16.7 the player could see a Zealot. Both comparison
+clocks matched the selected time at six sampled points through 4:15.1.
+The walkthrough exercised slow motion, keyboard stepping, marks and all
+three lenses. It reported no page errors or external requests.
+
+The public executables are unsigned. The new installer and native launch,
+real game interruption, drive reconnection and unaided player acceptance
+remain unverified in this release check. Preserve both data folders from
+Settings and the previous installer for rollback. PROOF-NEXT-001 remains
+the single next proof event.
+
 ## Public Windows release v1.14.0
 
 On 2026-12-29 the owner requested a GitHub release. The recovery branch and

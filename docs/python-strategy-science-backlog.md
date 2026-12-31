@@ -647,6 +647,14 @@ workflow unchanged. Use the existing tag build and draft review.
 | VL-6F.2 | Use the Windows Actions run for the exact tag. Verify installer, ZIP and dependency inventory against the manifest and checksums. Inspect packaged assets and run the saved replay check locally. Hold the draft on a discrepancy. |
 | VL-6F.3 | Read back the published release, exact tag commit and all five downloads through GitHub CLI. Keep the earlier installer and data backup guidance for rollback. Clean Windows installation and unaided player acceptance remain under PROOF-NEXT-001. |
 
+**VL-6F.1–3 evidence, 2026-12-31.** The clean release tree passed the
+replay check with both artifact identities. The packaged UI played the
+saved match through the result using the tagged backend in isolated Edge.
+GitHub returned [v1.15.0 as Latest](project/PROOF.md#public-windows-release-v1150).
+All five public file hashes matched run `52904639908`. The occupied desktop
+port prevented a separate native launch. Keep clean Windows installation,
+live interruption and the player walkthrough under PROOF-NEXT-001.
+
 **Player guide for VL-4 · 2026-12-29.** Extend the existing shell with Help
 for the current screen. Use one HTML source for the on-screen topics and
 printable PDF. The walkthrough exposed confusion about the clip end time.
