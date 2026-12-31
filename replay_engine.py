@@ -6,6 +6,8 @@ from typing import Any, Iterable
 import math
 import statistics
 
+from replay_intelligence import SUPPLY_PROVIDERS, build_player_hard_data, team_matchup
+
 
 BASE_TYPES = {
     "CommandCenter", "Nexus", "Hatchery"
@@ -16,6 +18,28 @@ BASE_FAMILY = {
     "Hatchery", "Lair", "Hive",
 }
 WORKER_TYPES = {"SCV", "Probe", "Drone"}
+WORKER_BY_RACE = {"Terran": "SCV", "Protoss": "Probe", "Zerg": "Drone"}
+WORKER_COMMANDS = {"TrainSCV": "SCV", "TrainProbe": "Probe", "MorphDrone": "Drone"}
+# Persistent mobile combat and support units, excluding summons, interceptors and decoys.
+ARMY_TYPES = {
+    "Marine", "Marauder", "Reaper", "Ghost", "Hellion", "HellionTank", "WidowMine",
+    "WidowMineBurrowed", "SiegeTank", "SiegeTankSieged", "Cyclone", "Thor", "ThorAP",
+    "VikingFighter", "VikingAssault", "Medivac", "Liberator", "LiberatorAG", "Raven",
+    "Banshee", "Battlecruiser",
+    "Zealot", "Stalker", "Sentry", "Adept", "HighTemplar", "DarkTemplar", "Archon",
+    "Immortal", "Colossus", "Disruptor", "WarpPrism", "WarpPrismPhasing", "Phoenix",
+    "VoidRay", "Oracle", "Tempest", "Carrier", "Mothership",
+    "Queen", "QueenBurrowed", "Zergling", "ZerglingBurrowed", "Baneling", "BanelingBurrowed",
+    "Roach", "RoachBurrowed", "Ravager", "RavagerBurrowed", "Hydralisk", "HydraliskBurrowed",
+    "LurkerMP", "LurkerMPBurrowed", "Infestor", "InfestorBurrowed", "SwarmHostMP",
+    "SwarmHostBurrowedMP", "Ultralisk", "UltraliskBurrowed", "Mutalisk", "Corruptor",
+    "Viper", "BroodLord",
+}
+PRODUCTION_STRUCTURES = {
+    "Barracks", "Factory", "Starport",
+    "Gateway", "WarpGate", "RoboticsFacility", "Stargate",
+    "Hatchery", "Lair", "Hive",
+}
 
 STRUCTURES = {
     "Terran": {
@@ -107,6 +131,15 @@ def unit_cost(event: Any) -> int:
         return 0
 
 
+def unit_tag(event: Any) -> str | None:
+    for candidate in (event, safe_attr(event, "unit")):
+        for attr in ("unit_id", "id", "tag"):
+            value = safe_attr(candidate, attr)
+            if isinstance(value, (int, str)) and str(value):
+                return str(value)
+    return None
+
+
 def replay_seconds(replay: Any) -> int:
     length = safe_attr(replay, "game_length")
     seconds = safe_attr(length, "seconds")
@@ -182,6 +215,8 @@ def stats_snapshot(event: Any, bases: int | None = None) -> dict:
         "food_made": round(float(food_made), 1),
         "army_supply_approx": round(max(0.0, float(food_used) - float(workers)), 1),
         "army_value": int(army_value),
+        "army_minerals": safe_attr(event, "minerals_used_current_army"),
+        "army_vespene": safe_attr(event, "vespene_used_current_army"),
         "resources_lost": int((safe_attr(event, "minerals_lost", 0) or 0) + (safe_attr(event, "vespene_lost", 0) or 0)),
         "resources_killed": int((safe_attr(event, "minerals_killed", 0) or 0) + (safe_attr(event, "vespene_killed", 0) or 0)),
         "tech_in_progress": int((safe_attr(event, "minerals_used_in_progress_technology", 0) or 0) + (safe_attr(event, "vespene_used_in_progress_technology", 0) or 0)),
@@ -203,6 +238,8 @@ def base_count_at(base_events: list[tuple[int, int]], second: int) -> int | None
 
 def build_matchup(players: list[dict], pid: int) -> str:
     me = next((p for p in players if p["pid"] == pid), None)
+    if len(players) != 2:
+        return "Unknown"
     other = next((p for p in players if p["pid"] != pid), None)
     if not me or not other:
         return "Unknown"
@@ -434,11 +471,127 @@ def score_analysis(violations: list[dict]) -> int:
     return max(0, 100 - min(70, penalty))
 
 
+def _combat_events(
+    tracker_events: Iterable[Any], players: list[dict], duration_seconds: int,
+) -> dict[int, list[dict]]:
+    """Track births and enemy-attributed losses, without inferring participation in a fight."""
+    teams = {p["pid"]: p["team"] for p in players}
+    events = {pid: [] for pid in teams}
+    for event in tracker_events:
+        name = safe_attr(event, "name", type(event).__name__)
+        if name not in ("UnitBornEvent", "UnitDiedEvent"):
+            continue
+        second, frame = safe_attr(event, "second"), safe_attr(event, "frame")
+        if frame is not None:
+            if type(frame) is not int or (second is not None and second != frame // 16):
+                continue
+            second = frame // 16
+        if type(second) is not int or not 0 < second <= duration_seconds:
+            continue
+        unit = safe_attr(event, "unit")
+        if safe_attr(unit, "hallucinated") or safe_attr(unit, "is_hallucination"):
+            continue
+        born = name == "UnitBornEvent"
+        # Birth ownership/type must come from that instant, before any subsequent morph.
+        pid = safe_attr(event, "control_pid") if born else safe_attr(safe_attr(unit, "owner"), "pid")
+        if type(pid) is not int or pid not in teams:
+            continue
+        if born:
+            upkeep = safe_attr(event, "upkeep_pid", pid)
+            if type(upkeep) is not int or upkeep != pid:
+                continue
+        utype = safe_attr(event, "unit_type_name") if born else unit_type(event)
+        if not isinstance(utype, str) or (utype not in ARMY_TYPES and utype not in WORKER_TYPES):
+            continue
+        row = {
+            "second": second, "owner_pid": pid, "unit_type": utype,
+            "kind": "born" if born else "died",
+            "category": "worker" if utype in WORKER_TYPES else "army",
+        }
+        # Use the complete tracker tag. A recycled unit index can refer to another unit.
+        tag = safe_attr(event, "unit_id" if born else "killing_unit_id")
+        if type(tag) is int and tag > 0:
+            row["unit_id" if born else "killer_unit_id"] = tag
+        if not born:
+            killer = safe_attr(event, "killing_player_id", safe_attr(event, "killer_pid"))
+            if type(killer) is not int or killer not in teams or teams[killer] == teams[pid]:
+                continue
+            row["killer_pid"] = killer
+        x, y = safe_attr(event, "x"), safe_attr(event, "y")
+        if all(type(v) in (int, float) and math.isfinite(v) for v in (x, y)):
+            row.update(x=x, y=y)
+        events[pid].append(row)
+    for rows in events.values():
+        rows.sort(key=lambda row: row["second"])
+    return events
+
+
+def _opening_worker_events(
+    tracker_events: Iterable[Any], game_events: Iterable[Any], players: list[dict],
+) -> dict[int, list[dict]]:
+    """Preserve separate birth observations and command attempts on the tracker clock."""
+    workers = {p["pid"]: WORKER_BY_RACE.get(p.get("race")) for p in players}
+    events = {pid: [] for pid in workers}
+
+    def record(event: Any, pid: int | None, worker: str | None, kind: str) -> None:
+        if type(pid) is not int or not worker or workers.get(pid) != worker:
+            return
+        # Both sc2reader event streams use 16 frames per game second.
+        second, frame = safe_attr(event, "second"), safe_attr(event, "frame")
+        if frame is not None:
+            if type(frame) is not int or (second is not None and second != frame // 16):
+                return
+            second = frame // 16
+        if type(second) is not int or not 0 <= second <= 300 or (kind == "born" and second == 0):
+            return
+        events[pid].append({"second": second, "owner_pid": pid, "unit_type": worker, "kind": kind})
+
+    for event in tracker_events:
+        if safe_attr(event, "name", type(event).__name__) != "UnitBornEvent":
+            continue
+        pid = safe_attr(event, "control_pid")
+        upkeep = safe_attr(event, "upkeep_pid", pid)
+        if type(upkeep) is int and upkeep == pid:
+            record(event, pid, safe_attr(event, "unit_type_name"), "born")
+
+    for event in game_events:
+        if safe_attr(event, "name", type(event).__name__) != "BasicCommandEvent":
+            continue
+        # GameEvent.pid is a client ID, unlike the tracker's player ID.
+        pid = safe_attr(safe_attr(event, "player"), "pid")
+        worker = WORKER_COMMANDS.get(safe_attr(event, "ability_name"))
+        record(event, pid, worker, "train")
+
+    for rows in events.values():
+        rows.sort(key=lambda row: row["second"])
+    return events
+
+
 def analyze_replay(path: str | Path) -> dict:
     import sc2reader
 
     path = Path(path)
     replay = sc2reader.load_replay(str(path), load_level=4, load_map=False)
+    parser_version = str(getattr(sc2reader, "__version__", "unknown"))
+    duration_seconds = replay_seconds(replay)
+    replay_meta = {
+        "map": str(safe_attr(replay, "map_name", "Unknown")),
+        "duration_seconds": duration_seconds,
+        "duration": fmt_time(duration_seconds),
+        "release": str(safe_attr(replay, "release_string", "Unknown")),
+        "build": safe_attr(replay, "build"),
+        "date": str(safe_attr(replay, "date", "")),
+        "category": str(safe_attr(replay, "category", "")),
+        "type": str(safe_attr(replay, "type", "")),
+    }
+    source_meta = {
+        "filename": path.name,
+        "parser": "sc2reader",
+        "parser_version": parser_version,
+        "parser_schema_version": "1.0",
+        "evidence_class": "observed_replay",
+        "confidence_note": "Tracker/resource reconstruction is replay-derived. Doctrine flags are coaching heuristics. Fog-of-war knowledge is not reconstructed, so hidden-information judgments are labeled as review signatures rather than proven mistakes.",
+    }
 
     players = [player_summary(p) for p in list(safe_attr(replay, "players", []) or [])]
     players = [p for p in players if p["pid"] is not None]
@@ -450,8 +603,10 @@ def analyze_replay(path: str | Path) -> dict:
 
     base_events: dict[int, list[tuple[int, int]]] = {pid: [] for pid in player_ids}
     build_events: list[dict] = []
+    production_assets: list[dict] = []
     upgrades: list[dict] = []
     deaths: list[dict] = []
+    opening_worker_deaths = {pid: [] for pid in player_ids}
 
     for event in tracker_events:
         name = safe_attr(event, "name", event.__class__.__name__)
@@ -460,19 +615,37 @@ def analyze_replay(path: str | Path) -> dict:
         utype = unit_type(event)
 
         if name in ("UnitBornEvent", "UnitInitEvent"):
+            phase = "completed" if name == "UnitBornEvent" else "started"
             if pid in base_events and utype in BASE_TYPES:
                 base_events[pid].append((second, +1))
             race = next((p["race"] for p in players if p["pid"] == pid), "Unknown")
             is_structure = utype in STRUCTURES.get(race, set())
-            if is_structure:
-                kind = "expansion" if utype in BASE_TYPES else "structure"
-                build_events.append({"second": second, "time": fmt_time(second), "pid": pid, "unit": utype, "kind": kind})
+            if is_structure or utype in SUPPLY_PROVIDERS:
+                kind = "supply" if utype in SUPPLY_PROVIDERS else "expansion" if utype in BASE_TYPES else "structure"
+                build_events.append({"second": second, "time": fmt_time(second), "pid": pid, "unit": utype, "kind": kind, "phase": phase})
+            if name == "UnitBornEvent" and pid in player_ids and utype in PRODUCTION_STRUCTURES:
+                production_assets.append({
+                    "pid": pid,
+                    "producer_tag": unit_tag(event),
+                    "unit_type": utype,
+                    "online_second": second,
+                    "offline_second": None,
+                    "evidence_class": "observed_replay",
+                })
 
         elif name == "UnitDiedEvent":
             dead_type = unit_type(event)
             owner = unit_owner_pid(event)
+            if (owner in opening_worker_deaths and dead_type in {"SCV", "Drone", "Probe"}
+                    and 0 <= second <= 300
+                    and (safe_attr(event, "second") is not None or safe_attr(event, "frame") is not None)):
+                opening_worker_deaths[owner].append({"second": second, "owner_pid": owner, "unit_type": dead_type})
             if owner in base_events and dead_type in BASE_FAMILY:
                 base_events[owner].append((second, -1))
+            dead_tag = unit_tag(event)
+            for asset in production_assets:
+                if dead_tag and asset["producer_tag"] == dead_tag and asset["offline_second"] is None:
+                    asset["offline_second"] = second
             deaths.append({
                 "second": second, "time": fmt_time(second), "owner_pid": owner,
                 "killer_pid": safe_attr(event, "killing_player_id"),
@@ -506,12 +679,22 @@ def analyze_replay(path: str | Path) -> dict:
 
     engagements = group_engagements(deaths, stats_by_pid, player_ids)
 
+    lineup = team_matchup({"replay": replay_meta, "players": players})
+    if lineup:
+        worker_events = _opening_worker_events(tracker_events, safe_attr(replay, "game_events", []) or [], players)
+        # Faster games have a shorter wall-clock duration than the 16-frame tracker clock.
+        frames = safe_attr(replay, "frames")
+        tracker_duration = frames // 16 if type(frames) is int and frames > 0 else max(
+            duration_seconds, max(map(sec_of, tracker_events), default=0)
+        )
+        replay_meta["tracker_duration_seconds"] = tracker_duration
+        combat_events = _combat_events(tracker_events, players, tracker_duration)
     analyses = {}
     for p in players:
         pid = p["pid"]
-        opponent = next((x for x in players if x["pid"] != pid), None)
+        opponent = next((x for x in players if x["pid"] != pid), None) if len(players) == 2 else None
         opp_pid = opponent["pid"] if opponent else None
-        matchup = build_matchup(players, pid)
+        matchup = lineup or build_matchup(players, pid)
         inflections = economy_inflections(stats_by_pid.get(pid, []))
         decisions = build_decision_windows(pid, build_events, upgrades, engagements, inflections)
         violations = doctrine_violations(
@@ -524,6 +707,11 @@ def analyze_replay(path: str | Path) -> dict:
         final = stats_by_pid.get(pid, [])[-1] if stats_by_pid.get(pid) else {}
         analyses[str(pid)] = {
             "pid": pid,
+            **({
+                "opening_worker_deaths": opening_worker_deaths[pid],
+                "opening_worker_events": worker_events[pid],
+                "combat_events": combat_events[pid],
+            } if lineup else {}),
             "matchup": matchup,
             "doctrine": {"name": doctrine_name, "summary": doctrine_summary},
             "score": score_analysis(violations),
@@ -531,6 +719,16 @@ def analyze_replay(path: str | Path) -> dict:
             "economy_inflections": inflections,
             "decision_windows": decisions,
             "violations": violations,
+            "hard_data": build_player_hard_data(
+                replay=replay_meta,
+                player=p,
+                matchup=matchup,
+                resource_samples=stats_by_pid.get(pid, []),
+                build_events=[row for row in build_events if row["pid"] == pid],
+                production_assets=[row for row in production_assets if row["pid"] == pid],
+                production_cycles=[],
+                source=source_meta,
+            ),
             "summary": {
                 "final_workers": final.get("workers"),
                 "peak_workers": max([x["workers"] for x in stats_by_pid.get(pid, [])], default=None),
@@ -546,21 +744,8 @@ def analyze_replay(path: str | Path) -> dict:
 
     return {
         "schema_version": "1.0",
-        "source": {
-            "filename": path.name,
-            "parser": "sc2reader",
-            "confidence_note": "Tracker/resource reconstruction is replay-derived. Doctrine flags are coaching heuristics. Fog-of-war knowledge is not reconstructed, so hidden-information judgments are labeled as review signatures rather than proven mistakes.",
-        },
-        "replay": {
-            "map": str(safe_attr(replay, "map_name", "Unknown")),
-            "duration_seconds": replay_seconds(replay),
-            "duration": fmt_time(replay_seconds(replay)),
-            "release": str(safe_attr(replay, "release_string", "Unknown")),
-            "build": safe_attr(replay, "build"),
-            "date": str(safe_attr(replay, "date", "")),
-            "category": str(safe_attr(replay, "category", "")),
-            "type": str(safe_attr(replay, "type", "")),
-        },
+        "source": source_meta,
+        "replay": replay_meta,
         "players": players,
         "build_events": sorted(build_events, key=lambda x: x["second"]),
         "upgrades": sorted(upgrades, key=lambda x: x["second"]),
@@ -616,8 +801,22 @@ def demo_analysis() -> dict:
             "stats":series,"economy_inflections":inflections,"decision_windows":decisions,"violations":violations,
             "summary":{"final_workers":series[-1]["workers"],"peak_workers":max(x["workers"] for x in series),"peak_bank":max(x["bank"] for x in series),"peak_army_value":max(x["army_value"] for x in series),"resources_lost":series[-1]["resources_lost"],"resources_killed":series[-1]["resources_killed"],"expansions_started":len([x for x in build_events if x["pid"]==pid and x["kind"]=="expansion"]),"upgrades_completed":len([x for x in upgrades if x["pid"]==pid]),"engagements":len(engagements)}
         }
+    replay_meta = {"map":"Demo Arena LE","duration_seconds":600,"duration":"10:00","release":"Demo","build":None,"date":"","category":"1v1","type":"1v1"}
+    source_meta = {"filename":"SYNTHETIC_DEMO.SC2Replay","parser":"demo","parser_version":"1.0","parser_schema_version":"1.0","evidence_class":"synthetic_demo","confidence_note":"Synthetic UI fixture only. Upload a real .SC2Replay for replay-derived analysis."}
+    for player in players:
+        pid = player["pid"]
+        analyses[str(pid)]["hard_data"] = build_player_hard_data(
+            replay=replay_meta,
+            player=player,
+            matchup=analyses[str(pid)]["matchup"],
+            resource_samples=analyses[str(pid)]["stats"],
+            build_events=[row for row in build_events if row["pid"] == pid],
+            production_assets=[],
+            production_cycles=[],
+            source=source_meta,
+        )
     return {
-        "schema_version":"1.0","source":{"filename":"SYNTHETIC_DEMO.SC2Replay","parser":"demo","confidence_note":"Synthetic UI fixture only. Upload a real .SC2Replay for replay-derived analysis."},
-        "replay":{"map":"Demo Arena LE","duration_seconds":600,"duration":"10:00","release":"Demo","build":None,"date":"","category":"1v1","type":"1v1"},
+        "schema_version":"1.0","source":source_meta,
+        "replay":replay_meta,
         "players":players,"build_events":build_events,"upgrades":upgrades,"engagements":engagements,"analysis_by_player":analyses
     }

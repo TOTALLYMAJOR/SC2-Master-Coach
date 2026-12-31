@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import math
 import os
 import tempfile
 import threading
@@ -12,6 +13,7 @@ from flask import Flask, jsonify, request, send_from_directory
 
 from case_workspace import (
     create_or_update_case,
+    rebuild_legacy_case,
     resolve_case_frames,
     resolve_case_replay,
 )
@@ -19,7 +21,9 @@ from master_intel import master_intel_api
 from observation_service import enrich_demo_analysis, enrich_replay_analysis
 from python_strategy_science.api import science_api
 from replay_engine import analyze_replay, demo_analysis
+from play_guard import CapturePaused
 from sc2_frame_capture import (
+    MAX_CAPTURE_GAME_LOOP,
     CaptureRequest,
     CaptureUnavailable,
     capture_replay_views,
@@ -29,7 +33,7 @@ from sc2_frame_capture import (
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
 MAX_REPLAY_BYTES = 40 * 1024 * 1024
-CURRENT_VERSION = "1.13.0"
+CURRENT_VERSION = "1.15.0"
 LOCAL_BROWSER_ORIGIN = "http:" + "//127.0.0.1:8765"
 
 app = Flask(__name__, static_folder=str(STATIC), static_url_path="")
@@ -130,6 +134,25 @@ def legacy_hud():
         if src not in html:
             html = html.replace("</body>", f'<script src="{src}"></script>\n</body>')
     return html
+
+
+_legacy_rebuild = threading.Lock()
+
+
+@app.post("/api/cases/<case_id>/rebuild")
+def rebuild_case(case_id):
+    if not _legacy_rebuild.acquire(blocking=False):
+        return jsonify(error="Another report is being rebuilt. Please retry."), 409
+    try:
+        rebuild_legacy_case(case_id, MAX_REPLAY_BYTES,
+                            lambda path: enrich_replay_analysis(path, analyze_replay(path)))
+        return jsonify(ok=True, case_id=case_id)
+    except (ValueError, OSError, TypeError):
+        return jsonify(error="This report could not be recovered. Import the original replay."), 409
+    except Exception:
+        return jsonify(error="The installed parser could not read this replay."), 422
+    finally:
+        _legacy_rebuild.release()
 
 
 def _analyze_replay_path(path: str | Path) -> dict:
@@ -309,8 +332,13 @@ def replay_capture():
         second = float(payload.get("second"))
     except (TypeError, ValueError):
         return jsonify({"error": "player_id and second are required."}), 400
-    if second < 0 or second > 8 * 60 * 60:
+    if not math.isfinite(second) or second < 0 or second > 8 * 60 * 60:
         return jsonify({"error": "The requested replay timestamp is invalid."}), 400
+    game_loop = payload.get("game_loop")
+    if game_loop is not None and (
+        type(game_loop) is not int or not 0 <= game_loop <= MAX_CAPTURE_GAME_LOOP
+    ):
+        return jsonify({"error": "game_loop must be an integer within the supported range."}), 400
 
     camera = payload.get("camera") or {}
     try:
@@ -333,11 +361,14 @@ def replay_capture():
                 width=1280,
                 height=720,
                 moment_key=str(payload.get("moment_key") or f"moment-{second:.1f}"),
+                game_loop=game_loop,
             )
         )
         return jsonify(_frame_urls(case_id, captured))
     except FileNotFoundError as exc:
         return jsonify({"error": str(exc)}), 404
+    except CapturePaused as exc:
+        return jsonify(error=str(exc), code="render_paused"), 503
     except CaptureUnavailable as exc:
         return (
             jsonify(

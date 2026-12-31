@@ -1,0 +1,89 @@
+/* Match the shell, and keep the context behind the native dialog intact. */
+#openManual {
+  display: inline-flex; align-items:center; justify-content:center; gap:6px;
+  color:var(--cyan); border:1px solid #31586a; border-radius:6px;
+  background:#071c29; padding:6px 11px; margin-left:5px;
+  min-height:36px; font-size:14px; font-weight:650;
+}
+#openManual::before {
+  content:"?"; display:grid; place-items:center; width:16px; height:16px;
+  border-radius:50%; border:1px solid; font-size:12px;
+}
+#openManual:hover { border-color:var(--cyan) }
+@media (min-width:951px) and (max-width:1460px) {
+  .intel-shell .intel-topbar .intel-nav:has(#openManual) { gap:1px; padding-bottom:0 }
+  .intel-shell .intel-topbar .intel-nav:has(#openManual) a[data-route] { padding-inline:6px; font-size:14px }
+  #openManual { padding-inline:7px; margin-left:2px }
+}
+@media (max-width:1150px) {
+  #openManual::before { display:none }
+}
+@media (max-width:950px) {
+  .intel-topbar .intel-nav:has(#openManual) { flex-wrap:wrap; justify-content:center; overflow:visible }
+}
+body:has(#playerManual[open]) { overflow:hidden }
+#playerManual {
+  width:min(1080px,96vw); max-width:none; height:min(870px,94dvh); max-height:none;
+  padding:0; border:1px solid #336277; border-radius:14px; background:#061522; color:#f2f9ff;
+  box-shadow:0 24px 80px #0009; font:15px/1.5 system-ui,"Segoe UI",sans-serif;
+}
+#playerManual[open] { display:grid; grid-template-rows:auto auto minmax(0,1fr) auto }
+#playerManual::backdrop { background:#000b }
+#playerManual button,#playerManual select,#playerManual a {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  border:1px solid #345468; border-radius:7px; background:#0b2233; color:#def5ff;
+  font:600 14px/1.4 system-ui,"Segoe UI",sans-serif; min-height:38px; padding:7px 14px; text-decoration:none
+}
+#playerManual button:disabled { opacity:.46 }
+#playerManual :is(button:not(:disabled),a):hover { border-color:#68e7ff }
+#playerManual :focus-visible,#openManual:focus-visible { outline:2px solid #fff; outline-offset:-3px; box-shadow:none }
+#playerManual a:focus-visible { outline-color:#082938 }
+#playerManual .manual-bar,#playerManual footer {
+  display:flex; align-items:center; padding:14px 22px; gap:12px; background:#03101a
+}
+#playerManual .manual-bar { border-bottom:1px solid #244757 }
+#manualTitle { margin:0 auto 0 0; font-size:22px; letter-spacing:-.025em }
+#playerManual .manual-bar a { color:#02202a; background:#55e4f6; border-color:transparent }
+#playerManual .manual-bar a:hover { background:#aeffff }
+#playerManual .manual-bar span { font-size:20px; line-height:1 }
+#playerManual footer { border-top:1px solid #244757; justify-content:space-between; padding-block:10px; color:#a8bfd4; font-variant-numeric:tabular-nums }
+.manual-feedback:not(:empty) { padding:8px 22px; color:#98f0dd }
+.manual-feedback input { width:min(100%,415px) }
+.manual-layout { display:grid; grid-template-columns:230px minmax(0,1fr); min-height:0 }
+.manual-layout nav { overflow:auto; padding:14px 10px; background:#04121e; border-right:1px solid #214153; counter-reset:chapter }
+#playerManual nav button {
+  width:100%; padding:10px; justify-content:start; text-align:left; gap:11px;
+  color:#b7cee0; font-weight:550; border-color:transparent; background:none; counter-increment:chapter
+}
+#playerManual nav button::before { content:counter(chapter,decimal-leading-zero); color:#88a9c2; font-size:12px; font-variant-numeric:tabular-nums }
+#playerManual nav [aria-current=page] { color:#7ceeff; background:#082d3d; border-color:#28788d }
+#playerManual nav [aria-current=page]::before { color:inherit }
+#playerManual select { display:none }
+.manual-page { min-height:0; overflow:auto; overscroll-behavior:contain; padding:22px 30px; scrollbar-gutter:stable }
+.mc-chapter { --ink:#f4faff; --copy:#cfe1ec; --key:#6de5fa; --hint:#0b2535; --secondary:#9abed3; color:var(--copy); font-size:16px; line-height:1.47 }
+.mc-chapter > header { font-size:12px; letter-spacing:.1em; font-weight:700; text-transform:uppercase; color:var(--key) }
+.mc-chapter h2 { margin:4px 0 8px; font-size:clamp(23px,2.2vw,32px); line-height:1.16; letter-spacing:-.03em; font-weight:720; color:var(--ink) }
+.mc-chapter p { margin:0; color:inherit; line-height:inherit }
+.mc-chapter figure { margin:16px 0 18px }
+.mc-chapter img { display:block; margin:auto; max-height:clamp(174px,34dvh,320px); max-width:100%; height:auto; border-radius:7px; background:#03131f }
+.mc-chapter figcaption { margin:6px auto 0; text-align:center; font-size:13px; color:var(--secondary) }
+.mc-chapter ol { padding:0; margin:0; list-style:none; counter-reset:steps }
+.mc-chapter li { counter-increment:steps; position:relative; padding-left:36px; margin:0 0 12px }
+.mc-chapter li::before {
+  content:counter(steps); position:absolute; left:0; top:0; display:grid; place-items:center;
+  border:1px solid var(--key); border-radius:50%; width:23px; height:23px; font-size:13px; font-weight:700; color:var(--key)
+}
+.mc-chapter strong { font-weight:680; color:var(--ink) }
+.mc-chapter aside { margin-top:17px; padding:11px 15px; background:var(--hint); border-radius:6px; font-size:.94em }
+.mc-chapter aside strong { color:var(--key) }
+@media (max-width:760px) {
+  .manual-layout { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) }
+  .manual-layout nav { display:none }
+  #playerManual select { display:block; margin:10px 12px }
+  #playerManual .manual-bar,#playerManual footer { padding:10px; gap:6px; flex-wrap:wrap }
+  #manualTitle { font-size:17px }
+  #playerManual :is(button,a) { font-size:13px; padding-inline:8px }
+  #playerManual .manual-bar span { display:none }
+  .manual-page { padding:8px 14px 20px }
+  .mc-chapter { font-size:15px }
+}

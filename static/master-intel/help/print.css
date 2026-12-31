@@ -1,0 +1,55 @@
+/* Standalone, printable edition of the same chapters displayed in Help. */
+@page { size:A4; margin:0 }
+* { box-sizing:border-box }
+body {
+  margin:0; background:#dae4eb; color:#112f42;
+  font:12pt/1.45 "Segoe UI",system-ui,sans-serif;
+  print-color-adjust:exact; -webkit-print-color-adjust:exact;
+}
+.cover,.mc-chapter {
+  --ink:#0a263b; --copy:#213d50; --key:#006877; --hint:#eaf7f8; --secondary:#425e71;
+  background:white; padding:15mm 17mm 23mm; position:relative;
+  max-width:210mm; margin:6mm auto; min-height:296mm; break-after:page;
+}
+.mc-chapter:last-child { break-after:auto }
+.cover header,.mc-chapter header {
+  font-size:10pt; color:#006877; font-weight:750; text-transform:uppercase;
+  border-top:4px solid #007786; padding-top:5mm; letter-spacing:.1em
+}
+.cover header span { float:right; color:#476175; font-weight:500 }
+.cover h1 { margin:3mm 0 0; font-size:39pt; letter-spacing:-.05em; line-height:1.05 }
+.cover p { font-size:14pt; margin:2mm 0 4mm }
+.cover img { display:block; width:100%; border-radius:6px }
+.cover h2 { margin:4mm 0 3mm; font-size:18pt }
+.cover nav { display:grid; grid-template-rows:repeat(9,auto); grid-auto-flow:column; grid-auto-columns:1fr; column-gap:10mm }
+.cover a { display:flex; justify-content:space-between; align-items:center; padding:1.6mm 0; text-decoration:none; color:#15384a; font-weight:600; border-bottom:1px solid #d9e4ec }
+.cover a span { font-variant-numeric:tabular-nums; color:#006877; font-size:11pt }
+.cover a:is(:hover,:focus) { text-decoration:underline }
+.cover aside { margin-top:6mm; background:#eaf7f8; padding:4mm; border-radius:6px }
+.mc-chapter h2 { font-size:25pt; margin:4mm 0 3mm }
+.mc-chapter p { font-size:13pt }
+.mc-chapter figure { margin:6mm 0 }
+.mc-chapter img { max-height:95mm; max-width:100% }
+.mc-chapter figcaption { font-size:10.5pt; margin-top:2.5mm }
+.mc-chapter li { margin:0 0 4mm; padding-left:11mm }
+.mc-chapter li::before { font-size:10pt; border:0; color:white; background:#006877; width:7mm; height:7mm }
+.mc-chapter aside { padding:4mm; margin-top:6mm; font-size:11.5pt }
+.cover::after,.mc-chapter::after {
+  content:"SC2 MASTER COACH     /     PLAYER GUIDE";
+  white-space:pre; position:absolute; bottom:9mm; left:17mm; right:17mm; padding-top:3mm;
+  font-size:9pt; font-weight:650; letter-spacing:.09em; color:#496274; border-top:1px solid #a3bdcb
+}
+.mc-chapter::before {
+  content:attr(data-page); font-size:11pt; position:absolute; right:17mm; bottom:9mm;
+  color:#006877; font-weight:700; font-variant-numeric:tabular-nums
+}
+@media print {
+  body { background:white }
+  .cover,.mc-chapter { margin:0; height:296mm }
+}
+@media screen and (max-width:650px) {
+  .cover,.mc-chapter { padding:6mm 5mm 22mm; min-height:0 }
+  .cover nav { display:block }
+  .cover header span { float:none; display:block }
+  .cover::after,.mc-chapter::after { left:5mm; right:5mm; white-space:normal }
+}

@@ -1,17 +1,114 @@
-# SC2 Master Coach — Combat HUD + Strategic OS
+# SC2 Master Coach — Local Replay-to-Execution Improvement Loop
 <img width="320" height="480" alt="image" src="https://github.com/user-attachments/assets/49cb24af-f08e-4b3b-a831-8d723696be69" />
 
 **Created by MBMapps**
 
-SC2 Master Coach is a local-first StarCraft II strategic decision aid designed around one rule:
+SC2 Master Coach is a local-first StarCraft II improvement system designed around one loop:
 
-> **The player reports the battlefield. Master Coach maintains the operation and surfaces only the decision that matters now.**
+> **Review bounded local evidence, choose one explicit practice drill, carry it into Guided Execution, and let player-reported battlefield evidence control every live adjustment.**
+
+Master Intel at `/` is the primary product shell. Guided Execution remains available at `/hud` as the live practice mode inside that improvement loop. Replay-derived facts, provisional practice choices, compatible reference context, and live player reports remain visibly distinct.
+
+> **Canonical state:** Start with [`PROJECT_STATE.md`](PROJECT_STATE.md) for the reconciled product journey, capability lifecycle, proof boundaries, blockers, and next proof event. Release notes below are historical claims and do not by themselves prove current deployment or use.
+
+## v1.15.0 — Coach Lens and full-match review
+
+**Windows desktop requires display 2.** Extend the desktop to display 2
+and keep it secondary. Coach and the replay renderer use only that display.
+For the previous desktop version, see [v1.14.0](https://github.com/TOTALLYMAJOR/SC2-Master-Coach/releases/tag/v1.14.0).
+For a single display, keep [v1.13.0](https://github.com/TOTALLYMAJOR/SC2-Master-Coach/releases/tag/v1.13.0).
+
+1. Import a local replay, select your player and open **Video**. Review the
+   short lesson, compare player and observer views at the same moment and
+   check the selected player's match-average APM when available.
+2. Choose Economy, Attention or Positioning. Review **Survive** and **At main**,
+   then save the focus to carry a supported reminder into a 1v1 guided build.
+3. Open **Help** to read the illustrated guide or download the PDF offline.
+
+Use **Home → My replays** to find
+saved videos and recordings in progress. Choose your player to prepare a
+short lesson. **Rebuild reports** backs up compatible older reports.
+**Compare** finds local players with matching game conditions. The recent
+action rate covers the last 15 seconds and is separate from match APM.
+
+Choose **Full match** in Video to record both views at 8 fps on demand.
+This needs a compatible local SC2 build, map, recorded camera, display 2
+and the original writable D: drive. Recordings support up to one hour.
+The video runs through the SC2 result, which can precede the archive end.
+For an unavailable map, use **Full timeline** to inspect recorded numbers.
+
+Detected play pauses recording. Close the game and its client when finished.
+Coach resumes after ten clear seconds and recovers requested matches on
+reopen. **Stop recording** cancels the request. Detection can miss unfamiliar
+windowed games. If a game goes undetected, use **Stop recording**.
+
+Use the Windows installer or the portable ZIP from [Releases](https://github.com/TOTALLYMAJOR/SC2-Master-Coach/releases).
+Compare its SHA-256 with `SC2-Master-Coach-SHA256SUMS.txt` before opening.
+Back up both local data folders from Settings with Coach closed before
+upgrading. Keep the matching backup if you need to return to an older version.
+
+For older cases, use **My replays → Rebuild reports** when available.
+If Coach still shows **Replay needs re-import**, import the original replay.
+Coach needs a fresh analysis before using older data for advice.
 
 The live strategy baseline targets **StarCraft II 5.0.16b**, including the eight-worker economy introduced in 5.0.16 and the later 5.0.16b balance hotfix. Timing windows are coaching benchmarks; reported battlefield evidence outranks a memorized script.
 
 Official patch reference: <https://news.blizzard.com/en-us/article/24291949/starcraft-ii-5-0-16b-hotfix-patch-notes>
 
-## v1.13.0 — Adaptive Live Coach Windows release
+## 3v3 replay review and adaptive training
+
+Select yourself in a 3v3 replay to see **one objective for your next game**. Replay Autopsy and Performance weigh economy, army composition, engagements and teamwork together. Each recommendation explains what prompted it and how to check your next attempt.
+
+### Review the turning points
+
+- **Opening and recovery.** Compare worker production, losses, supply, spending and build timing across compatible games. The opening timeline separates sampled readings from events and labels hypothetical recovery scenarios.
+- **Fights and coordination.** Review costly exchanges alongside army losses, economic context and opportunities to rebuild. Nearby allied activity and simultaneous fighting elsewhere help flag possible isolation or mistimed attacks. These signals alone cannot establish why a team lost.
+- **Synchronized replay clips.** Opening an eligible report automatically renders flagged moments locally, one at a time. Expand a moment to play or scrub through up to 15 seconds before the event, the event itself and up to 15 seconds afterward. Two independent SC2 replay passes pair the same camera center and simulation frame at 8 fps. Your view uses player vision. The observer view reveals the same area without fog.
+- **Color and coaching markers.** Corrected color decoding applies to stills and clips. Older cached images are regenerated on demand. Toggle the overlays to compare approximate enemy positions and movement with the underlying footage. Hidden enemies appear only on the observer side.
+- **Pre-loss warnings.** Keyboard-accessible controls jump to possible scouting, repositioning and retreat decisions about six, three and one second before a loss, respectively. These retrospective prompts use evidence visible to your side at the time. They cannot predict the last safe moment to act.
+- **Escape routes and reinforcement timing.** Jump to a warning to compare a possible ground pullback with the fastest modeled support from your own units and allies. A solid green route fits the time before the recorded loss. A dashed amber route exceeds it. The endpoint seeks additional separation from visible enemies. Times use terrain, recorded positions and base movement speeds. An arrival time measures travel to the starting position, not when a unit could first fire. Orders, traffic, upgrades and enemy movement can change the result. Estimates are withheld when required observations are missing.
+
+### Compare possible losses avoided
+
+At a **Reposition** or **Retreat** warning, compare recorded losses with three alternatives. **Pull back** checks each eligible ground unit’s route and excludes destinations inside known, visible enemy ground attack range. **Your support** and **Allied support** check whether reinforcements could arrive in time to intervene against the same opponent near the first loss.
+
+The comparison covers your losses within 12 map units and 10 seconds of the first enemy-attributed loss in the clip. It allows half a second to react and one additional second for support to intervene within six map units. Only units matched to the warning frame qualify for possible savings.
+
+Read each estimate as an upper bound on units and mineral and gas replacement value. **Do not add the alternatives.** Two responses may protect the same unit. These estimates cannot predict enemy reactions, damage already in flight or survival. Missing prices are flagged. Recorded scores and practice history stay unchanged.
+
+### Simulate a local battle
+
+At a supported warning, **Battle simulation** compares six seconds of holding position and pulling back. A second pair of scenarios tests what happens if visible enemies focus on the selected unit. Where a reinforcement can arrive in time and has a supported direct attack, the comparison also models its arrival.
+
+Each scenario starts from the same player-visible snapshot. The simulator tracks health, shields, armor, attack range, damage, cooldowns, target changes and pursuit. Compare the selected unit’s survival time and your simulated losses with the recorded loss shown above them. The battle covers nearby units and a shorter period than the replacement-value estimates.
+
+The model uses base attacks, simultaneous hits and straight pursuit constrained by ground pathing. It omits spells, projectile travel, traffic, new units and most transformations. Flying Locusts attempt to land after an assumed 0.75 seconds. A different targeting choice can reverse the result. Simulations never change the recorded replay, scorecard or training objective.
+
+### 3v3 crash recovery and expanded validation
+
+The offline audit can bypass player-view crashes with a separate observer capture. Both affected replays completed this way. Observer vision can reveal hidden opponents, so these diagnostics stay separate from player predictions.
+
+8 independent player-view matches yielded 159 eligible six-second forecasts. The frozen model got 126 correct (79.2%), with 8 missed losses and 25 false alarms. This checkpoint leaves recommendations unchanged. [Methods and remaining limitations](docs/project/PROOF.md#team-26-crash-recovery)
+
+### Replay synchronization and independent 3v3 validation
+
+The offline battle audit now checks each replay timestamp against SC2's clock and retries an interrupted capture once from the beginning. It keeps partial runs separate. The previously interrupted replay completed all 626 scheduled samples.
+
+Across two other matches, the frozen model correctly predicted **28 of 30** six-second unit or structure outcomes. It missed one loss and raised one false alarm. The simpler hold model matched that accuracy with lower probability error. Two more matches were excluded after SC2 crashes. Coaching recommendations remain unchanged pending broader validation.
+
+[Review the test results, exclusions and reproduction steps](docs/project/PROOF.md#team-25-independent-validation).
+
+### Turn review into practice
+
+Choose **Track this objective** to save a check locally. On the next comparable replay, the scorecard separates your report from measured replay cues. Performance shows completion rates, repeated setbacks, sustained progress and replay links. Unconfirmed attempts stay out of the completion rate.
+
+Weekly training combines a replay rehearsal with two practice games. Misses narrow the next exercise. Two consecutive completed checks on the same focus can prompt a new priority. Saved Practice choices stay under your control.
+
+**Capture requirements.** Rendering requires a compatible local SC2 build, map and recorded camera data. Clips reproduce the recorded camera center, which may differ from the original HUD, zoom and display. If capture is unavailable, the tactical reconstruction remains labeled as illustrative.
+
+See the [3v3 evidence and limitations](docs/project/PROOF.md#team-23-battle-simulation) for local checks. Packaged acceptance and coaching effectiveness remain unverified.
+
+## v1.13.0 — Adaptive Live Coach Windows release (historical release narrative)
 
 The Combat HUD now derives timed practice checkpoints from the concrete matchup plan selected for the operation. A checkpoint can combine a worker range with planned infrastructure, for example `3 Gateways · 29–35 Probes`, and asks the player to report `On track`, `Behind`, or `Plan changed`.
 
@@ -189,9 +286,9 @@ Download the latest release assets:
 - **`SC2-Master-Coach-Setup.exe`** — recommended
 - **`SC2-Master-Coach-Portable.zip`** — no-install alternative
 
-The installer is per-user, creates Start Menu and desktop shortcuts, installs WebView2 when required, supports uninstall, and associates `.SC2Replay` files with SC2 Master Coach.
+The installer uses the dedicated per-user application directory, creates Start Menu and desktop shortcuts, installs WebView2 when required, and guards uninstall against an unexpected path. It adds **Open with SC2 Master Coach** for `.SC2Replay` files without replacing the player's existing default association.
 
-The Windows desktop application opens directly into the Live Coach. Master Intel and the deeper research surfaces remain available from inside the app.
+The Windows desktop application opens into Master Intel. Guided Execution remains available from the active Practice drill, while associated `.SC2Replay` files enter the replay-review side of the same local improvement loop.
 
 The application remains unsigned under the zero-cost release constraint, so Windows SmartScreen may initially display **Unknown Publisher**.
 

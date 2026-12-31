@@ -22,8 +22,57 @@ export const api = {
   recent(limit = 12) { return request(`/api/intel/recent?limit=${encodeURIComponent(limit)}`); },
   packs() { return request("/api/intel/player-packs"); },
   players() { return request("/api/intel/players"); },
-  caseDetail(caseId) { return request(`/api/intel/cases/${encodeURIComponent(caseId)}`); },
+  caseDetail(caseId, playerPid = null) {
+    const query = playerPid ? `?player_pid=${encodeURIComponent(playerPid)}` : "";
+    return request(`/api/intel/cases/${encodeURIComponent(caseId)}${query}`);
+  },
+  captureStatus() { return request("/api/replay/capture/status"); },
+  matchProgress(caseId, key) {
+    return request(`/api/intel/cases/${encodeURIComponent(caseId)}/matches/${encodeURIComponent(key)}`);
+  },
+  videoJobs() { return request("/api/intel/video-jobs"); },
+  videoLibrary() { return request("/api/intel/video-library"); },
+  rebuildCase(caseId) {
+    return request("/api/cases/"+encodeURIComponent(caseId)+"/rebuild", {method:"POST"});
+  },
+  cancelVideo(id) {
+    return request("/api/intel/video-jobs/"+encodeURIComponent(id)+"/cancel", {method:"POST"});
+  },
+  fullMatch(caseId, pid, key, savedOnly=false) {
+    return request(`/api/intel/cases/${encodeURIComponent(caseId)}/matches/${encodeURIComponent(key)}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({player_pid: String(pid), background: !savedOnly, saved_only: savedOnly}),
+    });
+  },
+  cancelMatchWait(caseId, key, waitId) {
+    return request(`/api/intel/cases/${encodeURIComponent(caseId)}/matches/${encodeURIComponent(key)}/cancel-wait`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({wait_id: waitId}),
+    });
+  },
+  captureClip(caseId, pid, key, options={}) {
+    return request(`/api/intel/cases/${encodeURIComponent(caseId)}/clips/${encodeURIComponent(key)}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({...options,player_pid: String(pid)}),
+    });
+  },
+  captureReplayMoment(payload) {
+    return request("/api/replay/capture", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  },
+  selectCasePlayer(caseId, playerPid) {
+    return request(`/api/intel/cases/${encodeURIComponent(caseId)}/player-selection`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ player_pid: String(playerPid), prepare_lesson: true }),
+    });
+  },
   offlinePolicy() { return request("/api/intel/offline-policy"); },
+  supportReport() { return request("/api/intel/support-report"); },
+  openStorage(target) { return request("/api/intel/storage/open", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target }) }); },
   launchContext() { return request("/api/launch-context"); },
   async importReplay(file) {
     const form = new FormData();
